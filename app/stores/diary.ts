@@ -74,7 +74,7 @@ export const useDiaryStore = defineStore('diary', () => {
       updated_at: now,
       sync_status: 'local',
     })
-    waterEntries.value = await db.water_entries.where('date').equals(date).toArray()
+    waterEntries.value = await db.water_entries.where('date').equals(date).filter(w => !w.deleted_at).toArray()
   }
 
   async function addEntry(params: {

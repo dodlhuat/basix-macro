@@ -71,4 +71,18 @@ class AuthTest extends TestCase
             'password' => 'secret123',
         ])->assertStatus(429);
     }
+
+    public function test_logout_revokes_only_the_current_token(): void
+    {
+        $user = User::factory()->create();
+        $phone = $user->createToken('pwa')->plainTextToken;
+        $laptop = $user->createToken('pwa')->plainTextToken;
+
+        $this->withToken($phone)->postJson('/api/auth/logout')->assertNoContent();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($phone)->getJson('/api/auth/me')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($laptop)->getJson('/api/auth/me')->assertOk();
+    }
 }

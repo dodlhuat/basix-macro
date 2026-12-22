@@ -22,7 +22,8 @@ export function todayStr(): string {
 }
 
 export function subtractDays(dateStr: string, days: number): string {
-  const d = new Date(dateStr)
+  // Without a time the string would be parsed as UTC, i.e. the previous day west of UTC.
+  const d = new Date(`${dateStr}T00:00:00`)
   d.setDate(d.getDate() - days)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
@@ -78,16 +79,18 @@ export function useAdaptiveCalories() {
     // Weight entries: need at least 3 spanning ≥14 days
     const weights = await db.weight_entries
       .where('date').between(from28, today, true, true)
+      .filter(w => !w.deleted_at)
       .sortBy('date')
 
     if (weights.length < 3) return { adjusted: false }
     if (daysBetween(weights[0]!.date, today) < MIN_TRACKING_DAYS) return { adjusted: false }
 
     // Diary coverage: need ≥10 distinct days in the last 14
-    const diaryDates = await db.diary_entries
+    const diaryEntries = await db.diary_entries
       .where('date').between(from14, today, true, true)
-      .keys()
-    const uniqueDays = new Set(diaryDates as string[]).size
+      .filter(e => !e.deleted_at)
+      .toArray()
+    const uniqueDays = new Set(diaryEntries.map(e => e.date)).size
     if (uniqueDays < MIN_DIARY_DAYS) return { adjusted: false }
 
     // Trend vs target

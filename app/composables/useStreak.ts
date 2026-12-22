@@ -7,7 +7,7 @@ export function useStreak() {
 
   async function calculateStreak() {
     const { db } = await import('../../db')
-    const allEntries = await db.diary_entries.toArray()
+    const allEntries = excludeDeleted(await db.diary_entries.toArray())
     const dateSet = new Set(allEntries.map(e => e.date))
 
     const today = new Date()

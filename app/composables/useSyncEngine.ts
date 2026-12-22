@@ -155,10 +155,14 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
     const profileDirty = !!localUser && (full || localUser.sync_status !== 'synced')
 
     const tablesPayload: Record<string, Record<string, unknown>[]> = {}
+    // Rows can be edited while the request is running. Remember which version was pushed, so
+    // such an edit stays pending instead of being marked as synced without ever being sent.
+    const pushedVersions: Record<string, Map<string, string>> = {}
     for (const table of SYNC_TABLES) {
       const allRows = await getDexieTable(db, table.key).toArray()
       const rowsToPush = full ? allRows : partitionDirtyRows(allRows)
       tablesPayload[table.key] = buildSyncPayload(rowsToPush, table.fields)
+      pushedVersions[table.key] = new Map(rowsToPush.map(row => [row.id, row.updated_at]))
     }
 
     const profilePayload = profileDirty && localUser
@@ -178,10 +182,13 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
       for (const result of results) {
         if (!result.id) continue
         if (result.status === 'applied') {
-          await dexieTable.update(result.id, { sync_status: 'synced' })
+          const pushedAt = pushedVersions[table.key]?.get(result.id)
+          await dexieTable.where('id').equals(result.id)
+            .and(row => row.updated_at === pushedAt)
+            .modify({ sync_status: 'synced' })
         } else if (result.status === 'superseded' && result.server) {
           const local = await dexieTable.get(result.id)
-          if (local) {
+          if (local && shouldApplyRemote(local, result.server as SyncRow)) {
             await dexieTable.put({ ...local, ...result.server, id: result.id, sync_status: 'synced' } as SyncRow)
           }
         }
@@ -190,10 +197,13 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
 
     if (profileDirty && localUser) {
       const profileResult = response.push_results.profile as SyncPushResult | undefined
+      const current = userStore.user as unknown as SyncRow
       if (profileResult?.status === 'applied') {
-        await userStore.markSynced()
+        if (current?.updated_at === localUser.updated_at) await userStore.markSynced()
       } else if (profileResult?.status === 'superseded' && profileResult.server) {
-        await userStore.applyRemote(profileResult.server)
+        if (shouldApplyRemote(current, profileResult.server as SyncRow)) {
+          await userStore.applyRemote(profileResult.server)
+        }
       }
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -26,7 +27,11 @@ class FoodSearchController extends Controller
             'fields' => 'code,product_name,brands,serving_quantity,serving_size,nutriments',
         ], fn ($value) => $value !== null);
 
-        $response = Http::timeout(5)->get('https://search.openfoodfacts.org/search', $params);
+        try {
+            $response = Http::timeout(5)->get('https://search.openfoodfacts.org/search', $params);
+        } catch (ConnectionException) {
+            return ['hits' => []];
+        }
 
         if ($response->failed()) {
             return ['hits' => []];

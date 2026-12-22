@@ -341,4 +341,75 @@ class SyncTest extends TestCase
             ->assertJsonPath('changes.activity_entries.0.date', '2026-03-15')
             ->assertJsonPath('changes.activity_entries.0.duration_min', 40);
     }
+
+    private function weightPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'id' => (string) Str::uuid(),
+            'date' => '2026-01-01',
+            'weight_kg' => 80,
+            'updated_at' => '2026-01-01T00:00:00.000Z',
+        ], $overrides);
+    }
+
+    public function test_sync_requires_authentication(): void
+    {
+        $this->postJson('/api/sync', [])->assertUnauthorized();
+    }
+
+    public function test_a_deletion_reaches_other_devices(): void
+    {
+        $this->actingAs(User::factory()->create(), 'sanctum');
+        $row = $this->weightPayload();
+        $this->postJson('/api/sync', ['tables' => ['weight_entries' => [$row]]])->assertOk();
+
+        $this->postJson('/api/sync', ['tables' => ['weight_entries' => [[
+            ...$row, 'updated_at' => '2026-01-02T00:00:00.000Z', 'deleted_at' => '2026-01-02T00:00:00.000Z',
+        ]]]])->assertOk()->assertJsonPath('push_results.weight_entries.0.status', 'applied');
+
+        $this->postJson('/api/sync', [])->assertOk()
+            ->assertJsonPath('changes.weight_entries.0.deleted_at', '2026-01-02T00:00:00.000000Z');
+    }
+
+    public function test_an_invalid_row_does_not_block_the_others(): void
+    {
+        $this->actingAs(User::factory()->create(), 'sanctum');
+        $valid = $this->weightPayload();
+
+        $this->postJson('/api/sync', ['tables' => ['weight_entries' => [['weight_kg' => 80], $valid]]])->assertOk()
+            ->assertJsonPath('push_results.weight_entries.0.status', 'invalid')
+            ->assertJsonPath('push_results.weight_entries.1.status', 'applied');
+
+        $this->assertDatabaseHas('weight_entries', ['id' => $valid['id']]);
+    }
+
+    public function test_an_older_profile_is_superseded_and_the_server_version_returned(): void
+    {
+        $this->actingAs(User::factory()->create(), 'sanctum');
+        $this->postJson('/api/sync', ['profile' => $this->profilePayload(['updated_at' => '2026-01-02T00:00:00.000Z'])])->assertOk();
+
+        $this->postJson('/api/sync', ['profile' => $this->profilePayload(['calorie_goal' => 1500])])->assertOk()
+            ->assertJsonPath('push_results.profile.status', 'superseded')
+            ->assertJsonPath('push_results.profile.server.calorie_goal', 2200);
+    }
+
+    public function test_a_change_stored_in_the_same_second_as_the_last_sync_is_not_missed(): void
+    {
+        // Timestamps are stored in whole seconds, but the cursor (`server_time`) has fractions.
+        $this->actingAs(User::factory()->create(), 'sanctum');
+
+        $this->travelTo('2026-01-05 12:00:00.200');
+        $cursor = $this->postJson('/api/sync', [])->assertOk()->json('server_time');
+
+        $this->travelTo('2026-01-05 12:00:00.700');
+        $this->postJson('/api/sync', [
+            'profile' => $this->profilePayload(),
+            'tables' => ['weight_entries' => [$this->weightPayload()]],
+        ])->assertOk();
+
+        $this->travelTo('2026-01-05 12:05:00');
+        $this->postJson('/api/sync', ['since' => $cursor])->assertOk()
+            ->assertJsonCount(1, 'changes.weight_entries')
+            ->assertJsonPath('changes.profile.name', 'Test User');
+    }
 }

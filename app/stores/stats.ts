@@ -27,11 +27,13 @@ export const useStatsStore = defineStore('stats', () => {
     const allEntries = await db.diary_entries
       .where('date')
       .anyOf(dateStrings)
+      .filter(row => !row.deleted_at)
       .toArray()
 
     const allWater = await db.water_entries
       .where('date')
       .anyOf(dateStrings)
+      .filter(row => !row.deleted_at)
       .toArray()
 
     days.value = dateStrings.map((date) => {

@@ -169,7 +169,7 @@ class SyncService
     {
         return $table->modelClass::query()
             ->where('user_id', $userId)
-            ->when($since, fn ($query) => $query->where('updated_at', '>', $since))
+            ->when($since, fn ($query) => $query->where('updated_at', '>=', $since))
             ->get()
             ->map(fn ($model) => $this->serialize($table, $model))
             ->all();
@@ -219,7 +219,7 @@ class SyncService
     {
         $profile = UserProfile::query()
             ->where('user_id', $userId)
-            ->when($since, fn ($query) => $query->where('updated_at', '>', $since))
+            ->when($since, fn ($query) => $query->where('updated_at', '>=', $since))
             ->first();
 
         return $profile ? $this->serializeProfile($profile) : null;

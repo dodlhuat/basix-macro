@@ -18,7 +18,9 @@ class SyncController extends Controller
         /** @var User $user */
         $user = $request->user();
         $userId = $user->id;
-        $since = $request->filled('since') ? Carbon::parse($request->validated('since')) : null;
+        // `updated_at` is stored in whole seconds while the cursor has fractions, so round the
+        // cursor down (and compare inclusively). Rows sent twice are harmless for the client.
+        $since = $request->filled('since') ? Carbon::parse($request->validated('since'))->startOfSecond() : null;
 
         $pushResults = [];
         $changes = [];

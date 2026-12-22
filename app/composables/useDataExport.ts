@@ -26,7 +26,7 @@ export function useDataExport() {
 
   async function exportCSV(): Promise<void> {
     const { db } = await import('../../db')
-    const entries = await db.diary_entries.orderBy('date').toArray()
+    const entries = excludeDeleted(await db.diary_entries.orderBy('date').toArray())
 
     const header = 'date,meal_type,calories,protein_g,carbs_g,fat_g,amount_g'
     const rows = entries.map(e =>
