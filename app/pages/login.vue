@@ -97,9 +97,16 @@ const loggingIn = ref(false)
 // profile. Going to onboarding now could make an existing user create a second one.
 const syncFailed = ref(false)
 
-onMounted(() => {
-  if (authStore.isAuthenticated && userStore.isOnboarded) {
-    navigateTo('/')
+onMounted(async () => {
+  if (!authStore.isAuthenticated) return
+  if (!userStore.isOnboarded) await userStore.loadUser()
+
+  if (userStore.isOnboarded) {
+    await navigateTo('/')
+  } else if (authStore.initialSyncPending) {
+    // Reloaded, or sent back here by the onboarding middleware: retry right away.
+    syncFailed.value = true
+    await handleSubmit()
   }
 })
 
@@ -110,7 +117,6 @@ async function handleSubmit() {
   loginError.value = null
   loggingIn.value = true
   try {
-    // A 401 during sync ends the session (see useApi), so retrying needs a new login then.
     const outcome = syncFailed.value && authStore.isAuthenticated
       ? await syncStore.syncNow({ full: true })
       : await authStore.login(loginEmail.value, loginPassword.value, { awaitSync: true })
@@ -119,6 +125,10 @@ async function handleSubmit() {
       await navigateTo('/')
     } else if (outcome?.ok) {
       await navigateTo('/onboarding')
+    } else if (!authStore.isAuthenticated) {
+      // A 401 during sync ends the session (see useApi), so a new login is needed.
+      syncFailed.value = false
+      loginError.value = t('auth.sessionExpired')
     } else {
       syncFailed.value = true
     }
@@ -131,9 +141,9 @@ async function handleSubmit() {
   }
 }
 
-/** Leaving after a failed sync means continuing as a guest, so end the half-finished session. */
+/** Leaving while the first sync is outstanding means continuing as a guest, so end the half-finished session. */
 function handleBack() {
-  if (syncFailed.value) void authStore.logout()
+  if (authStore.isAuthenticated) void authStore.logout()
 }
 </script>
 

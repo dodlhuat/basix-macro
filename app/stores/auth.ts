@@ -13,6 +13,9 @@ const STORAGE_KEY = 'basixmacro.auth'
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null)
   const user = ref<AuthUser | null>(null)
+  // True from login until the first sync of this session succeeds. Until then we don't
+  // know whether the account already has a profile (see onboarding.global.ts).
+  const initialSyncPending = ref(false)
 
   const isAuthenticated = computed(() => token.value !== null)
   const isAdmin = computed(() => user.value?.role === 'admin')
@@ -20,7 +23,11 @@ export const useAuthStore = defineStore('auth', () => {
   function persist() {
     if (!import.meta.client) return
     if (token.value && user.value) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: token.value, user: user.value }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        token: token.value,
+        user: user.value,
+        initialSyncPending: initialSyncPending.value,
+      }))
     } else {
       localStorage.removeItem(STORAGE_KEY)
     }
@@ -31,9 +38,10 @@ export const useAuthStore = defineStore('auth', () => {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return
     try {
-      const parsed = JSON.parse(raw) as { token: string, user: AuthUser }
+      const parsed = JSON.parse(raw) as { token: string, user: AuthUser, initialSyncPending?: boolean }
       token.value = parsed.token
       user.value = parsed.user
+      initialSyncPending.value = parsed.initialSyncPending ?? false
     } catch {
       localStorage.removeItem(STORAGE_KEY)
     }
@@ -43,6 +51,13 @@ export const useAuthStore = defineStore('auth', () => {
   function clearSession() {
     token.value = null
     user.value = null
+    initialSyncPending.value = false
+    persist()
+  }
+
+  function markInitialSyncDone() {
+    if (!initialSyncPending.value) return
+    initialSyncPending.value = false
     persist()
   }
 
@@ -55,6 +70,7 @@ export const useAuthStore = defineStore('auth', () => {
     const response = await post<{ token: string, user: AuthUser }>('/auth/login', { email, password })
     token.value = response.token
     user.value = response.user
+    initialSyncPending.value = true
     persist()
 
     // Upload/merge whatever this device already has locally, then pull the rest of the account's data.
@@ -70,12 +86,15 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout(): Promise<void> {
     const { post } = useApi()
-    try {
-      await post('/auth/logout')
-    } catch {
-      // Session is cleared locally regardless of whether the backend call succeeds.
-    }
+    // The request picks up the token synchronously, so the local session can end right away,
+    // regardless of whether (or when) the backend answers.
+    const request = post('/auth/logout')
     clearSession()
+    try {
+      await request
+    } catch {
+      // Best effort: the user is logged out locally either way.
+    }
   }
 
   /** Always resolves (the backend never reveals whether the email exists). */
@@ -94,10 +113,12 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     isAuthenticated,
     isAdmin,
+    initialSyncPending,
     hydrate,
     login,
     logout,
     clearSession,
+    markInitialSyncDone,
     requestPasswordReset,
     confirmPasswordReset,
   }

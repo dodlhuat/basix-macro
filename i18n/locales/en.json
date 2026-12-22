@@ -545,6 +545,7 @@
     "loginButton": "Log in",
     "loginError": "These credentials are invalid.",
     "offlineError": "No connection to the server. Please check your internet connection.",
+    "sessionExpired": "Your session has expired. Please log in again.",
     "syncError": "You're logged in, but your data couldn't be loaded. Please try again.",
     "syncRetry": "Try again",
     "genericError": "Something went wrong. Please try again later.",

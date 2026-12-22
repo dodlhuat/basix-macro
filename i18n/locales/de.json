@@ -545,6 +545,7 @@
     "loginButton": "Anmelden",
     "loginError": "Diese Zugangsdaten sind ungültig.",
     "offlineError": "Keine Verbindung zum Server. Bitte überprüfe deine Internetverbindung.",
+    "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
     "syncError": "Du bist angemeldet, aber deine Daten konnten nicht geladen werden. Bitte versuche es erneut.",
     "syncRetry": "Erneut versuchen",
     "genericError": "Etwas ist schiefgelaufen. Bitte versuche es später erneut.",

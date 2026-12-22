@@ -130,6 +130,8 @@ export interface SyncOutcome {
  * Pushes local changes and pulls remote changes in a single round trip against `/sync`.
  * `full: true` ignores `sync_status`/`lastSyncedAt` and re-uploads/re-downloads everything —
  * used for the one-time merge right after login on a device with pre-existing local data.
+ * Forced as long as that first sync hasn't succeeded: `lastSyncedAt` may stem from an earlier
+ * session, so an incremental sync could miss older data of this account.
  */
 export async function performSync(options: { full?: boolean } = {}): Promise<SyncOutcome> {
   const authStore = useAuthStore()
@@ -139,6 +141,8 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
   if (!authStore.isAuthenticated) return { ok: false, error: 'not authenticated' }
   if (syncStore.isSyncing) return { ok: false, error: 'already syncing' }
 
+  const full = options.full || authStore.initialSyncPending
+
   syncStore.isSyncing = true
   syncStore.syncError = null
 
@@ -146,14 +150,14 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
     const { db } = await import('../../db')
     const { post } = useApi()
 
-    const since = options.full ? null : syncStore.lastSyncedAt
+    const since = full ? null : syncStore.lastSyncedAt
     const localUser = userStore.user
-    const profileDirty = !!localUser && (options.full || localUser.sync_status !== 'synced')
+    const profileDirty = !!localUser && (full || localUser.sync_status !== 'synced')
 
     const tablesPayload: Record<string, Record<string, unknown>[]> = {}
     for (const table of SYNC_TABLES) {
       const allRows = await getDexieTable(db, table.key).toArray()
-      const rowsToPush = options.full ? allRows : partitionDirtyRows(allRows)
+      const rowsToPush = full ? allRows : partitionDirtyRows(allRows)
       tablesPayload[table.key] = buildSyncPayload(rowsToPush, table.fields)
     }
 
@@ -222,6 +226,7 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
     }
 
     syncStore.setLastSyncedAt(response.server_time)
+    authStore.markInitialSyncDone()
     syncStore.pendingCount = await countPendingChanges(db)
     return { ok: true }
   } catch (error) {
