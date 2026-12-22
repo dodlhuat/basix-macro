@@ -87,10 +87,16 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * Resolves with the outcome of the initial sync if `awaitSync` is set, otherwise with
    * `null`. A failed sync does not reject: the login itself succeeded at that point.
+   * `healthConsent`: the user ticked the consent to store health data; the server refuses
+   * accounts that never gave it.
    */
-  async function login(email: string, password: string, options: { awaitSync?: boolean } = {}): Promise<SyncOutcome | null> {
+  async function login(email: string, password: string, options: { awaitSync?: boolean, healthConsent?: boolean } = {}): Promise<SyncOutcome | null> {
     const { post } = useApi()
-    const response = await post<{ token: string, user: AuthUser }>('/auth/login', { email, password })
+    const response = await post<{ token: string, user: AuthUser }>('/auth/login', {
+      email,
+      password,
+      health_consent: options.healthConsent ?? false,
+    })
     token.value = response.token
     user.value = response.user
     initialSyncPending.value = true

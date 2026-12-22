@@ -185,10 +185,12 @@
               {{ loginError }}
             </div>
 
-            <p class="settings__account-privacy">
-              {{ $t('auth.serverCopy') }}
-              <PrivacyLink />
-            </p>
+            <HealthConsent
+              ref="consentField"
+              v-model="healthConsent"
+              v-model:error="consentMissing"
+              :disabled="loggingIn"
+            />
 
             <button
               type="submit"
@@ -543,6 +545,15 @@ const loginPassword = ref('')
 const loginError = ref<string | null>(null)
 const loggingIn = ref(false)
 const loggingOut = ref(false)
+const healthConsent = ref(false)
+const consentMissing = ref(false)
+const consentField = ref<{ focus: () => void } | null>(null)
+
+// Whoever signs in next on this device decides anew.
+watch(() => authStore.isAuthenticated, () => {
+  healthConsent.value = false
+  consentMissing.value = false
+})
 
 // An expired session opens the form by itself: signing in again is what is needed then.
 const showLogin = ref<boolean | null>(null)
@@ -575,9 +586,15 @@ async function handleSyncNow() {
 
 async function handleLogin() {
   loginError.value = null
+  if (!healthConsent.value) {
+    consentMissing.value = true
+    await nextTick()
+    consentField.value?.focus()
+    return
+  }
   loggingIn.value = true
   try {
-    await authStore.login(loginEmail.value, loginPassword.value)
+    await authStore.login(loginEmail.value, loginPassword.value, { healthConsent: true })
     loginPassword.value = ''
   } catch (error) {
     const err = error as { status: number | null, message: string }
@@ -895,13 +912,6 @@ onMounted(() => userStore.loadUser())
   flex-direction: column;
   gap: calc($spacing * 0.85);
   padding: $spacing;
-}
-
-.settings__account-privacy {
-  margin: 0;
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-  color: var(--secondary-text);
 }
 
 .settings__account-submit {

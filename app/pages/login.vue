@@ -60,10 +60,14 @@
             {{ $t('auth.syncError') }}
           </div>
 
-          <p class="login__privacy">
-            {{ $t('auth.serverCopy') }}
-            <PrivacyLink />
-          </p>
+          <!-- A retry of the sync signs in nothing, so there is nothing to consent to. -->
+          <HealthConsent
+            v-if="!isSyncRetry"
+            ref="consentField"
+            v-model="healthConsent"
+            v-model:error="consentMissing"
+            :disabled="loggingIn"
+          />
 
           <button
             type="submit"
@@ -108,6 +112,11 @@ const loggingIn = ref(false)
 // Logged in, but the first sync failed, so we don't know whether the account already has a
 // profile. Going to onboarding now could make an existing user create a second one.
 const syncFailed = ref(false)
+const isSyncRetry = computed(() => syncFailed.value && authStore.isAuthenticated)
+
+const healthConsent = ref(false)
+const consentMissing = ref(false)
+const consentField = ref<{ focus: () => void } | null>(null)
 
 onMounted(async () => {
   if (!authStore.isAuthenticated) return
@@ -127,11 +136,17 @@ watch([loginEmail, loginPassword], () => { syncFailed.value = false })
 
 async function handleSubmit() {
   loginError.value = null
+  if (!isSyncRetry.value && !healthConsent.value) {
+    consentMissing.value = true
+    await nextTick()
+    consentField.value?.focus()
+    return
+  }
   loggingIn.value = true
   try {
-    const outcome = syncFailed.value && authStore.isAuthenticated
+    const outcome = isSyncRetry.value
       ? await syncStore.syncNow({ full: true })
-      : await authStore.login(loginEmail.value, loginPassword.value, { awaitSync: true })
+      : await authStore.login(loginEmail.value, loginPassword.value, { awaitSync: true, healthConsent: healthConsent.value })
 
     if (userStore.isOnboarded) {
       await navigateTo(returnTo.value)
@@ -260,13 +275,6 @@ function handleBack() {
     &:active {
       opacity: 0.7;
     }
-  }
-
-  &__privacy {
-    margin: 0;
-    font-size: var(--fs-sm);
-    line-height: 1.5;
-    color: var(--secondary-text);
   }
 
   &__submit {

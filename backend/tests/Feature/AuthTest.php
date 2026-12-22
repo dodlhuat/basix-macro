@@ -34,6 +34,22 @@ class AuthTest extends TestCase
         $response->assertStatus(422);
     }
 
+    public function test_the_first_login_needs_consent_to_store_health_data(): void
+    {
+        $user = User::factory()->create(['password' => 'secret123', 'health_consent_at' => null]);
+        $login = fn (array $data = []) => $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'secret123', ...$data]);
+
+        $login()->assertJsonValidationErrors('health_consent');
+        // A wrong password must not reveal that the account exists.
+        $login(['password' => 'wrong'])->assertJsonValidationErrors('email')->assertJsonMissingValidationErrors('health_consent');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $login(['health_consent' => true])->assertOk();
+        $this->assertNotNull($user->refresh()->health_consent_at);
+        // Given once, it stays valid.
+        $login(['health_consent' => false])->assertOk();
+    }
+
     public function test_there_is_no_registration_endpoint(): void
     {
         $response = $this->postJson('/api/auth/register', []);

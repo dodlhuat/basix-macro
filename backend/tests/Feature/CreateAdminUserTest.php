@@ -15,7 +15,7 @@ class CreateAdminUserTest extends TestCase
         $this->artisan('admin:create', ['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'password123'])
             ->assertSuccessful();
 
-        $this->postJson('/api/auth/login', ['email' => 'admin@example.com', 'password' => 'password123'])
+        $this->postJson('/api/auth/login', ['email' => 'admin@example.com', 'password' => 'password123', 'health_consent' => true])
             ->assertOk()->assertJsonPath('user.role', 'admin');
     }
 

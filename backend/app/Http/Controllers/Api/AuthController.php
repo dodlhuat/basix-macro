@@ -28,6 +28,15 @@ class AuthController extends Controller
             ]);
         }
 
+        // Logging in uploads health data, which needs provable consent (Art. 7 and 9 GDPR).
+        if ($request->boolean('health_consent')) {
+            $user->forceFill(['health_consent_at' => now()])->save();
+        } elseif (! $user->health_consent_at) {
+            throw ValidationException::withMessages([
+                'health_consent' => ['Bitte stimme der Speicherung deiner Gesundheitsdaten zu.'],
+            ]);
+        }
+
         $token = $user->createToken('pwa')->plainTextToken;
 
         return response()->json([

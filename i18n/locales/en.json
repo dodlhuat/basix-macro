@@ -671,7 +671,11 @@
       "invalidLinkMessage": "This reset link is invalid or has expired.",
       "requestNewLink": "Request a new link"
     },
-    "serverCopy": "Logging in stores a copy of your data on the server, including health data such as your weight."
+    "consent": {
+      "label": "I consent to a copy of my data being stored on the server, including health data such as weight and body fat.",
+      "hint": "You can withdraw your consent at any time by deleting your account.",
+      "required": "Please give your consent to log in."
+    }
   },
   "admin": {
     "users": {

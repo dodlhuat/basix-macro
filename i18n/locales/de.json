@@ -671,7 +671,11 @@
       "invalidLinkMessage": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen.",
       "requestNewLink": "Neuen Link anfordern"
     },
-    "serverCopy": "Beim Anmelden wird eine Kopie deiner Daten auf dem Server gespeichert, auch Gesundheitsdaten wie dein Gewicht."
+    "consent": {
+      "label": "Ich willige ein, dass eine Kopie meiner Daten auf dem Server gespeichert wird, auch Gesundheitsdaten wie Gewicht und Körperfett.",
+      "hint": "Du kannst die Einwilligung jederzeit widerrufen, indem du dein Konto löschst.",
+      "required": "Bitte willige ein, um dich anzumelden."
+    }
   },
   "admin": {
     "users": {

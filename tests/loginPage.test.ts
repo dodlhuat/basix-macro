@@ -27,7 +27,10 @@ function mountPage() {
 }
 
 /** Dexie resolves over several macrotasks, so poll instead of flushing once. */
+const consentBox = (page: ReturnType<typeof mountPage>) => page.find('.health-consent input')
 async function submit(page: ReturnType<typeof mountPage>) {
+  // Not there when the button only retries the sync.
+  if (consentBox(page).exists()) await consentBox(page).setValue(true)
   await page.find('form').trigger('submit')
   await settled(page)
 }
@@ -49,6 +52,40 @@ beforeEach(async () => {
 })
 
 describe('login page', () => {
+  it('sends nothing without the consent and says so at the checkbox', async () => {
+    const page = mountPage()
+    await page.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(post).not.toHaveBeenCalled()
+    expect(consentBox(page).attributes('aria-invalid')).toBe('true')
+    expect(page.find('[role=alert]').text()).toBe('auth.consent.required')
+
+    await consentBox(page).setValue(true)
+    expect(page.find('[role=alert]').exists()).toBe(false)
+  })
+
+  it('sends the consent along with the login', async () => {
+    syncResults = [() => Promise.resolve(synced(makeUser()))]
+    await submit(mountPage())
+    expect(post).toHaveBeenCalledWith('/auth/login', expect.objectContaining({ health_consent: true }))
+  })
+
+  it('retries the sync without asking for the consent again', async () => {
+    const authStore = useAuthStore()
+    authStore.token = 'token'
+    authStore.initialSyncPending = true
+    syncResults = [() => Promise.reject(serverError), () => Promise.resolve(synced(makeUser()))]
+    const page = mountPage()
+    await vi.waitFor(() => expect(page.find('.login__submit').text()).toBe('auth.syncRetry'))
+    await settled(page)
+    expect(consentBox(page).exists()).toBe(false)
+
+    await submit(page)
+    expect(navigateTo).toHaveBeenCalledExactlyOnceWith('/')
+    expect(count('/auth/login')).toBe(0)
+  })
+
   it('opens the dashboard when the account has a profile', async () => {
     syncResults = [() => Promise.resolve(synced(makeUser()))]
     await submit(mountPage())
