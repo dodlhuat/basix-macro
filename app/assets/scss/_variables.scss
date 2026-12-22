@@ -16,8 +16,8 @@ $breakpoint-desktop: 1280px; // tablet landscape / desktop — persistent sideba
 $sidebar-width: 280px;
 
 // ─── Type scale ─────────────────────────────────────────────────────────────
-// Single source for every font-size in the app (Basix ships no font-size
-// tokens, only ad-hoc values per component). Hard floor: nothing below $fs-xs
+// Single source for every font-size in the app. Basix 1.9 ships its own scale
+// (--font-size-*), but that one goes below our minimum and its steps differ. Hard floor: nothing below $fs-xs
 // (12px) — meta lines, badges, uppercase/letter-spaced labels and units all
 // sit on xs. main.scss exposes these as --fs-* custom properties; scoped SFC
 // styles consume `var(--fs-*)`, never raw rem values.

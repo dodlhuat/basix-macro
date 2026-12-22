@@ -207,13 +207,14 @@
             @blur="saveWaterGoal"
           >
         </div>
-        <div class="settings__preset-chips">
+        <div class="chips settings__preset-chips" role="group" :aria-label="$t('settings.waterGoal')">
           <button
             v-for="ml in waterPresets"
             :key="ml"
             type="button"
             class="chip clickable"
             :class="{ 'selected': waterGoalInput === ml }"
+            :aria-pressed="waterGoalInput === ml"
             @click="setWaterPreset(ml)"
           >
             {{ ml }}
@@ -733,9 +734,20 @@ onMounted(() => userStore.loadUser())
 
 // ─── Preset water chips ───────────────────────────────────────────
 .settings__preset-chips {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: calc($spacing * 0.375);
   padding: 0 $spacing calc($spacing * 0.875);
+
+  .chip {
+    justify-content: center;
+    min-width: 0;
+    font-size: var(--fs-base-sm);
+
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+  }
 }
 
 // ─── Macro info rows ──────────────────────────────────────────────

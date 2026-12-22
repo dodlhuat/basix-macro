@@ -14,6 +14,13 @@
     "adminFoods": "Lebensmittel-Freigaben",
     "openMenu": "Menü öffnen"
   },
+  "datepicker": {
+    "previous": "Zurück",
+    "next": "Weiter",
+    "dialog": "Datum auswählen",
+    "chooseMonth": "Monat auswählen",
+    "chooseYear": "Jahr auswählen"
+  },
   "common": {
     "today": "Heute",
     "back": "Zurück",

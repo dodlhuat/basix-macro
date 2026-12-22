@@ -1,5 +1,5 @@
 {
-  "version": "1.5.3",
+  "version": "1.9.0",
   "type": "css-js-design-system",
   "note": "Basix is NOT a Vue component library. It provides CSS classes + vanilla JS controllers. In Vue: import SCSS for styling, wrap JS controllers in composables/onMounted.",
   "fonts": {
@@ -33,10 +33,26 @@
       "--disabled",
       "--primary-dark",
       "--primary-light",
-      "--hover"
+      "--hover",
+      "--accent-text",
+      "--disabled-text",
+      "--surface-1",
+      "--surface-2",
+      "--surface-3",
+      "--fill-neutral",
+      "--fill-neutral-strong",
+      "--scrim",
+      "--on-dark",
+      "--shade"
     ],
+    "colorsChangedIn1.9": {
+      "added": "--accent-text is back (accent as readable text), --disabled-text, --surface-1/2/3, --fill-neutral(-strong) for neutral controls visible on any surface, --scrim (overlay backdrop), --on-dark / --shade (theme-independent white/black)",
+      "changed": "--link-color now follows --accent-text; --secondary-text, --success-text and --warning-text are darker in light mode"
+    },
+    "motion": "Since 1.9 also custom properties: --duration-instant|fast|base|slow|slower, --ease-standard|spring|out-soft|in-out|sheet",
+    "fontSizes": "Basix 1.9 has --font-size-2xs … --font-size-5xl. This app keeps its own --fs-* scale (12px minimum, see _variables.scss) — use --fs-* in app styles.",
     "colorsChangedIn1.5": {
-      "removed": "--accent-text (use --on-accent for text drawn on an accent-colored background, or --accent-color-text for accent-tinted text on normal backgrounds)",
+      "removed": "--accent-text (re-added in 1.9; in 1.5 use --on-accent for text drawn on an accent-colored background, or --accent-color-text for accent-tinted text on normal backgrounds)",
       "added": ["--error-text", "--success-text", "--warning-text", "--link-color", "--on-accent"]
     },
     "radii": {
@@ -61,13 +77,19 @@
       "$tint-subtle": "8%",
       "$tint-medium": "12%",
       "$tint-strong": "20%",
+      "$touch-target": "44px",
+      "$duration-instant": "0.1s",
       "$duration-fast": "0.15s",
       "$duration-base": "0.22s",
       "$duration-slow": "0.3s",
+      "$duration-slower": "0.4s",
       "$ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
       "$ease-spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
       "$ease-out-soft": "cubic-bezier(0.16, 1, 0.3, 1)",
-      "note": "All new in 1.5 (parameters.scss). Already available anywhere via `@use \"~/assets/scss/variables\" as *` — app/assets/scss/_variables.scss already forwards @dodlhuat/basix/css/parameters. Use $duration-*/$ease-* for transitions/animations instead of inventing new values (premium-mobile-ui-designer agent: use these for motion work)."
+      "$ease-in-out": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "$ease-sheet": "cubic-bezier(0.32, 0.72, 0, 1)",
+      "$z-*": "layer scale: sidebar 100, dropdown 100, push-menu 500, popover 900, overlay 999, modal/toast 1000, menu 9999, tooltip 10000",
+      "note": "From parameters.scss (1.5 and 1.9). Already available anywhere via `@use \"~/assets/scss/variables\" as *` — app/assets/scss/_variables.scss already forwards @dodlhuat/basix/css/parameters. Use $duration-*/$ease-* for transitions/animations instead of inventing new values (premium-mobile-ui-designer agent: use these for motion work)."
     }
   },
   "cssComponents": {
@@ -167,6 +189,13 @@
         "chip clickable selected"
       ],
       "note": "Interactive chips need 'clickable' class. Selected state uses 'selected' class (NOT 'chip-active'). Example: class='chip clickable' :class=\"{ 'selected': isActive }\""
+    },
+    "form-check": {
+      "scss": "@dodlhuat/basix/css/form-check.scss",
+      "note": "New in 1.9, not imported in main.scss yet. One pattern for checkbox, radio and switch, supersedes .styled-checkbox, .radio-button-container and .switch (still supported): <label class='form-check'><input type='checkbox' role='switch'> Text</label>",
+      "classes": [
+        "form-check"
+      ]
     },
     "form": {
       "scss": "@dodlhuat/basix/css/form.scss",
@@ -285,9 +314,19 @@
     }
   },
   "jsControllers": {
+    "A11y": {
+      "import": "@dodlhuat/basix/js/a11y.js",
+      "usage": "New in 1.9. FocusTrap(container, { initialFocus?, returnFocus? }).activate()/deactivate(), RovingFocus(container, { selector }), pushDismiss(handler) → release fn (Escape stack), announce(message, politeness?), getFocusable(container)"
+    },
+    "Accordion": {
+      "import": "@dodlhuat/basix/js/accordion.js",
+      "cssFile": "@dodlhuat/basix/css/accordion.scss",
+      "usage": "New in 1.9. new Accordion(elementOrSelector) → toggle(index, open?) / destroy(); Accordion.initAll(selector?)"
+    },
     "PushMenu": {
       "import": "@dodlhuat/basix/js/push-menu.js",
-      "usage": "PushMenu.init() — static class. HTML: <nav class='push-menu'><div class='push-menu-panel' data-level='0'><ul>...</ul></div></nav>, <div class='push-content'>...</div>, <div class='push-menu-backdrop'></div>",
+      "note": "Since 1.9 the closed menu is `inert`. The desktop sidebar is the same element, so usePushMenu.ts clears `inert` from $breakpoint-desktop up.",
+      "usage": "PushMenu.init({ iconBasePath?, backLabel?, menuLabel? }) — static class. HTML: <nav class='push-menu'><div class='push-menu-panel' data-level='0'><ul>...</ul></div></nav>, <div class='push-content'>...</div>, <div class='push-menu-backdrop'></div>",
       "api": [
         "PushMenu.init()",
         "PushMenu.open()",
@@ -327,7 +366,7 @@
     },
     "Toast": {
       "import": "@dodlhuat/basix/js/toast.js",
-      "usage": "new Toast({ content, header?, type?, closeable? }).show(ms?)",
+      "usage": "new Toast({ content, header?, type?, closeable?, iconBasePath?, closeLabel? }).show(ms?)",
       "types": [
         "success",
         "error",
@@ -458,7 +497,8 @@
     },
     "Datepicker": {
       "import": "@dodlhuat/basix/js/datepicker.js",
-      "cssFile": "@dodlhuat/basix/css/datepicker.scss"
+      "cssFile": "@dodlhuat/basix/css/datepicker.scss",
+      "usage": "new DatePicker(input, { mode, startDay, min?, max?, initialDate?, locales?, format?, onSelect?, dayMarker?, legend? }) → refresh() / setDayMarker(fn) / destroy(). In this app use useBasixDatepicker()."
     },
     "Popover": {
       "import": "@dodlhuat/basix/js/popover.js",

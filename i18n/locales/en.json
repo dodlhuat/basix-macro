@@ -14,6 +14,13 @@
     "adminFoods": "Food Submissions",
     "openMenu": "Open menu"
   },
+  "datepicker": {
+    "previous": "Previous",
+    "next": "Next",
+    "dialog": "Choose date",
+    "chooseMonth": "Choose month",
+    "chooseYear": "Choose year"
+  },
   "common": {
     "today": "Today",
     "back": "Back",

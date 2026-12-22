@@ -36,7 +36,7 @@ export function useBasixDatepicker(elRef: Ref<HTMLInputElement | null>, model: R
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let dp: any = null
   let suppressWatch = false
-  const { locale } = useI18n()
+  const { locale, t } = useI18n()
   const lang = (): 'de' | 'en' => (locale.value === 'en' ? 'en' : 'de')
 
   function syncToDatepicker(ymd: string) {
@@ -56,7 +56,15 @@ export function useBasixDatepicker(elRef: Ref<HTMLInputElement | null>, model: R
     dp = new DatePicker(elRef.value, {
       mode: 'single',
       startDay: 1,
-      locales: { days: DAYS[lang()], months: MONTHS[lang()] },
+      locales: {
+        days: DAYS[lang()],
+        months: MONTHS[lang()],
+        previous: t('datepicker.previous'),
+        next: t('datepicker.next'),
+        dialog: t('datepicker.dialog'),
+        chooseMonth: t('datepicker.chooseMonth'),
+        chooseYear: t('datepicker.chooseYear'),
+      },
       format: (date: Date) => toDisplay(date, lang()),
       onSelect: (date: Date | DateRange) => {
         // Configured with `mode: 'single'`, so the picker only ever selects a single Date —

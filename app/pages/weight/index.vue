@@ -386,6 +386,7 @@ useBasixChart(weeklyChartEl, weeklySeries, () => {
   const values = weeklyAverages.value.map(w => w.avgWeight)
   return {
     type: 'line',
+    label: t('weight.chartLabel'),
     curve: 'smooth',
     height: 160,
     showLegend: false,
@@ -693,6 +694,13 @@ onMounted(async () => {
 
   .tabs-list {
     gap: calc(#{$spacing} * 0.375);
+  }
+
+  // Basix raises .tab-item to 44px on touch screens; keep the label centred
+  .tab-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .tabs-content {

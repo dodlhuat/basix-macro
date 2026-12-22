@@ -2,10 +2,11 @@
   <header class="main-header">
     <div>
       <div class="navigation-controls">
+        <!-- Input precedes the label so Basix's `input:focus-visible + label` ring applies -->
+        <input id="push-menu-toggle" type="checkbox" @change="toggle" >
         <label for="push-menu-toggle" :aria-label="$t('nav.openMenu')">
           <AppIcon name="menu" size="1.5rem" />
         </label>
-        <input id="push-menu-toggle" type="checkbox" @change="toggle" >
       </div>
     </div>
     <div>
@@ -53,6 +54,11 @@ const { toggle } = usePushMenu()
   width: 2.75rem;
   height: 2.75rem;
   margin-inline: -0.625rem;
+}
+
+// The label is almost as tall as the header, so draw Basix's focus ring inside it
+.navigation-controls input:focus-visible + label {
+  outline-offset: -4px;
 }
 
 // ─── Desktop: persistent sidebar replaces the hamburger overlay ────────────
