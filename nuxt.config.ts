@@ -28,6 +28,8 @@ export default defineNuxtConfig({
       // Base URL of the Laravel backend API, e.g. https://api.basixmacro.example/api
       apiBase: 'http://localhost/api',
       appVersion: version,
+      // Who runs this installation, for the privacy page. Set in .env (see .env.example).
+      privacy: { name: '', address: '', email: '', hosting: '' },
     },
   },
 

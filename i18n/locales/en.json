@@ -442,6 +442,7 @@
     "exportJSON": "Export as JSON",
     "exportCSV": "Export as CSV",
     "deleteData": "Delete all data",
+    "deleteDataSub": "On this device only",
     "about": "About",
     "deleteModal": {
       "title": "Delete all data?",
@@ -454,6 +455,27 @@
       "confirm": "Delete everything",
       "confirmAccount": "Delete & log out",
       "failed": "Deleting failed. Please try again."
+    },
+    "deleteAccount": {
+      "row": "Delete account",
+      "rowSub": "Including all data on the server",
+      "title": "Delete account?",
+      "body": "Your account and all data on the server are deleted for good. Nothing syncs on any device after that. Approved community foods remain, without any link to you.",
+      "deviceLegend": "Data on this device",
+      "keep": "Keep it",
+      "keepSub": "You go on using the app without an account.",
+      "delete": "Delete it too",
+      "deleteSub": "The app starts over.",
+      "password": "Password to confirm",
+      "confirm": "Delete account",
+      "wrongPassword": "That password is not correct.",
+      "lastAdmin": "You are the last admin. Make someone else an admin first, then you can delete your account.",
+      "tooMany": "Too many attempts. Please wait a moment and try again.",
+      "failed": "The account could not be deleted. Please try again.",
+      "done": "Account deleted",
+      "localFailed": "Your account is deleted. The data on this device could not be deleted, though.",
+      "retryLocal": "Try again",
+      "keepData": "Keep the data"
     }
   },
   "profile": {
@@ -648,7 +670,8 @@
       "invalidLinkTitle": "Invalid link",
       "invalidLinkMessage": "This reset link is invalid or has expired.",
       "requestNewLink": "Request a new link"
-    }
+    },
+    "serverCopy": "Logging in stores a copy of your data on the server, including health data such as your weight."
   },
   "admin": {
     "users": {
@@ -880,5 +903,72 @@
     "empty": "Your trend appears here once you log values.",
     "emptyPeriod": "No entries in this period.",
     "summary": "{n} entry from {from}: {last}. | {n} entries from {from} to {to}. Latest {last}, lowest {min}, highest {max}."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "link": "Privacy",
+    "updated": "Last updated: {date}",
+    "intro": "In short: without an account, your profile, diary and measurements stay on this device. With an account, a copy is kept on our server. There are no ads and no tracking.",
+    "contact": {
+      "title": "Responsible",
+      "name": "Name",
+      "address": "Address",
+      "email": "Email",
+      "hosting": "Server location",
+      "missing": "Not filled in yet"
+    },
+    "sections": {
+      "device": {
+        "title": "On your device",
+        "text": [
+          "The app stores your profile, diary, foods, recipes, water, activities, weight and body fat in the browser storage of this device. It also stores settings such as language and dark mode and, if you are logged in, your login. The app does not use cookies to recognise you.",
+          "The camera is only used to scan barcodes. Images are processed on the device and are neither stored nor sent."
+        ]
+      },
+      "online": {
+        "title": "Search and barcode scan",
+        "text": [
+          "When you scan, your device asks Open Food Facts directly for the product. This transmits the barcode, your language and, for technical reasons, your IP address.",
+          "When you search, your search text goes to our server, which passes it on to Open Food Facts. We do not pass on your IP address.",
+          "When the app loads and with every request, the servers process your IP address. Our server also uses it to slow down too many login attempts."
+        ]
+      },
+      "account": {
+        "title": "With an account",
+        "text": [
+          "For an account we store your name, your email address and your password in an encrypted form that we cannot reverse. Syncing adds a copy of your profile, diary, foods, recipes, water, activities, weight and body fat.",
+          "This information says something about your health. We only use it to make it available on your devices and do not pass it on.",
+          "If you forget your password, we send you an email with a link."
+        ]
+      },
+      "community": {
+        "title": "Community foods",
+        "text": [
+          "If you are logged in and create or correct a food yourself, it is submitted as a suggestion with its name, brand, barcode and nutrition values. After a review, everyone with an account can find it. Other users do not see who submitted it; admins can see it during the review.",
+          "So please do not put personal information in the name of a food."
+        ]
+      },
+      "purpose": {
+        "title": "Why we are allowed to",
+        "text": [
+          "We process an account and its data to provide the app to you (Art. 6(1)(b) GDPR). We store health-related information on the server only with your consent (Art. 9(2)(a) GDPR). You can withdraw it at any time by deleting your account.",
+          "We process IP addresses to run the app securely (Art. 6(1)(f) GDPR)."
+        ]
+      },
+      "retention": {
+        "title": "For how long",
+        "text": [
+          "On the device, the data stays until you delete it in the settings or clear the browser data. On the server, it stays until you delete your account.",
+          "When you delete your account, we remove all of its data from the server. Only community foods that have already been approved remain, without any link to you."
+        ]
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": [
+          "You can request access to, correction, deletion, restriction and transfer of your data, and object to its processing. Much of this is available in the settings: export data, delete the data on the device and delete the account.",
+          "You can also complain to a data protection authority, in Austria the Österreichische Datenschutzbehörde (dsb.gv.at)."
+        ]
+      }
+    }
   }
 }

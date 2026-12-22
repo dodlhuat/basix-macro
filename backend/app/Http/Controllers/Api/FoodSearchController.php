@@ -30,12 +30,11 @@ class FoodSearchController extends Controller
         try {
             $response = Http::timeout(5)->get('https://search.openfoodfacts.org/search', $params);
         } catch (ConnectionException) {
-            return ['hits' => []];
+            abort(502, 'Open Food Facts ist nicht erreichbar.');
         }
 
-        if ($response->failed()) {
-            return ['hits' => []];
-        }
+        // Not an empty list: the app tells "nothing found" from "could not search".
+        abort_if($response->failed(), 502, 'Open Food Facts ist nicht erreichbar.');
 
         return ['hits' => $response->json('hits') ?? []];
     }

@@ -121,6 +121,7 @@
         <!-- Ausgeloggt: Login-Formular -->
         <template v-if="!authStore.isAuthenticated">
           <button
+            ref="loginRow"
             type="button"
             class="settings__row settings__row--action"
             :aria-expanded="loginOpen"
@@ -183,6 +184,11 @@
             <div v-if="loginError" class="alert alert-error" role="alert">
               {{ loginError }}
             </div>
+
+            <p class="settings__account-privacy">
+              {{ $t('auth.serverCopy') }}
+              <PrivacyLink />
+            </p>
 
             <button
               type="submit"
@@ -282,6 +288,24 @@
               <span class="settings__row-label">{{ $t('settings.account.logoutButton') }}</span>
             </div>
           </button>
+
+          <div class="settings__section-divider" />
+
+          <button
+            type="button"
+            class="settings__row settings__row--action settings__row--danger"
+            aria-haspopup="dialog"
+            @click="openDeleteAccountDialog"
+          >
+            <div class="settings__row-left">
+              <AppIcon name="person_remove" size="1.25rem" class="settings__row-icon" />
+              <div class="settings__row-info">
+                <span class="settings__row-label">{{ $t('settings.deleteAccount.row') }}</span>
+                <span class="settings__row-sub">{{ $t('settings.deleteAccount.rowSub') }}</span>
+              </div>
+            </div>
+            <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
+          </button>
         </template>
       </div>
     </div>
@@ -361,7 +385,10 @@
         <button type="button" class="settings__row settings__row--action settings__row--danger" aria-haspopup="dialog" @click="openResetDialog">
           <div class="settings__row-left">
             <AppIcon name="delete_forever" size="1.25rem" class="settings__row-icon" />
-            <span class="settings__row-label">{{ $t('settings.deleteData') }}</span>
+            <div class="settings__row-info">
+              <span class="settings__row-label">{{ $t('settings.deleteData') }}</span>
+              <span class="settings__row-sub">{{ $t('settings.deleteDataSub') }}</span>
+            </div>
           </div>
           <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
         </button>
@@ -381,6 +408,16 @@
             </div>
           </div>
         </div>
+
+        <div class="settings__section-divider" />
+
+        <NuxtLink to="/privacy" class="settings__row settings__row--link">
+          <div class="settings__row-left">
+            <AppIcon name="shield" size="1.25rem" class="settings__row-icon" />
+            <span class="settings__row-label">{{ $t('privacy.link') }}</span>
+          </div>
+          <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
+        </NuxtLink>
       </div>
     </div>
 
@@ -404,6 +441,12 @@
       :action="authStore.endOtherSessions"
       :success-message="(count: number) => t('settings.account.otherSessions.success', count)"
       @close="showSessionsDialog = false"
+    />
+
+    <DeleteAccountDialog
+      :open="showDeleteAccountDialog"
+      @close="showDeleteAccountDialog = false"
+      @deleted="focusLoginRow"
     />
 
     <ConfirmDialog
@@ -477,6 +520,21 @@ function openSessionsDialog(event: MouseEvent) {
   // Safari does not focus buttons on click; the dialog returns focus to this one.
   ;(event.currentTarget as HTMLElement).focus()
   showSessionsDialog.value = true
+}
+
+const showDeleteAccountDialog = ref(false)
+const loginRow = ref<HTMLButtonElement | null>(null)
+
+function openDeleteAccountDialog(event: MouseEvent) {
+  // Safari does not focus buttons on click; the dialog returns focus to this one.
+  ;(event.currentTarget as HTMLElement).focus()
+  showDeleteAccountDialog.value = true
+}
+
+// The row that opened the dialog is gone with the account.
+async function focusLoginRow() {
+  await nextTick()
+  loginRow.value?.focus()
 }
 
 // ─── Account / Login ────────────────────────────────────────────────
@@ -837,6 +895,13 @@ onMounted(() => userStore.loadUser())
   flex-direction: column;
   gap: calc($spacing * 0.85);
   padding: $spacing;
+}
+
+.settings__account-privacy {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--secondary-text);
 }
 
 .settings__account-submit {

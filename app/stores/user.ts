@@ -81,6 +81,8 @@ export const useUserStore = defineStore('user', () => {
       db.activity_entries.clear(),
     ])
     user.value = null
+    // Products looked up by barcode, kept by the service worker for offline use.
+    if ('caches' in globalThis) await caches.delete('openfoodfacts-cache')
   }
 
   return { user, isOnboarded, loadUser, saveUser, updateSetting, updateLocale, markSynced, applyRemote, resetAllData }

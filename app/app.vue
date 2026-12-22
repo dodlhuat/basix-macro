@@ -36,7 +36,8 @@ const { setLocale, t, locale } = useI18n()
 // Pages with `layout: false` (onboarding, sign-in, scanner) show neither header nor menu.
 // Both stay in the DOM: Basix wires the menu up once.
 const route = useRoute()
-const isBare = computed(() => route.meta.layout === false)
+// `bareForGuests` pages do the same for visitors without a profile.
+const isBare = computed(() => route.meta.layout === false || (!!route.meta.bareForGuests && !userStore.isOnboarded))
 watch(isBare, bare => bare && close())
 
 useHead({

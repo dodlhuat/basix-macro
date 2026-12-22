@@ -114,6 +114,19 @@ export const useAuthStore = defineStore('auth', () => {
     return (await del<{ revoked: number }>('/auth/other-sessions')).revoked
   }
 
+  /**
+   * Deletes the account with everything stored on the server and ends the session. The data
+   * on this device stays; use `userStore.resetAllData()` afterwards to delete it as well.
+   * Rejects if the server refuses (422 wrong password, 409 last admin).
+   */
+  async function deleteAccount(password: string): Promise<void> {
+    const { delete: del } = useApi()
+    await del('/auth/account', { password })
+    clearSession()
+    setSessionExpired(false)
+    useSyncStore().reset()
+  }
+
   async function logout(): Promise<void> {
     const { post } = useApi()
     // The request picks up the token synchronously, so the local session can end right away,
@@ -149,6 +162,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     endOtherSessions,
+    deleteAccount,
     clearSession,
     expireSession,
     dismissSessionExpired,

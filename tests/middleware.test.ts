@@ -5,6 +5,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 import adminMiddleware from '../app/middleware/admin'
 import onboardingMiddleware from '../app/middleware/onboarding.global'
 import { useAuthStore } from '../app/stores/auth'
+import { useUserStore } from '../app/stores/user'
 
 mockNuxtImport('navigateTo', () => (path: string) => path)
 mockNuxtImport('defineNuxtRouteMiddleware', () => (fn: unknown) => fn)
@@ -26,8 +27,14 @@ describe('onboarding middleware', () => {
     expect(await onboarding('/')).toBe('/onboarding')
   })
 
-  it.each(['/onboarding', '/login', '/forgot-password', '/reset-password'])('lets guests open %s', async (path) => {
+  it.each(['/onboarding', '/login', '/forgot-password', '/reset-password', '/privacy'])('lets guests open %s', async (path) => {
     expect(await onboarding(path)).toBeUndefined()
+  })
+
+  it.each(['/privacy', '/privacy/'])('loads the profile for %s, which decides about the menu', async (path) => {
+    await db.users.add(makeUser())
+    expect(await onboarding(path)).toBeUndefined()
+    expect(useUserStore().isOnboarded).toBe(true)
   })
 
   it('lets users with a local profile through, even if the first sync is outstanding', async () => {

@@ -19,6 +19,9 @@
         {{ $t('onboarding.hasAccount') }}
         <NuxtLink to="/login" class="onboarding__account-link">{{ $t('onboarding.hasAccountLink') }}</NuxtLink>
       </p>
+      <p v-if="currentStep === 0" class="onboarding__privacy">
+        <PrivacyLink />
+      </p>
     </div>
 
     <!-- Stepper: managed via Vue :class, no vanilla JS -->
@@ -410,6 +413,19 @@ async function finish() {
   &__header {
     text-align: center;
     flex-shrink: 0;
+  }
+
+  &__privacy {
+    margin: 0;
+    font-size: var(--fs-sm);
+
+    // A link on its own line needs the full touch height.
+    :deep(.privacy-link) {
+      display: inline-block;
+      padding: calc($spacing * 0.75) $spacing;
+      font-weight: 500;
+      color: var(--secondary-text);
+    }
   }
 
   &__title {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\ResetPasswordRequest;
@@ -52,6 +53,27 @@ class AuthController extends Controller
         $revoked = $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
 
         return response()->json(['revoked' => $revoked]);
+    }
+
+    /** Deletes the user's own account and all of its data on the server. */
+    public function destroyAccount(DeleteAccountRequest $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! Hash::check($request->validated('password'), $user->password)) {
+            throw ValidationException::withMessages(['password' => ['Das Passwort ist falsch.']]);
+        }
+
+        abort_if(
+            $user->isAdmin() && User::query()->where('role', 'admin')->count() === 1,
+            409,
+            'Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin.',
+        );
+
+        $user->deleteAccount();
+
+        return response()->noContent();
     }
 
     public function me(Request $request): UserResource

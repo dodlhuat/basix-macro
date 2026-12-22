@@ -54,7 +54,7 @@ class UserController extends Controller
     {
         abort_if($user->is($request->user()), 403, 'Du kannst dein eigenes Konto nicht löschen.');
 
-        $user->delete();
+        $user->deleteAccount();
 
         return response()->noContent();
     }

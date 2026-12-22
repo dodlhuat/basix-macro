@@ -1,9 +1,10 @@
-import { createPinia, setActivePinia } from 'pinia'
+import { db, makeEntry, resetState } from './helpers/db'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useAdminUsers } from '../app/composables/useAdminUsers'
 import { useApi } from '../app/composables/useApi'
 import { useAuthStore } from '../app/stores/auth'
+import { useSyncStore } from '../app/stores/sync'
 
 mockNuxtImport('useRuntimeConfig', () => () => ({ public: { apiBase: 'http://api.test/api' }, app: { baseURL: '/' } }))
 
@@ -11,8 +12,8 @@ const fetchMock = vi.fn<typeof fetch>()
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-beforeEach(() => {
-  setActivePinia(createPinia())
+beforeEach(async () => {
+  await resetState()
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
   useAuthStore().token = 'secret'
@@ -64,6 +65,26 @@ describe('ending sessions', () => {
     const [url, init] = fetchMock.mock.calls[0]!
     expect(String(url)).toBe('http://api.test/api/auth/other-sessions')
     expect(init!.method).toBe('DELETE')
+    expect(useAuthStore().isAuthenticated).toBe(true)
+  })
+
+  it('deletes the account and ends the session, but keeps the data on the device', async () => {
+    await db.diary_entries.add(makeEntry())
+    useSyncStore().setLastSyncedAt('2026-03-01T00:00:00.000Z')
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+    await useAuthStore().deleteAccount('geheim')
+
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(String(url)).toBe('http://api.test/api/auth/account')
+    expect(init).toMatchObject({ method: 'DELETE', body: JSON.stringify({ password: 'geheim' }) })
+    expect(useAuthStore()).toMatchObject({ isAuthenticated: false, sessionExpired: false })
+    expect(useSyncStore().lastSyncedAt).toBeNull()
+    expect(await db.diary_entries.count()).toBe(1)
+  })
+
+  it('stays logged in if the password for deleting the account is wrong', async () => {
+    fetchMock.mockResolvedValue(json(422, { message: 'Das Passwort ist falsch.' }))
+    await expect(useAuthStore().deleteAccount('falsch')).rejects.toMatchObject({ status: 422 })
     expect(useAuthStore().isAuthenticated).toBe(true)
   })
 

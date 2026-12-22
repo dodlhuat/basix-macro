@@ -12,6 +12,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
     Route::delete('/other-sessions', [AuthController::class, 'destroyOtherSessions'])->middleware('auth:sanctum');
+    Route::delete('/account', [AuthController::class, 'destroyAccount'])->middleware(['auth:sanctum', 'throttle:auth']);
     Route::get('/me', [AuthController::class, 'me'])->middleware('auth:sanctum');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth');
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');

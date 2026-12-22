@@ -96,27 +96,7 @@ function onEnter(event: KeyboardEvent) {
 }
 
 // The on-screen keyboard covers the bottom of the page: lift the sheet above it.
-function fitKeyboard() {
-  const viewport = window.visualViewport
-  if (!viewport || !sheet.value) return
-  const covered = Math.round(window.innerHeight - viewport.height - viewport.offsetTop)
-  // Small differences are the browser's own bars; a zoomed page is not a keyboard.
-  const keyboard = Math.abs(viewport.scale - 1) < 0.01 && covered > 80 ? covered : 0
-  sheet.value.style.setProperty('--sheet-keyboard', `${keyboard}px`)
-}
-
-function followKeyboard(follow: boolean) {
-  const method = follow ? 'addEventListener' : 'removeEventListener'
-  window.visualViewport?.[method]('resize', fitKeyboard)
-  window.visualViewport?.[method]('scroll', fitKeyboard)
-}
-
-watch(open, (isOpen) => {
-  followKeyboard(isOpen)
-  if (isOpen) fitKeyboard()
-}, { flush: 'post' })
-
-onBeforeUnmount(() => followKeyboard(false))
+useKeyboardInset(open, sheet, '--sheet-keyboard')
 </script>
 
 <style lang="scss" scoped>

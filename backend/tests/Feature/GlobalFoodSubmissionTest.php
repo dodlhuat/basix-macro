@@ -196,4 +196,16 @@ class GlobalFoodSubmissionTest extends TestCase
         $byName = $this->getJson('/api/global-foods?q=Joghurt')->assertOk();
         $this->assertEqualsCanonicalizing([60, 70], array_column($byName->json('data'), 'calories_per_100g'));
     }
+
+    public function test_only_admins_see_who_submitted_a_food(): void
+    {
+        $submitter = User::factory()->create();
+        GlobalFoodItem::factory()->create(['name' => 'Apfel', 'status' => 'approved', 'submitted_by' => $submitter->id]);
+
+        $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/global-foods?q=Apfel')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonMissingPath('data.0.submitted_by')->assertJsonMissingPath('data.0.reviewed_by');
+
+        $this->actingAs(User::factory()->admin()->create(), 'sanctum')->getJson('/api/global-foods?q=Apfel')
+            ->assertJsonPath('data.0.submitted_by', $submitter->id);
+    }
 }

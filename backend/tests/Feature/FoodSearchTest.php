@@ -33,17 +33,17 @@ class FoodSearchTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_an_api_error_returns_no_hits(): void
+    public function test_an_api_error_is_not_reported_as_no_hits(): void
     {
         Http::fake(['*' => Http::response('kaputt', 503)]);
 
-        $this->getJson('/api/food-search?q=apfel')->assertOk()->assertExactJson(['hits' => []]);
+        $this->getJson('/api/food-search?q=apfel')->assertStatus(502);
     }
 
-    public function test_a_timeout_returns_no_hits(): void
+    public function test_a_timeout_is_not_reported_as_no_hits(): void
     {
         Http::fake(['*' => Http::failedConnection()]);
 
-        $this->getJson('/api/food-search?q=apfel')->assertOk()->assertExactJson(['hits' => []]);
+        $this->getJson('/api/food-search?q=apfel')->assertStatus(502);
     }
 }

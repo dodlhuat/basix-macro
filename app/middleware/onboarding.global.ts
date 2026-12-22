@@ -1,4 +1,4 @@
-const SKIP_PATHS = ['/onboarding', '/login', '/forgot-password', '/reset-password']
+const SKIP_PATHS = ['/onboarding', '/login', '/forgot-password', '/reset-password', '/privacy']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return
@@ -8,9 +8,16 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // so onboarding would risk creating a second one. The login page retries the sync.
   const awaitingFirstSync = authStore.isAuthenticated && authStore.initialSyncPending
 
-  if (SKIP_PATHS.includes(to.path) && !(awaitingFirstSync && to.path === '/onboarding')) return
-
+  // Opened by its address, the path can end in a slash.
+  const path = to.path.replace(/(?<=.)\/$/, '')
   const userStore = useUserStore()
+
+  if (SKIP_PATHS.includes(path) && !(awaitingFirstSync && path === '/onboarding')) {
+    // The privacy page shows the menu only to people with a profile.
+    if (path === '/privacy' && !userStore.isOnboarded) await userStore.loadUser()
+    return
+  }
+
   if (!userStore.isOnboarded) {
     await userStore.loadUser()
   }

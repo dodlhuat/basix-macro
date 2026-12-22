@@ -60,6 +60,11 @@
             {{ $t('auth.syncError') }}
           </div>
 
+          <p class="login__privacy">
+            {{ $t('auth.serverCopy') }}
+            <PrivacyLink />
+          </p>
+
           <button
             type="submit"
             class="button button-primary login__submit"
@@ -255,6 +260,13 @@ function handleBack() {
     &:active {
       opacity: 0.7;
     }
+  }
+
+  &__privacy {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--secondary-text);
   }
 
   &__submit {

@@ -442,6 +442,7 @@
     "exportJSON": "Export als JSON",
     "exportCSV": "Export als CSV",
     "deleteData": "Alle Daten löschen",
+    "deleteDataSub": "Nur auf diesem Gerät",
     "about": "Über die App",
     "deleteModal": {
       "title": "Alle Daten löschen?",
@@ -454,6 +455,27 @@
       "confirm": "Alles löschen",
       "confirmAccount": "Löschen & abmelden",
       "failed": "Löschen fehlgeschlagen. Bitte versuche es erneut."
+    },
+    "deleteAccount": {
+      "row": "Konto löschen",
+      "rowSub": "Mit allen Daten auf dem Server",
+      "title": "Konto löschen?",
+      "body": "Dein Konto und alle Daten auf dem Server werden endgültig gelöscht. Danach wird auf keinem Gerät mehr synchronisiert. Freigegebene Community-Lebensmittel bleiben erhalten, ohne Verbindung zu dir.",
+      "deviceLegend": "Daten auf diesem Gerät",
+      "keep": "Behalten",
+      "keepSub": "Du nutzt die App ohne Konto weiter.",
+      "delete": "Auch löschen",
+      "deleteSub": "Die App startet wieder von vorn.",
+      "password": "Passwort zur Bestätigung",
+      "confirm": "Konto löschen",
+      "wrongPassword": "Das Passwort stimmt nicht.",
+      "lastAdmin": "Du bist der letzte Admin. Ernenne zuerst einen weiteren, dann kannst du dein Konto löschen.",
+      "tooMany": "Zu viele Versuche. Bitte warte kurz und versuche es dann erneut.",
+      "failed": "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+      "done": "Konto gelöscht",
+      "localFailed": "Dein Konto ist gelöscht. Die Daten auf diesem Gerät konnten aber nicht gelöscht werden.",
+      "retryLocal": "Erneut versuchen",
+      "keepData": "Daten behalten"
     }
   },
   "profile": {
@@ -648,7 +670,8 @@
       "invalidLinkTitle": "Link ungültig",
       "invalidLinkMessage": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen.",
       "requestNewLink": "Neuen Link anfordern"
-    }
+    },
+    "serverCopy": "Beim Anmelden wird eine Kopie deiner Daten auf dem Server gespeichert, auch Gesundheitsdaten wie dein Gewicht."
   },
   "admin": {
     "users": {
@@ -880,5 +903,72 @@
     "empty": "Sobald du Werte einträgst, erscheint hier dein Verlauf.",
     "emptyPeriod": "Keine Einträge in diesem Zeitraum.",
     "summary": "{n} Eintrag vom {from}: {last}. | {n} Einträge von {from} bis {to}. Zuletzt {last}, niedrigster {min}, höchster {max}."
+  },
+  "privacy": {
+    "title": "Datenschutz",
+    "link": "Datenschutz",
+    "updated": "Stand: {date}",
+    "intro": "Kurz gesagt: Ohne Konto bleiben dein Profil, dein Tagebuch und deine Messwerte auf diesem Gerät. Mit Konto liegt eine Kopie auf unserem Server. Es gibt keine Werbung und kein Tracking.",
+    "contact": {
+      "title": "Verantwortlich",
+      "name": "Name",
+      "address": "Anschrift",
+      "email": "E-Mail",
+      "hosting": "Serverstandort",
+      "missing": "Noch nicht eingetragen"
+    },
+    "sections": {
+      "device": {
+        "title": "Auf deinem Gerät",
+        "text": [
+          "Profil, Tagebuch, Lebensmittel, Rezepte, Wasser, Aktivitäten, Gewicht und Körperfett speichert die App im Browser-Speicher dieses Geräts. Dazu kommen Einstellungen wie Sprache und Dunkelmodus und, wenn du angemeldet bist, deine Anmeldung. Cookies zur Wiedererkennung verwendet die App nicht.",
+          "Die Kamera wird nur zum Scannen von Barcodes benutzt. Die Bilder werden auf dem Gerät ausgewertet und weder gespeichert noch verschickt."
+        ]
+      },
+      "online": {
+        "title": "Suche und Barcode-Scan",
+        "text": [
+          "Beim Scannen fragt dein Gerät direkt bei Open Food Facts nach dem Produkt. Dabei werden der Barcode, deine Sprache und technisch bedingt deine IP-Adresse übertragen.",
+          "Bei der Suche geht dein Suchtext an unseren Server, der ihn an Open Food Facts weitergibt. Deine IP-Adresse geben wir dabei nicht weiter.",
+          "Beim Laden der App und bei jeder Anfrage verarbeiten die Server deine IP-Adresse. Unser Server nutzt sie auch, um zu viele Anmeldeversuche zu bremsen."
+        ]
+      },
+      "account": {
+        "title": "Mit Konto",
+        "text": [
+          "Für ein Konto speichern wir Name, E-Mail-Adresse und dein Passwort in verschlüsselter Form, die wir nicht zurückrechnen können. Beim Synchronisieren kommt eine Kopie von Profil, Tagebuch, Lebensmitteln, Rezepten, Wasser, Aktivitäten, Gewicht und Körperfett dazu.",
+          "Diese Angaben sagen etwas über deine Gesundheit aus. Wir verwenden sie nur, um sie auf deinen Geräten bereitzustellen, und geben sie nicht weiter.",
+          "Wenn du dein Passwort vergisst, schicken wir dir eine E-Mail mit einem Link."
+        ]
+      },
+      "community": {
+        "title": "Community-Lebensmittel",
+        "text": [
+          "Wenn du angemeldet bist und ein Lebensmittel selbst anlegst oder korrigierst, wird es mit Name, Marke, Barcode und Nährwerten als Vorschlag eingereicht. Nach einer Prüfung können es alle Nutzer mit Konto finden. Wer es eingereicht hat, wird dabei nicht angezeigt; bei der Prüfung ist es für Admins nachvollziehbar.",
+          "Schreib deshalb keine persönlichen Angaben in den Namen eines Lebensmittels."
+        ]
+      },
+      "purpose": {
+        "title": "Warum wir das dürfen",
+        "text": [
+          "Ein Konto mit seinen Daten verarbeiten wir, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Gesundheitsbezogene Angaben speichern wir auf dem Server nur mit deiner Einwilligung (Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit widerrufen, indem du dein Konto löschst.",
+          "IP-Adressen verarbeiten wir, um die App sicher zu betreiben (Art. 6 Abs. 1 lit. f DSGVO)."
+        ]
+      },
+      "retention": {
+        "title": "Wie lange",
+        "text": [
+          "Auf dem Gerät bleiben die Daten, bis du sie in den Einstellungen löschst oder die Browserdaten entfernst. Auf dem Server bleiben sie, bis du dein Konto löschst.",
+          "Beim Löschen des Kontos entfernen wir alle zugehörigen Daten vom Server. Nur bereits freigegebene Community-Lebensmittel bleiben erhalten, ohne Verbindung zu dir."
+        ]
+      },
+      "rights": {
+        "title": "Deine Rechte",
+        "text": [
+          "Du kannst Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten verlangen und der Verarbeitung widersprechen. Vieles geht direkt in den Einstellungen: Daten exportieren, Daten auf dem Gerät löschen und Konto löschen.",
+          "Du kannst dich außerdem bei einer Datenschutzbehörde beschweren, in Österreich bei der Österreichischen Datenschutzbehörde (dsb.gv.at)."
+        ]
+      }
+    }
   }
 }

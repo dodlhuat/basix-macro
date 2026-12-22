@@ -1,12 +1,12 @@
 <!--
-  Confirmation dialog (end sessions, delete all data). Own component: Basix
+  Confirmation dialog (end sessions, delete data or account). Own component: Basix
   Modal is a vanilla JS controller without reactive busy/error state.
   Focus, Escape and "back" work like in the sheets; the parent owns the action.
 -->
 <template>
   <Teleport to="body">
     <Transition name="confirm-modal">
-      <div v-if="open" class="confirm-dialog" :class="`confirm-dialog--${tone}`" @mousedown.self.prevent @click.self="close">
+      <div v-if="open" ref="overlay" class="confirm-dialog" :class="`confirm-dialog--${tone}`" @mousedown.self.prevent @click.self="close">
         <div
           ref="card"
           class="confirm-dialog__card"
@@ -34,14 +34,15 @@
               :disabled="busy"
               @click="close"
             >
-              {{ $t('common.cancel') }}
+              {{ cancelLabel || $t('common.cancel') }}
             </button>
             <button
-              type="button"
+              :type="formId ? 'submit' : 'button'"
+              :form="formId"
               class="button"
               :class="[tone === 'danger' ? 'button-error' : 'button-primary', { 'is-loading': busy }]"
-              :disabled="busy"
-              @click="emit('confirm')"
+              :disabled="busy || confirmDisabled"
+              @click="formId || emit('confirm')"
             >
               {{ confirmLabel }}
             </button>
@@ -62,13 +63,23 @@ const props = withDefaults(defineProps<{
   /** The confirmed action is running: nothing can be pressed or closed. */
   busy?: boolean
   errorMessage?: string
-}>(), { tone: 'primary', busy: false, errorMessage: '' })
+  cancelLabel?: string
+  confirmDisabled?: boolean
+  /**
+   * Id of a form in the slot: the confirm button submits it (so Enter and password managers
+   * work) instead of emitting `confirm`.
+   */
+  formId?: string
+  /** Selector of what gets the focus after a failed action; the cancel button otherwise. */
+  retryFocus?: string
+}>(), { tone: 'primary', busy: false, errorMessage: '', cancelLabel: '', confirmDisabled: false, formId: undefined, retryFocus: undefined })
 
 const emit = defineEmits<{ close: [], confirm: [] }>()
 
 const titleId = useId()
 const bodyId = useId()
 const card = ref<HTMLElement | null>(null)
+const overlay = ref<HTMLElement | null>(null)
 
 function close() {
   if (props.busy) return
@@ -76,13 +87,16 @@ function close() {
 }
 
 useOverlayFocus(toRef(props, 'open'), card, close, () => '.confirm-dialog__cancel')
+useKeyboardInset(toRef(props, 'open'), overlay, '--dialog-keyboard', { revealFocus: true })
 
 watch(() => props.busy, async (busy) => {
   if (!props.open) return
   // Disabled buttons drop focus, so park it on the dialog itself.
   if (busy) card.value?.focus()
   await nextTick()
-  if (!busy && props.open) card.value?.querySelector<HTMLElement>('.confirm-dialog__cancel')?.focus()
+  if (busy || !props.open) return
+  const target = props.retryFocus ? card.value?.querySelector<HTMLElement>(props.retryFocus) : null
+  ;(target ?? card.value?.querySelector<HTMLElement>('.confirm-dialog__cancel'))?.focus()
 })
 </script>
 
@@ -98,7 +112,7 @@ watch(() => props.busy, async (busy) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: $spacing;
+  padding: $spacing $spacing calc($spacing + var(--dialog-keyboard, 0px));
 }
 
 .confirm-dialog__card {

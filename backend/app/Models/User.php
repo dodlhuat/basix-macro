@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'role'])]
@@ -36,6 +38,20 @@ class User extends Authenticatable
     public function profile(): HasOne
     {
         return $this->hasOne(UserProfile::class);
+    }
+
+    /**
+     * Deletes the user with everything that belongs to them; most tables cascade. Approved foods
+     * stay in the global database without a reference to the user.
+     */
+    public function deleteAccount(): void
+    {
+        DB::transaction(function () {
+            GlobalFoodItem::query()->where('submitted_by', $this->id)->whereNot('status', 'approved')->delete();
+            $this->tokens()->delete();
+            Password::deleteToken($this);
+            $this->delete();
+        });
     }
 
     public function isAdmin(): bool
