@@ -36,6 +36,15 @@ export const useStatsStore = defineStore('stats', () => {
       .filter(row => !row.deleted_at)
       .toArray()
 
+    const allActivities = await db.activity_entries
+      .where('date')
+      .anyOf(dateStrings)
+      .filter(row => !row.deleted_at)
+      .toArray()
+
+    // Another period was picked in the meantime.
+    if (period.value !== p) return
+
     days.value = dateStrings.map((date) => {
       const dayEntries = allEntries.filter(e => e.date === date)
       const dayWater = allWater.filter(w => w.date === date)
@@ -46,6 +55,7 @@ export const useStatsStore = defineStore('stats', () => {
         carbs_g: Math.round(dayEntries.reduce((s, e) => s + e.carbs_total_g, 0) * 10) / 10,
         fat_g: Math.round(dayEntries.reduce((s, e) => s + e.fat_total_g, 0) * 10) / 10,
         water_ml: dayWater.reduce((s, w) => s + w.amount_ml, 0),
+        burned_kcal: Math.round(allActivities.filter(a => a.date === date).reduce((s, a) => s + a.calories_burned, 0)),
       }
     })
 

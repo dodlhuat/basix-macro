@@ -1,3 +1,4 @@
+import { daysBetween } from '../utils/timeAxis'
 import type { WeightEntry } from '../../db'
 
 // Expected weekly body-weight change per goal in grams (negative = loss)
@@ -26,10 +27,6 @@ export function subtractDays(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00`)
   d.setDate(d.getDate() - days)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-export function daysBetween(from: string, to: string): number {
-  return Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86_400_000)
 }
 
 // Linear regression slope in kg/week over a list of weight entries

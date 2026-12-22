@@ -27,3 +27,15 @@ export function formatLocalDateTime(iso: string, locale: string): string {
     minute: '2-digit',
   })
 }
+
+/** The YYYY-MM-DD date `days` after `date` (negative: before). Noon avoids daylight saving edges. */
+export function shiftDate(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00`)
+  d.setDate(d.getDate() + days)
+  return toLocalDateStr(d)
+}
+
+/** A stored YYYY-MM-DD date written out in the app's language. */
+export function formatDay(date: string, locale: string, options: Intl.DateTimeFormatOptions): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'en' ? 'en-US' : 'de-DE', options)
+}

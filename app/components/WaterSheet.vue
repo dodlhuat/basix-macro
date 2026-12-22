@@ -3,7 +3,7 @@
   <AppSheet :open="open" :title="$t('dashboard.water')" :subtitle="$t('water.total', { total: diaryStore.totalWater, goal })" @close="emit('close')">
     <div class="water-sheet__add">
       <button
-        v-for="amount in AMOUNTS"
+        v-for="amount in WATER_AMOUNTS"
         :key="amount"
         type="button"
         class="water-sheet__amount"
@@ -65,8 +65,6 @@ import type { WaterEntry } from '../../db'
 
 const props = defineProps<{ open: boolean, date: string, goal: number }>()
 const emit = defineEmits<{ close: [] }>()
-
-const AMOUNTS = [150, 250, 330, 500, 1000]
 
 const diaryStore = useDiaryStore()
 const { addWater } = useWaterLog()

@@ -25,7 +25,6 @@
 @use "@dodlhuat/basix/css/stepper";
 @use "@dodlhuat/basix/css/bottom-sheet";
 @use "@dodlhuat/basix/css/dropdown";
-@use "@dodlhuat/basix/css/chart";
 @use "@dodlhuat/basix/css/calendar";
 @use "@dodlhuat/basix/css/datepicker";
 @use "@dodlhuat/basix/css/checkbox";
@@ -235,6 +234,20 @@ input:focus,
     0 0 0 4.5px color-mix(in srgb, var(--accent-color) 13%, transparent);
 }
 
+// A readonly field that opens the date picker is a normal control, not a disabled
+// one: Basix draws every readonly input grey and dashed.
+input[readonly][aria-haspopup='dialog'] {
+  background-color: var(--background);
+  border-style: solid;
+  color: var(--primary-text);
+  cursor: pointer;
+
+  // As Basix does next to an addon; `border-style` above would bring the edge back.
+  &:not(:last-child) {
+    border-right-style: none;
+  }
+}
+
 // Basix renders placeholders at full --secondary-text, so example values such as
 // "82.5" read as real input. Weaker colour plus italic as a second cue.
 input::placeholder,
@@ -359,6 +372,11 @@ body {
   font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--secondary-text);
+}
+
+// Inside a card the heading lines up with the content below it.
+.app-card > .section-title {
+  padding-inline: 0;
 }
 
 // ─── Icon actions ──────────────────────────────────────────────────────────

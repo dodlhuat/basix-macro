@@ -66,13 +66,7 @@ export const useWeightStore = defineStore('weight', () => {
     entries.value.length ? entries.value[0] : null,
   )
 
-  const chartData = computed(() =>
-    [...entries.value]
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-90),
-  )
+  const weeklyAverages = computed(() => computeWeeklyAverages(entries.value))
 
-  const weeklyAverages = computed(() => computeWeeklyAverages(entries.value).slice(-26))
-
-  return { entries, latestEntry, chartData, weeklyAverages, loadEntries, saveEntry, addEntry, deleteEntry, restoreEntry }
+  return { entries, latestEntry, weeklyAverages, loadEntries, saveEntry, addEntry, deleteEntry, restoreEntry }
 })

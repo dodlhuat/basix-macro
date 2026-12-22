@@ -48,11 +48,5 @@ export const useBodyFatStore = defineStore('bodyFat', () => {
     entries.value.length ? entries.value[0] : null,
   )
 
-  const chartData = computed(() =>
-    [...entries.value]
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-90),
-  )
-
-  return { entries, latestEntry, chartData, loadEntries, addEntry, updateEntry, deleteEntry, restoreEntry }
+  return { entries, latestEntry, loadEntries, addEntry, updateEntry, deleteEntry, restoreEntry }
 })

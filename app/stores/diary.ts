@@ -29,17 +29,28 @@ export const useDiaryStore = defineStore('diary', () => {
     const ofDay = (day: string) => db.diary_entries.where('date').equals(day).filter(e => !e.deleted_at).toArray()
 
     const rawEntries = await ofDay(date)
+    const water = await waterOfDay(date)
+    const details = await withNames(rawEntries)
+    const previous = await withNames(await ofDay(subtractDays(date, 1)))
+    // Paging quickly through the days: a slower, older load must not replace the newer one.
+    if (activeDate.value !== date) return
+
     entries.value = rawEntries
-    await loadWater(date)
-    entryDetails.value = (await withNames(rawEntries)).map(({ available: _, ...entry }) => entry)
-    previousDayEntries.value = (await withNames(await ofDay(subtractDays(date, 1))))
+    waterEntries.value = water
+    entryDetails.value = details.map(({ available: _, ...entry }) => entry)
+    previousDayEntries.value = previous
       .filter(entry => entry.available)
       .map(({ available: _, ...entry }) => entry)
   }
 
   async function loadWater(date: string) {
+    const water = await waterOfDay(date)
+    if (activeDate.value === date) waterEntries.value = water
+  }
+
+  async function waterOfDay(date: string) {
     const { db } = await import('../../db')
-    waterEntries.value = await db.water_entries.where('date').equals(date).filter(w => !w.deleted_at).toArray()
+    return db.water_entries.where('date').equals(date).filter(w => !w.deleted_at).toArray()
   }
 
   /** Reloads after a change to `date`, unless another day is on screen by now. */

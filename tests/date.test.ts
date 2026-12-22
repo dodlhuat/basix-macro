@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { toLocalDateStr } from '../app/utils/date'
+import { toLocalDateStr, shiftDate } from '../app/utils/date'
 
 describe('toLocalDateStr', () => {
   it('zero-pads single-digit months and days', () => {
@@ -35,5 +35,13 @@ describe('toLocalDateStr', () => {
       d.setDate(d.getDate() - 1)
       expect(toLocalDateStr(d)).toBe('2026-08-16')
     })
+  })
+})
+
+describe('shiftDate', () => {
+  it('steps over month, year and daylight saving boundaries', () => {
+    expect(shiftDate('2026-01-01', -1)).toBe('2025-12-31')
+    expect(shiftDate('2026-03-28', 2)).toBe('2026-03-30')
+    expect(shiftDate('2026-10-24', 2)).toBe('2026-10-26')
   })
 })

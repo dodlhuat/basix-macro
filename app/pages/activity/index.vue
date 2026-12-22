@@ -104,6 +104,7 @@
             aria-haspopup="dialog"
             class="activity__date-input"
           >
+          <span class="input-addon" aria-hidden="true"><AppIcon name="calendar_today" size="1.125rem" /></span>
         </div>
       </div>
 

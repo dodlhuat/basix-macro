@@ -58,50 +58,7 @@
 
     <template v-else>
 
-      <!-- ─── SVG Chart ──────────────────────────────────────────────────────── -->
-      <section class="body-fat__chart-section app-card" :aria-label="$t('bodyFat.chartLabel')">
-        <template v-if="chartData.length >= 2">
-          <svg
-            class="body-fat__chart"
-            :viewBox="`0 0 ${W} ${H}`"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <linearGradient id="body-fat-gradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--accent-color)" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="var(--accent-color)" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <!-- Subtle grid lines -->
-            <line
-              v-for="gv in gridValues"
-              :key="gv"
-              :x1="0"
-              :y1="toY(gv)"
-              :x2="W"
-              :y2="toY(gv)"
-              class="body-fat__chart-grid"
-            />
-            <!-- Area fill -->
-            <path :d="areaPath" fill="url(#body-fat-gradient)" />
-            <!-- Line -->
-            <path :d="linePath" class="body-fat__chart-line" />
-            <!-- Latest point highlight -->
-            <circle
-              :cx="toX(chartData.length - 1)"
-              :cy="toY(chartData.at(-1)!.body_fat_percent)"
-              r="4"
-              class="body-fat__chart-dot"
-            />
-          </svg>
-        </template>
-        <div v-else class="body-fat__chart-placeholder">
-          <AppIcon name="show_chart" size="1.5rem" />
-          <span>{{ $t('bodyFat.chartHint') }}</span>
-        </div>
-      </section>
+      <BodyTrend :entries="trendEntries" unit="%" :label="$t('bodyFat.chartLabel')" />
 
       <!-- ─── Input form ─────────────────────────────────────────────────────── -->
       <section class="body-fat__form app-card" :aria-label="$t('bodyFat.measurements')">
@@ -334,7 +291,9 @@ const bodyFatStore = useBodyFatStore()
 const { calcBodyFat } = useBodyFat()
 const { t, locale } = useI18n()
 
-const { entries, latestEntry, chartData } = storeToRefs(bodyFatStore)
+const { entries, latestEntry } = storeToRefs(bodyFatStore)
+
+const trendEntries = computed(() => entries.value.map(e => ({ date: e.date, value: e.body_fat_percent })))
 
 // ─── Input state ──────────────────────────────────────────────────────────────
 
@@ -563,62 +522,6 @@ function categoryLabelForEntry(entry: BodyFatEntry): string {
   return table.find(row => row.category === entry.category)?.label ?? ''
 }
 
-// ─── Chart constants and helpers ───────────────────────────────────────────────
-
-const W = 400
-const H = 160
-const PAD = 20
-
-const minBF = computed(() =>
-  chartData.value.length
-    ? Math.min(...chartData.value.map(e => e.body_fat_percent)) - 1.5
-    : 5,
-)
-const maxBF = computed(() =>
-  chartData.value.length
-    ? Math.max(...chartData.value.map(e => e.body_fat_percent)) + 1.5
-    : 35,
-)
-
-function toX(i: number): number {
-  return (i / Math.max(chartData.value.length - 1, 1)) * W
-}
-
-function toY(v: number): number {
-  const range = maxBF.value - minBF.value || 1
-  return PAD + ((maxBF.value - v) / range) * (H - PAD * 2)
-}
-
-// ─── Chart paths ────────────────────────────────────────────────────────────────
-
-const linePath = computed(() => {
-  if (chartData.value.length < 2) return ''
-  return chartData.value
-    .map((e, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(2)} ${toY(e.body_fat_percent).toFixed(2)}`)
-    .join(' ')
-})
-
-const areaPath = computed(() => {
-  if (chartData.value.length < 2) return ''
-  const n = chartData.value.length
-  const line = chartData.value
-    .map((e, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(2)} ${toY(e.body_fat_percent).toFixed(2)}`)
-    .join(' ')
-  return `${line} L ${toX(n - 1).toFixed(2)} ${H} L 0 ${H} Z`
-})
-
-const gridValues = computed(() => {
-  if (chartData.value.length < 2) return []
-  const range = maxBF.value - minBF.value
-  const step = range > 10 ? 5 : range > 4 ? 2 : 1
-  const first = Math.ceil(minBF.value / step) * step
-  const values: number[] = []
-  for (let v = first; v < maxBF.value; v += step) {
-    values.push(v)
-  }
-  return values.slice(0, 5)
-})
-
 // ─── History list ───────────────────────────────────────────────────────────────
 
 const recentEntries = computed(() => entries.value.slice(0, 30))
@@ -755,7 +658,7 @@ onMounted(async () => {
 @media (prefers-reduced-motion: reduce) {
   .body-fat__hero,
   .body-fat__no-profile,
-  .body-fat__chart-section,
+  .body-trend,
   .body-fat__form,
   .body-fat__info,
   .body-fat__table-section,
@@ -904,51 +807,6 @@ onMounted(async () => {
 }
 
 // ─── Section label (shared) ───────────────────────────────────────────────────
-
-// ─── Chart section ────────────────────────────────────────────────────────────
-
-.body-fat__chart-section {
-  padding: calc(#{$spacing} * 1) calc(#{$spacing} * 0.5) calc(#{$spacing} * 0.625);
-  animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
-  overflow: hidden;
-}
-
-.body-fat__chart {
-  display: block;
-  width: 100%;
-  height: 160px;
-}
-
-.body-fat__chart-grid {
-  stroke: var(--divider);
-  stroke-width: 1;
-  opacity: 0.6;
-}
-
-.body-fat__chart-line {
-  fill: none;
-  stroke: var(--accent-color);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.body-fat__chart-dot {
-  fill: var(--accent-color);
-  stroke: var(--primary-bg);
-  stroke-width: 2.5;
-}
-
-.body-fat__chart-placeholder {
-  height: 100px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(#{$spacing} * 0.5);
-  color: var(--secondary-text);
-  font-size: var(--fs-sm);
-}
 
 // ─── Form ─────────────────────────────────────────────────────────────────────
 

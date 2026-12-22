@@ -33,81 +33,13 @@
       </template>
     </section>
 
-    <!-- ─── Chart section: daily / weekly-average view toggle ───────────────── -->
-    <section
-      ref="tabsRef"
-      class="weight__chart-section weight__view-toggle tabs-container tabs-pills app-card"
-      :aria-label="$t('weight.chartLabel')"
-    >
-      <div class="tabs-header">
-        <ul class="tabs-list">
-          <li class="tab-item">{{ $t('weight.dailyView') }}</li>
-          <li class="tab-item">{{ $t('weight.weeklyView') }}</li>
-        </ul>
+    <!-- ─── Chart: daily values and weekly average ──────────────────────────── -->
+    <BodyTrend :entries="trendEntries" unit="kg" :label="$t('weight.chartLabel')" weekly>
+      <div v-if="weeklyTrendDelta" class="weight__weekly-trend">
+        <WeightDelta :delta-kg="weeklyTrendDelta.kg" :text="weeklyTrendDisplay" />
+        <span class="weight__weekly-trend-label">{{ $t('weight.weeklyTrendVsPrev') }}</span>
       </div>
-
-      <div class="tabs-content">
-        <!-- Daily panel: raw entries, day-to-day noise -->
-        <div class="tab-panel">
-          <template v-if="chartData.length >= 2">
-            <svg
-              class="weight__chart"
-              :viewBox="`0 0 ${W} ${H}`"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <defs>
-                <linearGradient id="weight-gradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--accent-color)" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="var(--accent-color)" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <!-- Subtle grid lines -->
-              <line
-                v-for="gw in gridWeights"
-                :key="gw"
-                :x1="0"
-                :y1="toY(gw)"
-                :x2="W"
-                :y2="toY(gw)"
-                class="weight__chart-grid"
-              />
-              <!-- Area fill -->
-              <path :d="areaPath" fill="url(#weight-gradient)" />
-              <!-- Line -->
-              <path :d="linePath" class="weight__chart-line" />
-              <!-- Latest point highlight -->
-              <circle
-                :cx="toX(chartData.length - 1)"
-                :cy="toY(chartData.at(-1)!.weight_kg)"
-                r="4"
-                class="weight__chart-dot"
-              />
-            </svg>
-          </template>
-          <div v-else class="weight__chart-placeholder">
-            <AppIcon name="show_chart" size="1.5rem" />
-            <span>{{ $t('weight.chartHint') }}</span>
-          </div>
-        </div>
-
-        <!-- Weekly panel: ISO-week averages, long-term trend -->
-        <div class="tab-panel">
-          <template v-if="weeklyAverages.length >= 2">
-            <div class="weight__weekly-trend">
-              <WeightDelta v-if="weeklyTrendDelta" :delta-kg="weeklyTrendDelta.kg" :text="weeklyTrendDisplay" />
-              <span class="weight__weekly-trend-label">{{ $t('weight.weeklyTrendVsPrev') }}</span>
-            </div>
-            <div ref="weeklyChartEl" class="weight__weekly-chart" />
-          </template>
-          <div v-else class="weight__chart-placeholder">
-            <AppIcon name="show_chart" size="1.5rem" />
-            <span>{{ $t('weight.weeklyChartHint') }}</span>
-          </div>
-        </div>
-      </div>
-    </section>
+    </BodyTrend>
 
     <!-- ─── Add entry form ───────────────────────────────────────────────────── -->
     <section class="weight__form app-card">
@@ -145,6 +77,7 @@
               aria-haspopup="dialog"
               class="weight__date-input"
             >
+            <span class="input-addon" aria-hidden="true"><AppIcon name="calendar_today" size="1.125rem" /></span>
           </div>
         </div>
       </div>
@@ -260,7 +193,6 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartSeries } from '@dodlhuat/basix/js/chart.js'
 import type { WeightEntry } from '../../../db'
 
 definePageMeta({ title: 'nav.weight' })
@@ -270,7 +202,9 @@ const userStore = useUserStore()
 const { calcBMI } = useBMI()
 const { locale, t } = useI18n()
 
-const { entries, latestEntry, chartData, weeklyAverages } = storeToRefs(weightStore)
+const { entries, latestEntry, weeklyAverages } = storeToRefs(weightStore)
+
+const trendEntries = computed(() => entries.value.map(e => ({ date: e.date, value: e.weight_kg })))
 
 // ─── BMI ──────────────────────────────────────────────────────────────────────
 
@@ -312,112 +246,6 @@ const deltaDisplay = computed(() => {
   if (d === 0)    return '±0.0 kg'
   const sign = d > 0 ? '+' : '−'
   return `${sign}${Math.abs(d).toFixed(1)} kg`
-})
-
-// ─── Chart constants and helpers ──────────────────────────────────────────────
-
-const W = 400
-const H = 160
-const PAD = 20
-
-const minW = computed(() =>
-  chartData.value.length
-    ? Math.min(...chartData.value.map(e => e.weight_kg)) - 1.5
-    : 60,
-)
-const maxW = computed(() =>
-  chartData.value.length
-    ? Math.max(...chartData.value.map(e => e.weight_kg)) + 1.5
-    : 100,
-)
-
-function toX(i: number): number {
-  return (i / Math.max(chartData.value.length - 1, 1)) * W
-}
-
-function toY(w: number): number {
-  const range = maxW.value - minW.value || 1
-  return PAD + ((maxW.value - w) / range) * (H - PAD * 2)
-}
-
-// ─── Chart paths ──────────────────────────────────────────────────────────────
-
-const linePath = computed(() => {
-  if (chartData.value.length < 2) return ''
-  return chartData.value
-    .map((e, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(2)} ${toY(e.weight_kg).toFixed(2)}`)
-    .join(' ')
-})
-
-const areaPath = computed(() => {
-  if (chartData.value.length < 2) return ''
-  const n = chartData.value.length
-  const line = chartData.value
-    .map((e, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(2)} ${toY(e.weight_kg).toFixed(2)}`)
-    .join(' ')
-  return `${line} L ${toX(n - 1).toFixed(2)} ${H} L 0 ${H} Z`
-})
-
-const gridWeights = computed(() => {
-  if (chartData.value.length < 2) return []
-  const range = maxW.value - minW.value
-  const step = range > 10 ? 5 : range > 4 ? 2 : 1
-  const first = Math.ceil(minW.value / step) * step
-  const weights: number[] = []
-  for (let w = first; w < maxW.value; w += step) {
-    weights.push(w)
-  }
-  return weights.slice(0, 5)
-})
-
-// ─── View toggle (Basix Tabs, pills layout) ────────────────────────────────────
-
-const tabsRef = ref<HTMLElement | null>(null)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let tabsCtrl: any = null
-
-onMounted(async () => {
-  if (!tabsRef.value) return
-  const { Tabs } = await import('@dodlhuat/basix/js/tabs.js')
-  tabsCtrl = new Tabs(tabsRef.value)
-})
-
-onUnmounted(() => {
-  tabsCtrl?.destroy()
-  tabsCtrl = null
-})
-
-// ─── Weekly-average chart (Basix Chart) ────────────────────────────────────────
-
-function formatWeekLabel(weekKey: string): string {
-  const weekNum = weekKey.split('-W')[1]
-  return `${locale.value === 'en' ? 'Wk' : 'KW'} ${weekNum}`
-}
-
-const weeklySeries = computed<ChartSeries[]>(() => [{
-  name: t('weight.weeklySeriesName'),
-  data: weeklyAverages.value.map(w => ({
-    label: formatWeekLabel(w.weekKey),
-    value: w.avgWeight,
-  })),
-}])
-
-const weeklyChartEl = ref<HTMLElement | null>(null)
-
-useBasixChart(weeklyChartEl, weeklySeries, () => {
-  const values = weeklyAverages.value.map(w => w.avgWeight)
-  return {
-    type: 'line',
-    label: t('weight.chartLabel'),
-    curve: 'smooth',
-    height: 160,
-    showLegend: false,
-    showGrid: true,
-    animate: true,
-    emptyMessage: t('weight.weeklyChartHint'),
-    yMin: values.length ? +(Math.min(...values) - 1).toFixed(1) : undefined,
-    yMax: values.length ? +(Math.max(...values) + 1).toFixed(1) : undefined,
-  }
 })
 
 // ─── Weekly trend indicator ─────────────────────────────────────────────────────
@@ -606,7 +434,7 @@ onMounted(async () => {
 
 @media (prefers-reduced-motion: reduce) {
   .weight__hero,
-  .weight__chart-section,
+  .body-trend,
   .weight__form,
   .weight__history,
   .weight__item {
@@ -699,86 +527,9 @@ onMounted(async () => {
   }
 }
 
-// Basix fades the tab row out towards the page background, which shows on a card.
-.weight__view-toggle :deep(.tabs-header::after) {
-  display: none;
-}
-
-// ─── Chart section ────────────────────────────────────────────────────────────
-
-.weight__chart-section {
-  padding: calc(#{$spacing} * 1) calc(#{$spacing} * 0.5) calc(#{$spacing} * 0.625);
-  animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
-  overflow: hidden;
-}
-
-.weight__chart {
-  display: block;
-  width: 100%;
-  height: 160px;
-}
-
-.weight__chart-grid {
-  stroke: var(--divider);
-  stroke-width: 1;
-  opacity: 0.6;
-}
-
-.weight__chart-line {
-  fill: none;
-  stroke: var(--accent-color);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.weight__chart-dot {
-  fill: var(--accent-color);
-  stroke: var(--primary-bg);
-  stroke-width: 2.5;
-}
-
-.weight__chart-placeholder {
-  height: 100px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(#{$spacing} * 0.5);
-  color: var(--secondary-text);
-  font-size: var(--fs-sm);
-}
-
-// ─── View toggle (daily / weekly-average) ──────────────────────────────────────
-// Basix Tabs, pills layout — re-tuned spacing so the header/content padding
-// the component ships with folds into this card instead of stacking on top
-// of .weight__chart-section's own padding.
-
-.weight__view-toggle {
-  padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 0.625) calc(#{$spacing} * 0.625);
-
-  .tabs-header {
-    padding: 0 0 calc(#{$spacing} * 0.75);
-  }
-
-  .tabs-list {
-    gap: calc(#{$spacing} * 0.375);
-  }
-
-  // Basix raises .tab-item to 44px on touch screens; keep the label centred
-  .tab-item {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .tabs-content {
-    padding: 0;
-  }
-}
-
 .weight__weekly-trend {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: calc(#{$spacing} * 0.5);
   padding: 0 calc(#{$spacing} * 0.375) calc(#{$spacing} * 0.75);
@@ -787,10 +538,6 @@ onMounted(async () => {
 .weight__weekly-trend-label {
   font-size: var(--fs-xs);
   color: var(--secondary-text);
-}
-
-.weight__weekly-chart {
-  width: 100%;
 }
 
 // ─── Section label ────────────────────────────────────────────────────────────
@@ -816,6 +563,18 @@ onMounted(async () => {
 
 .weight__date-input {
   cursor: pointer;
+
+  // Half a phone's width: the calendar addon stays narrow so the date fits.
+  + .input-addon {
+    padding-inline: 0.5rem;
+  }
+}
+
+// Narrowest phones: weight and date below each other.
+@media (max-width: 359px) {
+  .weight__form-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .weight__weight-input {

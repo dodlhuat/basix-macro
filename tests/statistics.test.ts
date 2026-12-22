@@ -36,9 +36,14 @@ describe('stats store', () => {
       { ...water, id: 'w1', date: '2026-03-10', amount_ml: 250 },
       { ...water, id: 'w2', date: '2026-03-10', amount_ml: 500, deleted_at: '2026-03-10' },
     ])
+    const activity = { name: 'Laufen', created_at: '', updated_at: '', sync_status: 'synced' as const }
+    await db.activity_entries.bulkAdd([
+      { ...activity, id: 'a1', date: '2026-03-10', calories_burned: 300 },
+      { ...activity, id: 'a2', date: '2026-03-10', calories_burned: 200, deleted_at: '2026-03-10' },
+    ])
     const store = useStatsStore()
     await store.loadPeriod(7)
-    expect(store.days.at(-1)).toMatchObject({ calories: 370, water_ml: 250 })
+    expect(store.days.at(-1)).toMatchObject({ calories: 370, water_ml: 250, burned_kcal: 300 })
   })
 })
 

@@ -1,6 +1,6 @@
+import { daysBetween } from '../app/utils/timeAxis'
 import { describe, it, expect } from 'vitest'
 import {
-  daysBetween,
   subtractDays,
   weeklyTrendKg,
 } from '../app/composables/useAdaptiveCalories'

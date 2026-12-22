@@ -30,46 +30,38 @@
       </div>
     </section>
 
-    <!-- ─── Hero: key stats ──────────────────────────────────────────────────── -->
+    <!-- ─── Hero: days on target, average, streak ───────────────────────────── -->
     <section class="history__hero" :aria-label="$t('history.keyStats')">
-      <div class="history__stat-card" :aria-label="$t('history.avgCaloriesAria')">
-        <div class="history__stat-number">
-          <span class="history__stat-value">{{ avg.calories }}</span>
-          <span class="history__stat-unit">kcal</span>
-        </div>
-        <span class="history__stat-label">{{ $t('history.avgCalories') }}</span>
+      <div class="history__target">
+        <p v-if="adherence.total" class="history__target-line">
+          <span class="history__target-count">{{ $t('history.onTargetCount', { on: adherence.onTarget, total: adherence.total }) }}</span>
+          <span class="history__target-label">{{ $t('history.onTargetLabel', adherence.total) }}</span>
+        </p>
+        <p v-else class="history__target-none">{{ $t('history.noFinished') }}</p>
+        <p class="history__explain">
+          {{ adherence.total ? $t('history.explain') : $t(todayLogged ? 'history.startsTomorrow' : 'history.startsLater') }}
+        </p>
       </div>
 
-      <div class="history__stat-divider" aria-hidden="true" />
-
-      <div class="history__stat-card" :aria-label="$t('history.streakAria')">
-        <div class="history__stat-number">
-          <span
-            class="history__stat-value"
-            :class="{ 'history__stat-value--streak': streak > 0 }"
-          >{{ streak }}</span>
-          <AppIcon
-            v-if="streak > 0"
-            name="local_fire_department"
-            size="1.1rem"
-            class="history__streak-icon"
-          />
+      <dl class="history__figures">
+        <div class="history__figure">
+          <dt class="history__stat-label">{{ $t('history.avgCalories') }}</dt>
+          <dd class="history__stat-value">
+            <template v-if="finished.length">{{ avg.calories }} <span class="history__stat-unit">kcal</span></template>
+            <template v-else>–</template>
+          </dd>
         </div>
-        <span class="history__stat-label">{{ $t('history.streak') }}</span>
-      </div>
-
-      <div class="history__stat-divider" aria-hidden="true" />
-
-      <div class="history__stat-card" :aria-label="$t('history.adherenceAria')">
-        <div class="history__stat-number">
-          <span class="history__stat-value" :class="adherenceClass">{{ adherence }}</span>
-          <span class="history__stat-unit">%</span>
+        <div class="history__figure">
+          <dt class="history__stat-label">{{ $t('history.streak') }}</dt>
+          <dd class="history__stat-value" :class="{ 'history__stat-value--streak': streak > 0 }">
+            {{ streak }}
+            <AppIcon v-if="streak > 0" name="local_fire_department" size="1.1rem" />
+          </dd>
         </div>
-        <span class="history__stat-label">{{ $t('history.adherence') }}</span>
-      </div>
+      </dl>
     </section>
 
-    <!-- ─── SVG bar chart ────────────────────────────────────────────────────── -->
+    <!-- ─── Calorie chart ────────────────────────────────────────────────────── -->
     <section class="history__chart-section app-card" :aria-label="$t('history.chartLabel')">
       <div
         v-if="isLoading"
@@ -80,35 +72,18 @@
         <span class="loading" aria-hidden="true" />
       </div>
 
-      <svg
-        v-else-if="days.length > 0"
-        class="history__chart"
-        viewBox="0 0 400 160"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <!-- goal line -->
-        <line
-          :x1="0"
-          :y1="goalY"
-          :x2="400"
-          :y2="goalY"
-          stroke-dasharray="4 3"
-          class="history__chart-goal"
-        />
-        <!-- daily bars -->
-        <rect
-          v-for="(day, i) in days"
-          :key="day.date"
-          :x="barX(i, days.length)"
-          :y="day.calories === 0 ? H - PAD_BOTTOM - 2 : barY(day.calories)"
-          :width="barWidth(days.length)"
-          :height="day.calories === 0 ? 2 : Math.max(barHeight(day.calories), 3)"
-          :class="barClass(day)"
-          rx="2"
-        />
-      </svg>
+      <TrendChart
+        v-else-if="loggedDays.length"
+        :key="period"
+        kind="bar"
+        :points="points"
+        :from="days[0]!.date"
+        :to="days.at(-1)!.date"
+        :label="$t(period === 90 ? 'history.chartLabelWeekly' : 'history.chartLabel')"
+        :summary="summary"
+        :table="table"
+        :goal="{ value: calorieGoal, label: $t('history.goalLine', { n: calorieGoal }) }"
+      />
 
       <div v-else class="history__chart-empty">
         <AppIcon name="bar_chart" size="1.5rem" />
@@ -119,6 +94,9 @@
     <!-- ─── Macro averages ───────────────────────────────────────────────────── -->
     <section class="history__macros app-card" :aria-label="$t('history.macrosLabel')">
       <p class="section-title">{{ $t('history.avgMacros') }}</p>
+
+      <p v-if="!finished.length" class="history__macro-none">{{ $t('history.macrosLater') }}</p>
+      <template v-else>
 
       <div class="history__macro-row">
         <div class="history__macro-head">
@@ -182,6 +160,7 @@
           />
         </div>
       </div>
+      </template>
     </section>
 
     <!-- ─── Day list ─────────────────────────────────────────────────────────── -->
@@ -211,11 +190,10 @@
             class="history__list-item"
             :style="{ animationDelay: `${Math.min(idx, 14) * 30}ms` }"
           >
-            <span
-              class="history__list-dot"
-              :class="dayDotClass(day)"
-              aria-hidden="true"
-            />
+            <span class="history__list-status" :class="`history__list-status--${statusOf(day)}`">
+              <AppIcon :name="STATUS_ICON[statusOf(day)]" size="0.875rem" />
+              <span class="visually-hidden">{{ $t(`status.${statusOf(day)}`) }}</span>
+            </span>
             <div class="history__list-body">
               <span class="history__list-date">{{ formatDate(day.date) }}</span>
               <span class="history__list-macros">
@@ -239,74 +217,104 @@
 
 <script setup lang="ts">
 import type { DayTotal } from '~/composables/useStats'
+import type { TrendPoint } from '~/components/TrendChart.vue'
 
 definePageMeta({ title: 'nav.statistics' })
 
 const statsStore = useStatsStore()
 const userStore = useUserStore()
-const { calcAverage, calcMacroPercentages, calcAdherence } = useStats()
+const { calcAverage, calcMacroPercentages, calcAdherence, finishedDays, dayStatus, goalOf, groupByWeek } = useStats()
 const { streak } = useStreak()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 
 const { period, days, loggedDays, isLoading } = storeToRefs(statsStore)
+
+const today = toLocalDateStr(new Date())
 
 // ─── Calorie goal ─────────────────────────────────────────────────────────────
 
 const calorieGoal = computed(() => userStore.user?.calorie_goal ?? 2000)
 
 // ─── Derived stats ────────────────────────────────────────────────────────────
+// Averages and the goal count look at finished days with entries only: today is
+// still running, and days without entries say nothing.
 
-const avg = computed(() => calcAverage(loggedDays.value))
-const adherence = computed(() => calcAdherence(days.value, calorieGoal.value))
+const finished = computed(() => finishedDays(days.value, today))
+const todayLogged = computed(() => loggedDays.value.some(d => d.date === today))
+const avg = computed(() => calcAverage(finished.value))
+const adherence = computed(() => calcAdherence(days.value, calorieGoal.value, today))
 const macroPerc = computed(() => calcMacroPercentages(avg.value.protein_g, avg.value.carbs_g, avg.value.fat_g))
 const maxMacro = computed(() => Math.max(avg.value.protein_g, avg.value.carbs_g, avg.value.fat_g, 1))
-
-const adherenceClass = computed(() => {
-  if (adherence.value >= 75) return 'history__stat-value--success'
-  if (adherence.value >= 50) return 'history__stat-value--warning'
-  return ''
-})
 
 function macroBarWidth(val: number): number {
   return Math.round((val / maxMacro.value) * 100)
 }
 
-// ─── SVG chart constants & helpers ───────────────────────────────────────────
+const statusOf = (day: DayTotal) => dayStatus(day, calorieGoal.value, today)
 
-const W = 400
-const H = 160
-const PAD_TOP = 16
-const PAD_BOTTOM = 24
+// ─── Chart ────────────────────────────────────────────────────────────────────
 
-const maxCal = computed(() =>
-  Math.max(calorieGoal.value * 1.3, ...days.value.map(d => d.calories), 1),
-)
+const kcal = (n: number) => `${n} kcal`
+const longDay = (date: string) => formatDay(date, locale.value, { weekday: 'short', day: 'numeric', month: 'short' })
+const shortDay = (date: string) => formatDay(date, locale.value, { day: 'numeric', month: 'short' })
 
-function barX(i: number, n: number): number {
-  return (i / n) * W
+function dayPoint(day: DayTotal): TrendPoint {
+  const status = statusOf(day)
+  const goal = goalOf(day, calorieGoal.value)
+  return {
+    date: day.date,
+    value: day.calories,
+    status,
+    title: day.date === today ? `${t('common.today')}, ${shortDay(day.date)}` : longDay(day.date),
+    text: status === 'empty' ? '–' : kcal(day.calories),
+    details: [day.burned_kcal
+      ? t('history.dayGoalActivity', { goal, base: calorieGoal.value, activity: day.burned_kcal })
+      : t('history.dayGoal', { goal })],
+    href: `/diary/${day.date}`,
+  }
 }
 
-function barWidth(n: number): number {
-  return (W / n) * 0.7
-}
+const weeks = computed(() => groupByWeek(days.value, calorieGoal.value, today))
 
-function barHeight(cal: number): number {
-  return (cal / maxCal.value) * (H - PAD_TOP - PAD_BOTTOM)
-}
+const weekTitle = (from: string, to: string) => from === to ? shortDay(from) : `${shortDay(from)} – ${shortDay(to)}`
 
-function barY(cal: number): number {
-  return H - PAD_BOTTOM - barHeight(cal)
-}
+const points = computed<TrendPoint[]>(() => {
+  if (period.value !== 90) return days.value.map(dayPoint)
+  return weeks.value.map(week => ({
+    date: week.from,
+    until: week.to,
+    value: week.calories,
+    // The week is judged like a day, by its averages.
+    status: week.calories === null
+      ? 'empty'
+      : dayStatus({ date: week.from, calories: week.calories, protein_g: 0, carbs_g: 0, fat_g: 0, water_ml: 0, burned_kcal: week.goal! - calorieGoal.value }, calorieGoal.value, today),
+    title: weekTitle(week.from, week.to),
+    text: week.calories === null ? '–' : t('history.average', { value: kcal(week.calories) }),
+    details: week.calories === null
+      ? [t('history.noFinished')]
+      : [t('history.weekGoal', { goal: week.goal }), t('history.weekDays', week.loggedDays)],
+  }))
+})
 
-const goalY = computed(() =>
-  H - PAD_BOTTOM - (calorieGoal.value / maxCal.value) * (H - PAD_TOP - PAD_BOTTOM),
-)
+const table = computed(() => {
+  const head = [t(period.value === 90 ? 'history.week' : 'weight.dateLabel'), t('common.calories'), t('history.goal'), t('history.status')]
+  if (period.value !== 90) {
+    return {
+      head,
+      rows: days.value.map(d => [longDay(d.date), d.calories ? kcal(d.calories) : '–', kcal(goalOf(d, calorieGoal.value)), t(`status.${statusOf(d)}`)]),
+    }
+  }
+  return {
+    head,
+    rows: points.value.map((p, i) => [p.title, p.text, weeks.value[i]!.goal === null ? '–' : kcal(weeks.value[i]!.goal!), t(`status.${p.status}`)]),
+  }
+})
 
-function barClass(day: DayTotal): string {
-  if (day.calories === 0) return 'history__chart-bar--empty'
-  if (day.calories > calorieGoal.value) return 'history__chart-bar--over'
-  return 'history__chart-bar--on-target'
-}
+const summary = computed(() => [
+  t('history.summaryLogged', { n: loggedDays.value.length, total: days.value.length }, days.value.length),
+  adherence.value.total ? t('history.summaryTarget', { on: adherence.value.onTarget, total: adherence.value.total }, adherence.value.total) : '',
+  t('history.goalLine', { n: calorieGoal.value }),
+].filter(Boolean).join('. '))
 
 // ─── Day list helpers ─────────────────────────────────────────────────────────
 
@@ -314,20 +322,7 @@ const displayDays = computed(() =>
   loggedDays.value.slice().reverse().slice(0, 30),
 )
 
-function dayDotClass(day: DayTotal): string {
-  if (day.calories > calorieGoal.value * 1.1) return 'history__list-dot--over'
-  if (day.calories <= calorieGoal.value) return 'history__list-dot--ok'
-  return ''
-}
-
-function formatDate(dateStr: string): string {
-  const loc = locale.value === 'en' ? 'en-US' : 'de-DE'
-  return new Date(dateStr + 'T12:00:00').toLocaleDateString(loc, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
-}
+const formatDate = longDay
 
 // ─── Period selection ─────────────────────────────────────────────────────────
 
@@ -395,111 +390,109 @@ onMounted(async () => {
   animation: fadeSlideUp 400ms $ease-out-soft both;
 }
 
-// ─── Hero stats ───────────────────────────────────────────────────────────────
+// ─── Hero ─────────────────────────────────────────────────────────────────────
 
 .history__hero {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto 1fr;
-  align-items: center;
   background: linear-gradient(135deg, var(--primary-bg) 0%, var(--accent-color-tint) 100%);
   border-radius: var(--radius-xl);
-  padding: calc(#{$spacing} * 1.25) calc(#{$spacing} * 0.75);
+  padding: calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25) $spacing;
   animation: fadeSlideUp 500ms $ease-out-soft 60ms both;
+
+  p,
+  dl,
+  dd {
+    margin: 0;
+    padding: 0;
+  }
 }
 
-.history__stat-card {
+.history__target-line {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.2);
-  text-align: center;
-  padding: 0 calc(#{$spacing} * 0.25);
-}
-
-.history__stat-divider {
-  width: 1px;
-  height: 2.5rem;
-  background: var(--divider);
-  flex-shrink: 0;
-}
-
-.history__stat-number {
-  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.2rem;
+  gap: 0 0.5rem;
+}
+
+.history__target-count {
+  font-size: var(--fs-display-sm);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--primary-text);
+  white-space: nowrap;
+}
+
+.history__target-label {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--primary-text);
+}
+
+.history__target-none {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--primary-text);
+}
+
+.history__explain {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--secondary-text);
+}
+
+.history__target .history__explain {
+  margin-top: 0.5rem;
+}
+
+.history__figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem $spacing;
+  padding-top: calc(#{$spacing} * 0.75);
+  border-top: 1px solid var(--divider);
+}
+
+.history__hero .history__figures {
+  margin-top: calc(#{$spacing} * 0.875);
+}
+
+.history__figure:last-child {
+  text-align: right;
+}
+
+.history__stat-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--secondary-text);
 }
 
 .history__stat-value {
-  font-size: var(--fs-title);
+  font-size: var(--fs-xl);
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   color: var(--primary-text);
-  line-height: 1;
 
-  &--streak  { color: var(--app-accent-text); }
-  &--success { color: var(--app-success-text); }
-  &--warning { color: var(--app-warning-text); }
-}
-
-.history__streak-icon {
-  color: var(--app-accent-text);
-  align-self: center;
+  &--streak { color: var(--app-accent-text); }
 }
 
 .history__stat-unit {
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--secondary-text);
-  padding-bottom: 0.1rem;
-  flex-shrink: 0;
-}
-
-.history__stat-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--secondary-text);
-  white-space: nowrap;
+  letter-spacing: 0;
 }
 
 // ─── Chart section ────────────────────────────────────────────────────────────
 
 .history__chart-section {
-  padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 0.5) calc(#{$spacing} * 0.5);
-  overflow: hidden;
+  padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 0.625) calc(#{$spacing} * 0.75);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
 }
 
-.history__chart {
-  display: block;
-  width: 100%;
-  height: 160px;
-}
-
-.history__chart-goal {
-  stroke: var(--secondary-text);
-  stroke-width: 1;
-  // Carries information (the calorie goal), so it must hold >=3:1 against the
-  // chart background: 80% -> 3.7:1 light / 6.1:1 dark (was 40% = 1.8 / 2.4).
-  opacity: 0.8;
-}
-
-.history__chart-bar--empty {
-  fill: var(--divider);
-  opacity: 0.6;
-}
-
-.history__chart-bar--on-target {
-  fill: var(--accent-color);
-  opacity: 0.85;
-}
-
-.history__chart-bar--over {
-  fill: var(--warning);
-  opacity: 0.9;
-}
-
 .history__chart-loader {
-  height: 160px;
+  height: 190px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -514,6 +507,13 @@ onMounted(async () => {
   gap: calc(#{$spacing} * 0.4);
   color: var(--secondary-text);
   font-size: var(--fs-sm);
+}
+
+.history__macro-none {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--secondary-text);
 }
 
 // ─── Section label ────────────────────────────────────────────────────────────
@@ -619,15 +619,20 @@ onMounted(async () => {
   list-style: none;
 }
 
-.history__list-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--divider);
+.history__list-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
   flex-shrink: 0;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--secondary-text);
+  color: var(--secondary-text);
 
-  &--ok   { background: var(--success); }
-  &--over { background: var(--warning); }
+  &--on { border-color: var(--app-success-text); color: var(--app-success-text); }
+  &--over { border-color: var(--app-warning-text); color: var(--app-warning-text); }
+  &--running { border-style: dashed; border-color: var(--app-accent-text); color: var(--app-accent-text); }
 }
 
 .history__list-body {
@@ -648,7 +653,7 @@ onMounted(async () => {
 .history__list-macros {
   display: flex;
   gap: calc(#{$spacing} * 0.25);
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .history__macro-pill {

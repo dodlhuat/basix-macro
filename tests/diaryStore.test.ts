@@ -29,6 +29,19 @@ describe('loading a day', () => {
   })
 })
 
+describe('paging quickly through the days', () => {
+  it('shows the last day chosen, even if an earlier load finishes later', async () => {
+    await db.diary_entries.bulkAdd([makeEntry({ id: 'slow', date: '2026-05-01' }), makeEntry({ id: 'fast', date: '2026-05-02' })])
+    const store = useDiaryStore()
+    // The first load has more to look up, so it ends after the second one.
+    await db.diary_entries.bulkAdd(Array.from({ length: 200 }, (_, i) => makeEntry({ id: `s${i}`, date: '2026-05-01' })))
+    await Promise.all([store.loadForDate('2026-05-01'), store.loadForDate('2026-05-02')])
+
+    expect(store.entries.map(e => e.id)).toEqual(['fast'])
+    expect(store.entryDetails.map(e => e.id)).toEqual(['fast'])
+  })
+})
+
 describe('adding entries', () => {
   it('scales nutrition to the amount and queues entry and food for sync', async () => {
     const food = makeFood()
@@ -66,8 +79,13 @@ describe('water', () => {
   it('sums the day and ignores deleted entries', async () => {
     await db.water_entries.add({ id: 'gone', date: DAY, amount_ml: 1000, logged_at: '', created_at: '', updated_at: '', sync_status: 'synced', deleted_at: DAY })
     const store = useDiaryStore()
+    await store.loadForDate(DAY)
     await store.addWater(250, DAY)
     await store.addWater(500, DAY)
+    expect(store.totalWater).toBe(750)
+
+    // Another day's water does not show up in the day on screen.
+    await store.addWater(100, '2026-01-01')
     expect(store.totalWater).toBe(750)
   })
 })
