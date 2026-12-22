@@ -110,4 +110,38 @@ class AdminUserTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.id', $user->id);
     }
+
+    public function test_admin_can_end_all_sessions_of_one_user(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('pwa')->plainTextToken;
+        $user->createToken('pwa');
+        $other = User::factory()->create();
+        $other->createToken('pwa');
+
+        $this->deleteJson("/api/admin/users/{$user->id}/sessions")->assertOk()->assertExactJson(['revoked' => 2]);
+
+        $this->assertSame(1, $other->tokens()->count());
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/auth/me')->assertUnauthorized();
+    }
+
+    public function test_admins_cannot_end_their_own_sessions_here(): void
+    {
+        $this->admin->createToken('pwa');
+
+        $this->deleteJson("/api/admin/users/{$this->admin->id}/sessions")->assertForbidden();
+
+        $this->assertSame(1, $this->admin->tokens()->count());
+    }
+
+    public function test_regular_users_cannot_end_sessions_of_others(): void
+    {
+        $this->admin->createToken('pwa');
+        $this->actingAs(User::factory()->create(), 'sanctum');
+
+        $this->deleteJson("/api/admin/users/{$this->admin->id}/sessions")->assertForbidden();
+
+        $this->assertSame(1, $this->admin->tokens()->count());
+    }
 }

@@ -379,7 +379,16 @@
       "syncNowHint": "Manuell synchronisieren",
       "syncingNow": "Synchronisiere …",
       "pendingChanges": "{count} ausstehende Änderungen",
-      "lastSynced": "Zuletzt synchronisiert"
+      "lastSynced": "Zuletzt synchronisiert",
+      "otherSessions": {
+        "action": "Andere Geräte abmelden",
+        "sub": "Dieses Gerät bleibt angemeldet",
+        "title": "Andere Geräte abmelden?",
+        "body": "Alle anderen Geräte müssen sich neu anmelden. Die dort gespeicherten Daten werden nicht gelöscht. Noch nicht synchronisierte Einträge werden nach der nächsten Anmeldung hochgeladen.",
+        "confirm": "Abmelden",
+        "success": "Keine anderen Geräte angemeldet | 1 andere Sitzung beendet | {count} andere Sitzungen beendet",
+        "failed": "Abmelden fehlgeschlagen. Bitte versuche es erneut."
+      }
     },
     "profile": "Profil",
     "profileLabel": "Profil & Kalorienziel",
@@ -625,6 +634,15 @@
         "loadFailed": "Benutzer konnten nicht geladen werden.",
         "saveFailed": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
         "deleteFailed": "Löschen fehlgeschlagen. Bitte versuche es erneut."
+      },
+      "sessions": {
+        "label": "Sitzungen",
+        "action": "Alle Geräte abmelden",
+        "title": "Alle Geräte abmelden?",
+        "body": "Alle Geräte von {name} müssen sich neu anmelden. Die dort gespeicherten Daten werden nicht gelöscht. Noch nicht synchronisierte Einträge werden nach der nächsten Anmeldung hochgeladen.",
+        "confirm": "Abmelden",
+        "success": "Keine aktiven Sitzungen | 1 Sitzung beendet | {count} Sitzungen beendet",
+        "failed": "Abmelden fehlgeschlagen. Bitte versuche es erneut."
       }
     },
     "foods": {

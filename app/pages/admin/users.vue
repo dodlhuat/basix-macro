@@ -182,6 +182,20 @@
               {{ submitError }}
             </div>
           </form>
+
+          <div v-if="sheetMode === 'edit' && editingUser && !isSelfEditing" class="admin-users__section admin-users__sessions">
+            <p class="admin-users__section-label">{{ $t('admin.users.sessions.label') }}</p>
+            <button
+              type="button"
+              class="button button-outline admin-users__sessions-button"
+              aria-haspopup="dialog"
+              :disabled="isSaving"
+              @click="openSessionsDialog"
+            >
+              <AppIcon name="devices" size="1.1rem" />
+              {{ $t('admin.users.sessions.action') }}
+            </button>
+          </div>
         </div>
 
         <div class="bottom-sheet-footer">
@@ -203,6 +217,17 @@
       </div>
     </div>
   </Teleport>
+
+  <SessionsConfirmDialog
+    :open="sessionsDialogOpen"
+    :title="$t('admin.users.sessions.title')"
+    :body="$t('admin.users.sessions.body', { name: sessionsTarget?.name ?? '' })"
+    :confirm-label="$t('admin.users.sessions.confirm')"
+    :failure-message="$t('admin.users.sessions.failed')"
+    :action="() => endUserSessions(sessionsTarget!.id)"
+    :success-message="(count: number) => t('admin.users.sessions.success', count)"
+    @close="sessionsDialogOpen = false"
+  />
 
   <!-- Delete confirm modal -->
   <Teleport to="body">
@@ -250,7 +275,7 @@ import type { AdminUser, UpdateUserPayload } from '../../composables/useAdminUse
 
 definePageMeta({ middleware: ['admin'], title: 'Admin · Users' })
 
-const { listUsers, createUser, updateUser, deleteUser } = useAdminUsers()
+const { listUsers, createUser, updateUser, deleteUser, endUserSessions } = useAdminUsers()
 const { showToast } = useToast()
 const authStore = useAuthStore()
 const { t } = useI18n()
@@ -393,6 +418,19 @@ async function handleSubmit() {
   } finally {
     isSaving.value = false
   }
+}
+
+// ─── End sessions ───────────────────────────────────────────────────────────
+
+const sessionsDialogOpen = ref(false)
+// Kept after closing so the name stays put during the leave transition.
+const sessionsTarget = ref<AdminUser | null>(null)
+
+function openSessionsDialog(event: MouseEvent) {
+  // Safari does not focus buttons on click; the dialog returns focus to this one.
+  ;(event.currentTarget as HTMLElement).focus()
+  sessionsTarget.value = editingUser.value
+  sessionsDialogOpen.value = true
 }
 
 // ─── Delete confirm ─────────────────────────────────────────────────────────
@@ -716,6 +754,17 @@ onUnmounted(() => {
 
 .admin-users__alert {
   margin-top: calc(#{$spacing} * -0.25);
+}
+
+.admin-users__sessions {
+  margin-top: $spacing;
+  padding-top: $spacing;
+  border-top: 1px solid var(--divider);
+}
+
+.admin-users__sessions-button {
+  width: 100%;
+  min-height: 2.75rem;
 }
 
 // ─── Delete modal ─────────────────────────────────────────────────────────────

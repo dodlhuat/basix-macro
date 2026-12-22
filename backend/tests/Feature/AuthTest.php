@@ -85,4 +85,26 @@ class AuthTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($laptop)->getJson('/api/auth/me')->assertOk();
     }
+
+    public function test_other_sessions_can_be_ended_without_affecting_this_one_or_other_users(): void
+    {
+        $user = User::factory()->create();
+        $current = $user->createToken('pwa')->plainTextToken;
+        $lost = $user->createToken('pwa')->plainTextToken;
+        $stranger = User::factory()->create();
+        $stranger->createToken('pwa');
+
+        $this->withToken($current)->deleteJson('/api/auth/other-sessions')->assertOk()->assertExactJson(['revoked' => 1]);
+
+        $this->assertSame(1, $stranger->tokens()->count());
+        $this->app['auth']->forgetGuards();
+        $this->withToken($lost)->getJson('/api/auth/me')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($current)->getJson('/api/auth/me')->assertOk();
+    }
+
+    public function test_guests_cannot_end_sessions(): void
+    {
+        $this->deleteJson('/api/auth/other-sessions')->assertUnauthorized();
+    }
 }

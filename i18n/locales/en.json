@@ -379,7 +379,16 @@
       "syncNowHint": "Sync manually",
       "syncingNow": "Syncing …",
       "pendingChanges": "{count} pending changes",
-      "lastSynced": "Last synced"
+      "lastSynced": "Last synced",
+      "otherSessions": {
+        "action": "Log out other devices",
+        "sub": "This device stays logged in",
+        "title": "Log out other devices?",
+        "body": "All other devices will have to log in again. Data stored on them is not deleted. Entries not yet synced are uploaded after the next login.",
+        "confirm": "Log out",
+        "success": "No other devices logged in | 1 other session ended | {count} other sessions ended",
+        "failed": "Could not log out the other devices. Please try again."
+      }
     },
     "profile": "Profile",
     "profileLabel": "Profile & Calorie Goal",
@@ -625,6 +634,15 @@
         "loadFailed": "Could not load users.",
         "saveFailed": "Save failed. Please try again.",
         "deleteFailed": "Delete failed. Please try again."
+      },
+      "sessions": {
+        "label": "Sessions",
+        "action": "Log out all devices",
+        "title": "Log out all devices?",
+        "body": "All of {name}'s devices will have to log in again. Data stored on them is not deleted. Entries not yet synced are uploaded after the next login.",
+        "confirm": "Log out",
+        "success": "No active sessions | 1 session ended | {count} sessions ended",
+        "failed": "Could not log out the devices. Please try again."
       }
     },
     "foods": {

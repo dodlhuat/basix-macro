@@ -44,6 +44,16 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
+    /** Logs the user out everywhere except on the device making the request. */
+    public function destroyOtherSessions(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $revoked = $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+
+        return response()->json(['revoked' => $revoked]);
+    }
+
     public function me(Request $request): UserResource
     {
         return new UserResource($request->user());

@@ -84,6 +84,12 @@ export const useAuthStore = defineStore('auth', () => {
     return null
   }
 
+  /** Logs out every device except this one; returns how many sessions were ended. */
+  async function endOtherSessions(): Promise<number> {
+    const { delete: del } = useApi()
+    return (await del<{ revoked: number }>('/auth/other-sessions')).revoked
+  }
+
   async function logout(): Promise<void> {
     const { post } = useApi()
     // The request picks up the token synchronously, so the local session can end right away,
@@ -117,6 +123,7 @@ export const useAuthStore = defineStore('auth', () => {
     hydrate,
     login,
     logout,
+    endOtherSessions,
     clearSession,
     markInitialSyncDone,
     requestPasswordReset,

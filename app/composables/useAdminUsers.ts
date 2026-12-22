@@ -44,5 +44,11 @@ export function useAdminUsers() {
     await del(`/admin/users/${id}`)
   }
 
-  return { listUsers, createUser, updateUser, deleteUser }
+  /** Logs the user out on all devices; returns how many sessions were ended. */
+  async function endUserSessions(id: number): Promise<number> {
+    const { delete: del } = useApi()
+    return (await del<{ revoked: number }>(`/admin/users/${id}/sessions`)).revoked
+  }
+
+  return { listUsers, createUser, updateUser, deleteUser, endUserSessions }
 }

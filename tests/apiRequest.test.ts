@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { useAdminUsers } from '../app/composables/useAdminUsers'
 import { useApi } from '../app/composables/useApi'
 import { useAuthStore } from '../app/stores/auth'
 
@@ -43,5 +44,23 @@ describe('useApi requests', () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
     await expect(useApi().post('/sync', {})).rejects.toMatchObject({ status: null })
     expect(useAuthStore().isAuthenticated).toBe(true)
+  })
+})
+
+describe('ending sessions', () => {
+  it('ends the other sessions and keeps this one', async () => {
+    fetchMock.mockResolvedValue(json(200, { revoked: 2 }))
+    expect(await useAuthStore().endOtherSessions()).toBe(2)
+
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(String(url)).toBe('http://api.test/api/auth/other-sessions')
+    expect(init!.method).toBe('DELETE')
+    expect(useAuthStore().isAuthenticated).toBe(true)
+  })
+
+  it('ends the sessions of a user as admin', async () => {
+    fetchMock.mockResolvedValue(json(200, { revoked: 1 }))
+    expect(await useAdminUsers().endUserSessions(7)).toBe(1)
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('http://api.test/api/admin/users/7/sessions')
   })
 })

@@ -58,4 +58,12 @@ class UserController extends Controller
 
         return response()->noContent();
     }
+
+    public function destroySessions(Request $request, User $user): JsonResponse
+    {
+        // Would end the admin's current session too; /auth/other-sessions keeps it.
+        abort_if($user->is($request->user()), 403, 'Eigene Sitzungen kannst du in den Einstellungen beenden.');
+
+        return response()->json(['revoked' => $user->tokens()->delete()]);
+    }
 }

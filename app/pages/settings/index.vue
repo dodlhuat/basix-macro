@@ -122,6 +122,24 @@
 
           <button
             type="button"
+            class="settings__row settings__row--action"
+            aria-haspopup="dialog"
+            @click="openSessionsDialog"
+          >
+            <div class="settings__row-left">
+              <AppIcon name="devices" size="1.25rem" class="settings__row-icon" />
+              <div class="settings__row-info">
+                <span class="settings__row-label">{{ $t('settings.account.otherSessions.action') }}</span>
+                <span class="settings__row-sub">{{ $t('settings.account.otherSessions.sub') }}</span>
+              </div>
+            </div>
+            <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
+          </button>
+
+          <div class="settings__section-divider" />
+
+          <button
+            type="button"
             class="settings__row settings__row--action settings__row--danger"
             :class="{ 'is-loading': loggingOut }"
             :disabled="loggingOut"
@@ -378,6 +396,17 @@
       </div>
     </div>
 
+    <SessionsConfirmDialog
+      :open="showSessionsDialog"
+      :title="$t('settings.account.otherSessions.title')"
+      :body="$t('settings.account.otherSessions.body')"
+      :confirm-label="$t('settings.account.otherSessions.confirm')"
+      :failure-message="$t('settings.account.otherSessions.failed')"
+      :action="authStore.endOtherSessions"
+      :success-message="(count: number) => t('settings.account.otherSessions.success', count)"
+      @close="showSessionsDialog = false"
+    />
+
     <!-- Reset-Bestätigungs-Modal -->
     <Teleport to="body">
       <Transition name="settings-modal">
@@ -435,6 +464,13 @@ const waterPresets = [1500, 2000, 2500, 3000]
 const waterGoalInput = ref(userStore.user?.water_goal_ml ?? 2000)
 const showResetModal = ref(false)
 const resetting = ref(false)
+const showSessionsDialog = ref(false)
+
+function openSessionsDialog(event: MouseEvent) {
+  // Safari does not focus buttons on click; the dialog returns focus to this one.
+  ;(event.currentTarget as HTMLElement).focus()
+  showSessionsDialog.value = true
+}
 
 // ─── Account / Login ────────────────────────────────────────────────
 const loginEmail = ref('')
