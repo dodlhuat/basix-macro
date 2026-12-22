@@ -1,5 +1,5 @@
 <template>
-  <div class="app-layout">
+  <div class="app-layout" :class="{ 'app-layout--bare': isBare }">
     <AppPushMenu />
     <div class="push-menu-backdrop" @click="close" />
 
@@ -33,8 +33,14 @@ const userStore = useUserStore()
 const { checkAndAdjust } = useAdaptiveCalories()
 const { setLocale, t, locale } = useI18n()
 
+// Pages with `layout: false` (onboarding, sign-in, scanner) show neither header nor menu.
+// Both stay in the DOM: Basix wires the menu up once.
+const route = useRoute()
+const isBare = computed(() => route.meta.layout === false)
+watch(isBare, bare => bare && close())
+
 useHead({
-  title: 'BasixMacro',
+  title: () => route.meta.title ? `${t(route.meta.title as string)} · BasixMacro` : 'BasixMacro',
   htmlAttrs: { lang: () => locale.value },
 })
 
@@ -71,6 +77,19 @@ onMounted(async () => {
 @media (min-width: $breakpoint-desktop) {
   .push-menu-backdrop {
     display: none !important;
+  }
+}
+
+.app-layout--bare {
+  .push-menu,
+  .push-menu-backdrop,
+  .main-header {
+    display: none;
+  }
+
+  .push-content {
+    margin-left: 0;
+    padding-top: env(safe-area-inset-top, 0px);
   }
 }
 

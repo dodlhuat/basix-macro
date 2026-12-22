@@ -195,15 +195,6 @@ $text-token-keep: (
 }
 
 
-// Fix: Basix strips right border/radius from inputs followed by any sibling,
-// but only .input-addon gets the matching border box.
-// Restore only when followed by a span (unit label), not a button (e.g. search clear).
-.input-group:not(:has(> .input-addon)) input:not(:last-child):not(:has(~ button)) {
-  border-right: 1.5px solid var(--app-input-border);
-  border-top-right-radius: calc($border-radius * 1.5);
-  border-bottom-right-radius: calc($border-radius * 1.5);
-}
-
 // ─── Form control borders (WCAG 1.4.11) ────────────────────────────────────
 // Basix outlines every control with --divider (hairline, ~1.3:1). Swap only the
 // REST border for --app-input-border. Same specificity as Basix and loaded
@@ -336,16 +327,79 @@ body {
   margin-top: 0;
 }
 
-// ─── Bottom-edge stacking ──────────────────────────────────────────────────
-// FABs (.app-fab, z 7) and the undo bar (z 8) sit below the menu backdrop (9)
-// and menu (10), so an open menu covers them; bottom sheets (999) and dialogs
-// cover everything. Toasts move up so they do not hide either one.
-body:has(.app-fab) .toast {
-  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+// ─── Cards ─────────────────────────────────────────────────────────────────
+// The one surface for every section. `.app-list` is the same card made of rows
+// with hairlines between them.
+.app-card {
+  background: var(--secondary-background);
+  border-radius: var(--radius-xl);
 }
 
+.app-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--divider);
+
+  > li {
+    list-style: none;
+    background: var(--secondary-background);
+  }
+}
+
+// Heading of a section, above its card.
+.section-title {
+  margin: 0 0 0.4rem;
+  padding: 0 calc($spacing * 0.25);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--secondary-text);
+}
+
+// ─── Icon actions ──────────────────────────────────────────────────────────
+// Secondary icon-only actions carry no surface of their own; hover and keyboard
+// focus show one. The 44px target comes from the tap-target rule above.
+.button.button-icon:not(.button-primary, .button-outline) {
+  background: transparent;
+
+  &:hover:not(:disabled) {
+    background: var(--fill-neutral);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--fill-neutral-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 1px;
+  }
+}
+
+// ─── Deleting from an edit sheet ───────────────────────────────────────────
+.button.app-delete {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: calc($spacing * 0.5);
+  background: transparent;
+  color: var(--error-text);
+
+  &:hover:not(:disabled) {
+    background: var(--error-tint);
+  }
+}
+
+// ─── Bottom-edge stacking ──────────────────────────────────────────────────
+// The undo bar (z 8) sits below the menu backdrop (9) and menu (10), so an open menu
+// covers it; bottom sheets (999) and dialogs cover everything. Toasts move up so
+// they do not hide it.
 body:has(.undo-bar) .toast {
-  bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 // The add page's summary bar (diary/add) takes the bottom edge: everything else moves up.

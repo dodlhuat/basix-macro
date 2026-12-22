@@ -1,7 +1,5 @@
 <template>
   <div class="body-fat page-content">
-    <h1 class="visually-hidden">{{ $t('nav.bodyFat') }}</h1>
-
     <!-- ─── Hero: result or empty state ───────────────────────────────────────── -->
     <section
       class="body-fat__hero"
@@ -61,7 +59,7 @@
     <template v-else>
 
       <!-- ─── SVG Chart ──────────────────────────────────────────────────────── -->
-      <section class="body-fat__chart-section" :aria-label="$t('bodyFat.chartLabel')">
+      <section class="body-fat__chart-section app-card" :aria-label="$t('bodyFat.chartLabel')">
         <template v-if="chartData.length >= 2">
           <svg
             class="body-fat__chart"
@@ -106,8 +104,8 @@
       </section>
 
       <!-- ─── Input form ─────────────────────────────────────────────────────── -->
-      <section class="body-fat__form" :aria-label="$t('bodyFat.measurements')">
-        <p class="body-fat__section-label">{{ $t('bodyFat.measurements') }}</p>
+      <section class="body-fat__form app-card" :aria-label="$t('bodyFat.measurements')">
+        <p class="section-title">{{ $t('bodyFat.measurements') }}</p>
 
         <!-- Height info chip (read-only, from profile) -->
         <div class="body-fat__height-info" :aria-label="$t('bodyFat.heightFromProfile')">
@@ -120,7 +118,7 @@
         <!-- Neck + Waist (2-column) -->
         <div class="body-fat__form-row">
           <div class="form-group body-fat__form-group">
-            <label class="body-fat__field-label" for="bf-neck">{{ $t('bodyFat.neck') }}</label>
+            <label for="bf-neck">{{ $t('bodyFat.neck') }}</label>
             <div class="input-group">
               <input
                 id="bf-neck"
@@ -135,11 +133,11 @@
                 class="body-fat__num-input"
                 :aria-label="$t('bodyFat.neckAria')"
               >
-              <span class="body-fat__input-unit" aria-hidden="true">cm</span>
+              <span class="input-addon">cm</span>
             </div>
           </div>
           <div class="form-group body-fat__form-group">
-            <label class="body-fat__field-label" for="bf-waist">{{ $t('bodyFat.waist') }}</label>
+            <label for="bf-waist">{{ $t('bodyFat.waist') }}</label>
             <div class="input-group">
               <input
                 id="bf-waist"
@@ -154,7 +152,7 @@
                 class="body-fat__num-input"
                 :aria-label="$t('bodyFat.waistAria')"
               >
-              <span class="body-fat__input-unit" aria-hidden="true">cm</span>
+              <span class="input-addon">cm</span>
             </div>
           </div>
         </div>
@@ -165,7 +163,7 @@
             v-if="showHip"
             class="form-group body-fat__form-group body-fat__hip-group"
           >
-            <label class="body-fat__field-label" for="bf-hip">{{ $t('bodyFat.hip') }}</label>
+            <label for="bf-hip">{{ $t('bodyFat.hip') }}</label>
             <div class="input-group">
               <input
                 id="bf-hip"
@@ -180,7 +178,7 @@
                 class="body-fat__num-input"
                 :aria-label="$t('bodyFat.hipAria')"
               >
-              <span class="body-fat__input-unit" aria-hidden="true">cm</span>
+              <span class="input-addon">cm</span>
             </div>
           </div>
         </Transition>
@@ -224,16 +222,16 @@
       </section>
 
       <!-- ─── Info card ──────────────────────────────────────────────────────── -->
-      <section class="body-fat__info" :aria-label="$t('bodyFat.navyTitle')">
-        <p class="body-fat__section-label">{{ $t('bodyFat.navyTitle') }}</p>
+      <section class="body-fat__info app-card" :aria-label="$t('bodyFat.navyTitle')">
+        <p class="section-title">{{ $t('bodyFat.navyTitle') }}</p>
         <p class="body-fat__info-text">{{ $t('bodyFat.navyDesc1') }}</p>
         <p class="body-fat__info-text body-fat__info-text--muted">{{ $t('bodyFat.navyDesc2') }}</p>
       </section>
 
       <!-- ─── Category reference table ──────────────────────────────────────── -->
       <section class="body-fat__table-section" :aria-label="$t('bodyFat.categoriesLabel')">
-        <p class="body-fat__section-label">{{ $t('bodyFat.categories') }} ({{ genderLabel }})</p>
-        <ul class="body-fat__cat-list" role="list">
+        <p class="section-title">{{ $t('bodyFat.categories') }} ({{ genderLabel }})</p>
+        <ul class="body-fat__cat-list app-list" role="list">
           <li
             v-for="row in categoryTable"
             :key="row.category"
@@ -248,10 +246,10 @@
 
       <!-- ─── History list ─────────────────────────────────────────────────── -->
       <section class="body-fat__history" :aria-label="$t('bodyFat.history')">
-        <p class="body-fat__section-label">{{ $t('bodyFat.history') }}</p>
+        <p class="section-title">{{ $t('bodyFat.history') }}</p>
         <ul
           v-if="recentEntries.length"
-          class="body-fat__list"
+          class="body-fat__list app-list"
           role="list"
           :aria-label="$t('bodyFat.entriesLabel')"
         >
@@ -275,15 +273,6 @@
               </span>
               <span class="body-fat__sr">{{ $t('common.edit') }}</span>
             </button>
-            <div class="body-fat__item-meta">
-              <button
-                class="button button-icon body-fat__item-delete"
-                :aria-label="$t('common.deleteEntryOn', { date: formatDate(entry.date) })"
-                @click="handleDelete(entry)"
-              >
-                <AppIcon name="delete" size="1.125rem" />
-              </button>
-            </div>
           </li>
         </ul>
         <div v-else class="body-fat__empty">
@@ -299,14 +288,14 @@
       <form id="bf-edit" class="body-fat__edit" @submit.prevent="saveEdit">
         <div class="body-fat__form-row">
           <div v-for="field in editFields" :key="field.key" class="form-group body-fat__form-group">
-            <label class="body-fat__field-label" :for="`bf-edit-${field.key}`">{{ field.label }}</label>
+            <label :for="`bf-edit-${field.key}`">{{ field.label }}</label>
             <div class="input-group">
               <input :id="`bf-edit-${field.key}`" v-model="editForm[field.key]" type="number" inputmode="decimal" step="0.1" class="body-fat__num-input">
-              <span class="body-fat__input-unit" aria-hidden="true">cm</span>
+              <span class="input-addon">cm</span>
             </div>
           </div>
           <div class="form-group body-fat__form-group">
-            <label class="body-fat__field-label" for="bf-edit-date">{{ $t('weight.dateLabel') }}</label>
+            <label for="bf-edit-date">{{ $t('weight.dateLabel') }}</label>
             <div class="input-group">
               <input id="bf-edit-date" v-model="editForm.date" type="date" :max="todayStr">
             </div>
@@ -318,6 +307,10 @@
           </template>
           <template v-else>{{ $t('bodyFat.errorInput') }}</template>
         </p>
+        <button type="button" class="button app-delete" @click="deleteEditing">
+          <AppIcon name="delete" size="1.125rem" />
+          {{ $t('common.deleteEntry') }}
+        </button>
       </form>
       <template #footer>
         <button type="button" class="button" @click="editing = null">{{ $t('common.cancel') }}</button>
@@ -334,7 +327,7 @@
 import { calcPlausibleBodyFat, type BodyFatCategory } from '~/composables/useBodyFat'
 import type { BodyFatEntry } from '../../../db'
 
-definePageMeta({ title: 'Body Fat' })
+definePageMeta({ title: 'nav.bodyFat' })
 
 const userStore = useUserStore()
 const bodyFatStore = useBodyFatStore()
@@ -692,6 +685,13 @@ function openEdit(entry: BodyFatEntry) {
   editing.value = entry
 }
 
+// Closed first: the undo bar sits below the sheet.
+async function deleteEditing() {
+  const entry = editing.value
+  editing.value = null
+  if (entry) await handleDelete(entry)
+}
+
 async function saveEdit() {
   const entry = editing.value
   const next = editResult.value
@@ -804,6 +804,7 @@ onMounted(async () => {
 
 .body-fat__hero-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: $spacing;
@@ -819,8 +820,6 @@ onMounted(async () => {
 .body-fat__eyebrow {
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
   color: var(--secondary-text);
 }
 
@@ -862,8 +861,6 @@ onMounted(async () => {
 .body-fat__preview-tag {
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--app-accent-text);
   background: var(--primary-bg);
   border-radius: var(--radius-full);
@@ -908,20 +905,9 @@ onMounted(async () => {
 
 // ─── Section label (shared) ───────────────────────────────────────────────────
 
-.body-fat__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--secondary-text);
-  margin: 0 0 calc(#{$spacing} * 0.75);
-}
-
 // ─── Chart section ────────────────────────────────────────────────────────────
 
 .body-fat__chart-section {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1) calc(#{$spacing} * 0.5) calc(#{$spacing} * 0.625);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
   overflow: hidden;
@@ -967,8 +953,6 @@ onMounted(async () => {
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
 .body-fat__form {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
@@ -1015,16 +999,6 @@ onMounted(async () => {
   margin-bottom: calc(#{$spacing} * 0.75);
 }
 
-.body-fat__field-label {
-  display: block;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  margin-bottom: calc(#{$spacing} * 0.35);
-}
-
 // Remove spinner arrows from number inputs
 .body-fat__num-input {
   -moz-appearance: textfield;
@@ -1034,16 +1008,6 @@ onMounted(async () => {
     -webkit-appearance: none;
     margin: 0;
   }
-}
-
-.body-fat__input-unit {
-  padding: 0 calc(#{$spacing} * 0.625);
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  flex-shrink: 0;
-  pointer-events: none;
-  user-select: none;
 }
 
 // Hip field transition
@@ -1118,8 +1082,6 @@ onMounted(async () => {
 // ─── Info card ────────────────────────────────────────────────────────────────
 
 .body-fat__info {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft 360ms both;
 }
@@ -1147,17 +1109,7 @@ onMounted(async () => {
   animation: fadeSlideUp 500ms $ease-out-soft 480ms both;
 }
 
-.body-fat__cat-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .body-fat__cat-row {
   display: flex;
@@ -1165,14 +1117,10 @@ onMounted(async () => {
   justify-content: space-between;
   gap: calc(#{$spacing} * 0.75);
   padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
   // Inset left accent for active state — no layout shift
   box-shadow: inset 3px 0 0 transparent;
   transition: background $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 
   &--active {
     background: var(--accent-color-tint);
@@ -1193,29 +1141,12 @@ onMounted(async () => {
   animation: fadeSlideUp 500ms $ease-out-soft 600ms both;
 }
 
-.body-fat__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .body-fat__item {
   display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.75);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
   animation: itemIn 400ms $ease-out-soft both;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 }
 
 .body-fat__item-body {
@@ -1241,13 +1172,6 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-.body-fat__item-meta {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.375);
-  flex-shrink: 0;
-}
-
 .body-fat__item-value {
   font-size: var(--fs-base);
   font-weight: 700;
@@ -1263,33 +1187,17 @@ onMounted(async () => {
   letter-spacing: 0;
 }
 
-.body-fat__item-delete {
-  // 44px tap area; negative margin keeps the row footprint at 32px
-  color: var(--secondary-text);
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: -0.375rem;
-  padding: 0;
-  flex-shrink: 0;
-  transition: color $duration-fast $ease-standard;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--error);
-  }
-}
-
 .body-fat__item-open {
   flex: 1;
   display: flex;
   align-items: center;
   gap: calc(#{$spacing} * 0.375);
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: 3.25rem;
   margin: 0;
-  padding: 0;
+  padding: calc(#{$spacing} * 0.75) $spacing;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   color: var(--primary-text);
   font: inherit;
@@ -1301,7 +1209,7 @@ onMounted(async () => {
 
   &:focus-visible {
     outline: 2px solid var(--app-accent-text);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 

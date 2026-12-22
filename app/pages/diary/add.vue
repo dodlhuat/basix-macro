@@ -2,20 +2,7 @@
   <div class="diary-add page-content" :class="{ 'diary-add--with-summary': summary.count }">
 
     <!-- Page header -->
-    <div class="diary-add__header">
-      <button
-        type="button"
-        class="button button-icon diary-add__back"
-        :aria-label="$t('common.back')"
-        @click="leave"
-      >
-        <AppIcon name="arrow_back" size="1.25rem" />
-      </button>
-      <div class="diary-add__title-group">
-        <h1 class="diary-add__title">{{ $t('diary.title') }}</h1>
-        <p class="diary-add__subtitle">{{ mealLabel }} · {{ formattedDate }}</p>
-      </div>
-    </div>
+    <PageBack fallback="/" :back="leave" :subtitle="`${mealLabel} · ${formattedDate}`" />
 
     <!-- Search bar -->
     <div class="diary-add__search">
@@ -106,7 +93,7 @@
     <!-- Recipe list -->
     <ul
       v-else-if="filteredRecipes.length"
-      class="diary-add__list"
+      class="diary-add__list app-list"
       role="list"
       :aria-label="$t('diary.recipeList')"
     >
@@ -239,7 +226,7 @@
   >
     <!-- Calories (required) -->
     <div class="da-sheet__section">
-      <p class="da-sheet__section-label">{{ $t('diary.quickAdd.caloriesLabel') }}</p>
+      <p class="section-title">{{ $t('diary.quickAdd.caloriesLabel') }}</p>
       <div class="form-group qa-sheet__calories-group">
         <div class="input-group">
           <input
@@ -253,14 +240,14 @@
             :aria-label="$t('diary.quickAdd.caloriesLabel')"
             class="qa-sheet__calories-input"
           >
-          <span class="da-sheet__amount-unit">kcal</span>
+          <span class="input-addon">kcal</span>
         </div>
       </div>
     </div>
 
     <!-- Name (optional) -->
     <div class="da-sheet__section">
-      <p class="da-sheet__section-label">
+      <p class="section-title">
         {{ $t('diary.quickAdd.nameLabel') }}
         <span class="qa-sheet__optional">({{ $t('common.optional') }})</span>
       </p>
@@ -366,7 +353,7 @@ import type { RecipeWithNutrition } from '../../stores/recipes'
 import type { MealType } from '../../utils/mealClipboard'
 import type { AddedEntry } from '../../utils/addVisit'
 
-definePageMeta({ title: 'Add entry' })
+definePageMeta({ title: 'diary.title' })
 
 const foodStore = useFoodStore()
 const diaryStore = useDiaryStore()
@@ -719,36 +706,6 @@ onMounted(async () => {
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 
-.diary-add__header {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.diary-add__back {
-  flex-shrink: 0;
-  margin-left: calc(#{$spacing} * -0.5);
-}
-
-.diary-add__title-group {
-  min-width: 0;
-}
-
-.diary-add__title {
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--primary-text);
-  line-height: 1.1;
-}
-
-.diary-add__subtitle {
-  font-size: var(--fs-sm);
-  color: var(--secondary-text);
-  font-weight: 500;
-  margin-top: 0.15rem;
-}
-
 // ─── Search ───────────────────────────────────────────────────────────────────
 
 .diary-add__search {
@@ -881,21 +838,9 @@ onMounted(async () => {
 
 // ─── Food list ────────────────────────────────────────────────────────────────
 
-.diary-add__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .diary-add__item {
-  list-style: none;
-  background: var(--primary-bg);
   animation: itemIn 400ms $ease-out-soft both;
 }
 
@@ -1036,7 +981,7 @@ onMounted(async () => {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 7; // like the FABs, see "Bottom-edge stacking" in main.scss
+  z-index: 7; // under the undo bar, see "Bottom-edge stacking" in main.scss
   display: flex;
   align-items: center;
   gap: calc(#{$spacing} * 0.75);
@@ -1137,14 +1082,6 @@ onMounted(async () => {
   }
 }
 
-.da-sheet__amount-unit {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  flex-shrink: 0;
-}
-
 .da-sheet__section {
   display: flex;
   flex-direction: column;
@@ -1152,16 +1089,7 @@ onMounted(async () => {
   margin-bottom: $spacing;
 }
 
-.da-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
 .qa-sheet__optional {
-  text-transform: none;
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -1211,8 +1139,6 @@ onMounted(async () => {
   gap: 0.35rem;
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--secondary-text);
 
   // Colored dot carries the macro hue; the text stays neutral for contrast

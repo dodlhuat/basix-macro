@@ -1,17 +1,7 @@
 <template>
   <div class="diary page-content">
-    <h1 class="visually-hidden">{{ $t('nav.diary') }}</h1>
-
     <!-- Page header -->
     <header class="diary__header">
-      <button
-        class="button button-icon diary__back-btn"
-        :aria-label="$t('diary.diaryPage.backToDashboard')"
-        @click="navigateTo('/')"
-      >
-        <AppIcon name="arrow_back" size="1.25rem" />
-      </button>
-
       <div class="diary__header-center">
         <span class="diary__date-weekday">{{ formattedWeekday }}</span>
         <span class="diary__date-day">{{ formattedDayMonth }}</span>
@@ -194,7 +184,7 @@
     </section>
 
     <!-- Water tracker -->
-    <section class="diary__water card card-bordered" :aria-label="$t('diary.diaryPage.waterIntake')">
+    <section class="diary__water app-card" :aria-label="$t('diary.diaryPage.waterIntake')">
       <button
         type="button"
         class="diary__water-header diary__water-open"
@@ -297,7 +287,7 @@
 <script setup lang="ts">
 import type { DiaryEntryWithName } from '~/stores/diary'
 
-definePageMeta({ title: 'Tagebuch' })
+definePageMeta({ title: 'nav.diary' })
 
 const route = useRoute()
 const diaryStore = useDiaryStore()
@@ -585,10 +575,6 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
   gap: calc(#{$spacing} * 0.5);
 }
 
-.diary__back-btn {
-  flex-shrink: 0;
-}
-
 .diary__header-center {
   flex: 1;
   display: flex;
@@ -601,8 +587,6 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
 .diary__date-weekday {
   font-size: var(--fs-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--secondary-text);
   line-height: 1;
 }
@@ -690,8 +674,6 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .diary__hero-stats {
@@ -721,8 +703,6 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .diary__stat-sep {
@@ -875,17 +855,9 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
 }
 
 .diary__meal {
-  background: var(--primary-bg);
+  background: var(--secondary-background);
   padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 1.125);
   border-left: 3px solid transparent;
-
-  &:first-child {
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  }
-
-  &:last-child {
-    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-  }
 
   &--breakfast { border-left-color: var(--meal-breakfast); }
   &--lunch     { border-left-color: var(--meal-lunch); }
@@ -903,8 +875,6 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
 .diary__meal-name {
   font-size: var(--fs-sm);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   color: var(--secondary-text);
   flex: 1;
 }
@@ -966,6 +936,7 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
 /* ─── Water tracker ───────────────────────────────────────────────────────────── */
 
 .diary__water {
+  padding: $spacing;
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
 

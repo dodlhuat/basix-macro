@@ -26,7 +26,7 @@
           @focus="selectAll"
           @beforeinput="typed = true"
         >
-        <span class="amount-stepper__unit">{{ unit }}</span>
+        <span class="input-addon">{{ unit }}</span>
       </div>
     </div>
     <button type="button" class="button button-outline amount-stepper__button" :aria-label="increaseLabel" @click="change(step)">
@@ -92,11 +92,6 @@ function change(delta: number) {
 .amount-stepper__group {
   flex: 1;
   margin: 0;
-
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
 }
 
 .amount-stepper__input {
@@ -107,11 +102,4 @@ function change(delta: number) {
   letter-spacing: -0.02em;
 }
 
-.amount-stepper__unit {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  flex-shrink: 0;
-}
 </style>

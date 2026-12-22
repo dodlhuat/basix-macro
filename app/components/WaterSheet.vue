@@ -44,7 +44,7 @@
                 class="water-sheet__input"
                 :aria-label="$t('water.amountAria')"
               >
-              <span class="water-sheet__suffix">ml</span>
+              <span class="input-addon">ml</span>
             </div>
             <button type="submit" class="button button-primary water-sheet__save" :disabled="!isValidQuantity(value, 9999)">
               {{ $t('common.save') }}
@@ -264,13 +264,6 @@ async function restore(id: string) {
   min-width: 0;
   text-align: right;
   font-weight: 700;
-}
-
-.water-sheet__suffix {
-  flex-shrink: 0;
-  padding-left: 0.4rem;
-  font-size: var(--fs-sm);
-  color: var(--secondary-text);
 }
 
 .water-sheet__save { min-height: 2.75rem; }

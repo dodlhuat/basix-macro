@@ -2,19 +2,7 @@
   <div class="recipe-add page-content">
 
     <!-- Header -->
-    <div class="recipe-add__header">
-      <button
-        class="button button-icon recipe-add__back"
-        :aria-label="$t('common.back')"
-        @click="handleBack"
-      >
-        <AppIcon name="arrow_back" size="1.25rem" />
-      </button>
-      <div class="recipe-add__title-group">
-        <h1 class="recipe-add__title">{{ $t('recipes.add.title') }}</h1>
-        <p class="recipe-add__step-label">{{ $t('recipes.add.step', { step }) }}</p>
-      </div>
-    </div>
+    <PageBack fallback="/recipes" :back="handleBack" :subtitle="$t('recipes.add.step', { step })" />
 
     <!-- Step progress -->
     <div class="recipe-add__progress" aria-hidden="true">
@@ -27,7 +15,7 @@
     <div v-if="step === 1" class="recipe-add__step">
 
       <div class="form-group recipe-add__form-group">
-        <label class="recipe-add__label" for="recipe-name">{{ $t('food.form.name') }}</label>
+        <label for="recipe-name">{{ $t('food.form.name') }}</label>
         <div class="input-group">
           <input
             id="recipe-name"
@@ -43,7 +31,7 @@
       </div>
 
       <div class="form-group recipe-add__form-group">
-        <label class="recipe-add__label" for="recipe-servings">{{ $t('diary.sheet.servings') }}</label>
+        <label for="recipe-servings">{{ $t('diary.sheet.servings') }}</label>
         <div class="recipe-add__qty-row">
           <button
             class="button button-outline recipe-add__qty-btn"
@@ -66,7 +54,7 @@
               class="recipe-add__qty-input"
               :aria-label="$t('diary.sheet.portionsCount')"
             >
-            <span class="recipe-add__qty-unit">{{ $t('diary.sheet.portion') }}</span>
+            <span class="input-addon">{{ $t('diary.sheet.portion') }}</span>
           </div>
           <button
             class="button button-outline recipe-add__qty-btn"
@@ -81,7 +69,7 @@
 
       <div class="form-group recipe-add__form-group">
         <div class="recipe-add__label-row">
-          <label class="recipe-add__label" for="recipe-desc">{{ $t('recipes.description') }}</label>
+          <label for="recipe-desc">{{ $t('recipes.description') }}</label>
           <span class="recipe-add__optional">{{ $t('common.optional') }}</span>
         </div>
         <div class="input-group">
@@ -152,23 +140,23 @@
 
       <!-- Ingredient list (when not searching) -->
       <template v-if="!hasQuery">
-        <p v-if="liveIngredients.length" class="recipe-add__section-label">{{ $t('recipes.ingredients') }}</p>
+        <p v-if="liveIngredients.length" class="section-title">{{ $t('recipes.ingredients') }}</p>
 
-        <ul v-if="liveIngredients.length" class="recipe-add__ing-list" role="list">
+        <ul v-if="liveIngredients.length" class="recipe-add__ing-list app-list" role="list">
           <li
             v-for="ing in liveIngredients"
             :key="ing.key"
             class="recipe-add__ing-item"
           >
             <div class="recipe-add__ing-body">
-              <span class="recipe-add__ing-name">{{ ing.food.name }}</span>
+              <span class="recipe-add__ing-name">{{ ingredientName(ing.food) }}</span>
               <span class="recipe-add__ing-meta">
                 {{ ing.amount_g }}g &middot; {{ Math.round(ing.food.calories_per_100g * ing.amount_g / 100) }} kcal
               </span>
             </div>
             <button
               class="button button-icon recipe-add__ing-delete"
-              :aria-label="$t('recipes.removeIngredient', { name: ing.food.name })"
+              :aria-label="$t('recipes.removeIngredient', { name: ingredientName(ing.food) })"
               @click="removeIngredient(ing.key)"
             >
               <AppIcon name="delete" size="1.125rem" />
@@ -183,7 +171,7 @@
         </div>
 
         <!-- Live nutrition preview -->
-        <div v-if="liveNutrition" class="recipe-add__nutrition card">
+        <div v-if="liveNutrition" class="recipe-add__nutrition card app-card">
           <p class="recipe-add__nutrition-title">{{ $t('recipes.perServing') }}</p>
           <div class="recipe-add__nutrition-grid">
             <div class="recipe-add__nutrition-item">
@@ -248,11 +236,10 @@
 <script setup lang="ts">
 import type { FoodItem } from '../../../db'
 
-definePageMeta({ title: 'New Recipe' })
+definePageMeta({ title: 'recipes.add.title' })
 
 const recipesStore = useRecipesStore()
 const foodStore = useFoodStore()
-const router = useRouter()
 const { takePendingFood } = useFoodCreation()
 
 // ─── Step state ────────────────────────────────────────────────────────────────
@@ -273,11 +260,13 @@ const isDetailsValid = computed(() =>
   form.name.trim() !== '' && isValidQuantity(form.servings, 99) && Number.isInteger(form.servings),
 )
 
+const goBack = usePageBack('/recipes')
+
 function handleBack() {
   if (step.value === 2) {
     step.value = 1
   } else {
-    router.back()
+    goBack()
   }
 }
 
@@ -288,6 +277,12 @@ function goToStep2() {
 // ─── Live nutrition ────────────────────────────────────────────────────────────
 
 const liveIngredients = ref<{ key: string, food: FoodItem, amount_g: number }[]>([])
+
+
+/** A quick entry saved as part of a recipe keeps its stored fallback name. */
+const { t: translate } = useI18n()
+const ingredientName = (food: { name: string, source: string }) =>
+  entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, translate)
 
 const liveNutrition = computed(() => {
   const ings = liveIngredients.value
@@ -438,36 +433,6 @@ onMounted(async () => {
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 
-.recipe-add__header {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-add__back {
-  flex-shrink: 0;
-  margin-left: calc(#{$spacing} * -0.5);
-}
-
-.recipe-add__title-group {
-  min-width: 0;
-}
-
-.recipe-add__title {
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--primary-text);
-  line-height: 1.1;
-}
-
-.recipe-add__step-label {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  margin-top: 0.15rem;
-}
-
 // ─── Progress bar ─────────────────────────────────────────────────────────────
 
 .recipe-add__progress {
@@ -510,14 +475,6 @@ onMounted(async () => {
   display: flex;
   align-items: baseline;
   gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-add__label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--secondary-text);
 }
 
 .recipe-add__optional {
@@ -569,8 +526,6 @@ onMounted(async () => {
 .recipe-add__qty-field {
   flex: 1;
   margin: 0;
-  display: flex;
-  align-items: center;
 }
 
 .recipe-add__qty-input {
@@ -579,14 +534,6 @@ onMounted(async () => {
   font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.recipe-add__qty-unit {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  white-space: nowrap;
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
@@ -724,38 +671,16 @@ onMounted(async () => {
 
 // ─── Section label ────────────────────────────────────────────────────────────
 
-.recipe-add__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
 // ─── Ingredient list ──────────────────────────────────────────────────────────
 
-.recipe-add__ing-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .recipe-add__ing-item {
   display: flex;
   align-items: center;
   gap: $spacing;
   padding: calc(#{$spacing} * 0.75) $spacing;
-  background: var(--primary-bg);
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 }
 
 .recipe-add__ing-body {
@@ -819,14 +744,11 @@ onMounted(async () => {
 
 .recipe-add__nutrition {
   padding: calc(#{$spacing} * 0.875) $spacing;
-  background: var(--primary-bg);
 }
 
 .recipe-add__nutrition-title {
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   color: var(--secondary-text);
   margin-bottom: calc(#{$spacing} * 0.6);
 }
@@ -861,8 +783,6 @@ onMounted(async () => {
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   text-align: center;
 }
 

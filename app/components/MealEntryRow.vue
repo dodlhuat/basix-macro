@@ -14,7 +14,7 @@
       @click="editing ? emit('close') : emit('open')"
     >
       <span class="meal-entry__info">
-        <span class="meal-entry__name">{{ entry.food_item_name }}</span>
+        <span class="meal-entry__name">{{ name }}</span>
         <span v-if="amountLabel" class="meal-entry__amount">{{ amountLabel }}</span>
       </span>
       <span class="meal-entry__kcal">{{ kcal }} kcal</span>
@@ -26,7 +26,7 @@
       :id="panelId"
       class="meal-entry__edit"
       role="group"
-      :aria-label="entry.food_item_name"
+      :aria-label="name"
       @submit.prevent="save"
       @keydown.esc.stop="close"
     >
@@ -56,7 +56,7 @@
                 :aria-label="fieldLabel"
                 class="meal-entry__input"
               >
-              <span class="meal-entry__unit">{{ unit }}</span>
+              <span class="input-addon">{{ unit }}</span>
             </div>
           </div>
           <button
@@ -81,7 +81,7 @@
         <button
           type="button"
           class="button button-icon meal-entry__delete"
-          :aria-label="$t('entry.delete', { name: entry.food_item_name })"
+          :aria-label="$t('entry.delete', { name })"
           @click="remove"
         >
           <AppIcon name="delete" size="1.25rem" />
@@ -121,6 +121,7 @@ const rowEl = ref<HTMLButtonElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
 const panelId = `meal-entry-${props.entry.id}`
 
+const name = computed(() => entryLabel(props.entry, t))
 const isQuick = computed(() => props.entry.is_quick_add)
 const isRecipe = computed(() => !!props.entry.recipe_id)
 
@@ -135,8 +136,8 @@ const amountLabel = computed(() => {
 
 const rowLabel = computed(() =>
   isQuick.value
-    ? t('entry.rowLabelQuick', { name: props.entry.food_item_name, kcal: kcal.value })
-    : t('entry.rowLabel', { name: props.entry.food_item_name, amount: amountLabel.value, kcal: kcal.value })
+    ? t('entry.rowLabelQuick', { name: name.value, kcal: kcal.value })
+    : t('entry.rowLabel', { name: name.value, amount: amountLabel.value, kcal: kcal.value })
 )
 
 const fieldLabel = computed(() => {
@@ -386,8 +387,6 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
   flex-shrink: 0;
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--secondary-text);
 }
 
@@ -414,11 +413,6 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
   flex: 1;
   min-width: 0;
   margin: 0;
-
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
 }
 
 .meal-entry__input {
@@ -435,14 +429,6 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
     appearance: none;
     margin: 0;
   }
-}
-
-.meal-entry__unit {
-  flex-shrink: 0;
-  padding-right: calc(#{$spacing} * 0.5);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
 }
 
 // Save / cancel on the left, delete pushed to the far right edge with at least

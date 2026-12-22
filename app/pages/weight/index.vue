@@ -1,7 +1,5 @@
 <template>
   <div class="weight page-content">
-    <h1 class="visually-hidden">{{ $t('nav.weight') }}</h1>
-
     <!-- ─── Hero: current weight ─────────────────────────────────────────────── -->
     <section
       class="weight__hero"
@@ -23,13 +21,7 @@
             >
               BMI {{ bmi.value }} · {{ bmiLabel }}
             </span>
-            <span
-              v-if="heroDelta !== null"
-              class="weight__delta"
-              :class="deltaClass"
-            >
-              {{ deltaDisplay }}
-            </span>
+            <WeightDelta v-if="heroDelta !== null" :delta-kg="heroDelta" :text="deltaDisplay" />
           </div>
         </div>
       </template>
@@ -44,7 +36,7 @@
     <!-- ─── Chart section: daily / weekly-average view toggle ───────────────── -->
     <section
       ref="tabsRef"
-      class="weight__chart-section weight__view-toggle tabs-container tabs-pills"
+      class="weight__chart-section weight__view-toggle tabs-container tabs-pills app-card"
       :aria-label="$t('weight.chartLabel')"
     >
       <div class="tabs-header">
@@ -104,7 +96,7 @@
         <div class="tab-panel">
           <template v-if="weeklyAverages.length >= 2">
             <div class="weight__weekly-trend">
-              <span class="badge" :class="weeklyTrendBadgeClass">{{ weeklyTrendDisplay }}</span>
+              <WeightDelta v-if="weeklyTrendDelta" :delta-kg="weeklyTrendDelta.kg" :text="weeklyTrendDisplay" />
               <span class="weight__weekly-trend-label">{{ $t('weight.weeklyTrendVsPrev') }}</span>
             </div>
             <div ref="weeklyChartEl" class="weight__weekly-chart" />
@@ -118,11 +110,11 @@
     </section>
 
     <!-- ─── Add entry form ───────────────────────────────────────────────────── -->
-    <section class="weight__form">
-      <p class="weight__section-label">{{ $t('weight.addEntry') }}</p>
+    <section class="weight__form app-card">
+      <p class="section-title">{{ $t('weight.addEntry') }}</p>
       <div class="weight__form-row">
         <div class="form-group weight__form-group">
-          <label class="weight__field-label" for="weight-input">{{ $t('weight.weightLabel') }}</label>
+          <label for="weight-input">{{ $t('weight.weightLabel') }}</label>
           <div class="input-group">
             <input
               id="weight-input"
@@ -137,11 +129,11 @@
               :aria-label="$t('weight.weightAria')"
               class="weight__weight-input"
             >
-            <span class="weight__input-unit">kg</span>
+            <span class="input-addon">kg</span>
           </div>
         </div>
         <div class="form-group weight__form-group">
-          <label class="weight__field-label" for="weight-date">{{ $t('weight.dateLabel') }}</label>
+          <label for="weight-date">{{ $t('weight.dateLabel') }}</label>
           <div class="input-group">
             <input
               id="weight-date"
@@ -188,10 +180,10 @@
 
     <!-- ─── History list ─────────────────────────────────────────────────────── -->
     <section class="weight__history" :aria-label="$t('weight.history')">
-      <p class="weight__section-label">{{ $t('weight.history') }}</p>
+      <p class="section-title">{{ $t('weight.history') }}</p>
       <ul
         v-if="recentEntries.length"
-        class="weight__list"
+        class="weight__list app-list"
         role="list"
         :aria-label="$t('weight.entriesLabel')"
       >
@@ -209,21 +201,14 @@
             <span class="weight__item-weight">
               {{ entry.weight_kg.toFixed(1) }}<span class="weight__item-unit"> kg</span>
             </span>
-            <span v-if="entryDelta(idx) !== null" class="badge" :class="entryDeltaBadgeClass(idx)">
-              <span class="weight__sr">{{ $t('common.deltaVsPrevious') }}</span>
-              {{ entryDeltaDisplay(idx) }}
-            </span>
+            <WeightDelta
+              v-if="entryDelta(idx) !== null"
+              :delta-kg="entryDelta(idx)!"
+              :text="entryDeltaDisplay(idx)"
+              :prefix="$t('common.deltaVsPrevious')"
+            />
             <span class="weight__sr">{{ $t('common.edit') }}</span>
           </button>
-          <div class="weight__item-meta">
-            <button
-              class="button button-icon weight__item-delete"
-              :aria-label="$t('common.deleteEntryOn', { date: formatDate(entry.date) })"
-              @click="handleDelete(entry)"
-            >
-              <AppIcon name="delete" size="1.125rem" />
-            </button>
-          </div>
         </li>
       </ul>
       <div v-else class="weight__empty">
@@ -237,21 +222,21 @@
       <form id="weight-edit" class="weight__edit" @submit.prevent="saveEdit">
         <div class="weight__form-row">
           <div class="form-group weight__form-group">
-            <label class="weight__field-label" for="weight-edit-value">{{ $t('weight.weightLabel') }}</label>
+            <label for="weight-edit-value">{{ $t('weight.weightLabel') }}</label>
             <div class="input-group">
               <input id="weight-edit-value" v-model="editForm.weight" type="number" inputmode="decimal" step="0.1" min="20" max="300" class="weight__weight-input">
-              <span class="weight__input-unit">kg</span>
+              <span class="input-addon">kg</span>
             </div>
           </div>
           <div class="form-group weight__form-group">
-            <label class="weight__field-label" for="weight-edit-date">{{ $t('weight.dateLabel') }}</label>
+            <label for="weight-edit-date">{{ $t('weight.dateLabel') }}</label>
             <div class="input-group">
               <input id="weight-edit-date" v-model="editForm.date" type="date" :max="todayStr">
             </div>
           </div>
         </div>
         <div class="form-group">
-          <label class="weight__field-label" for="weight-edit-note">{{ $t('weight.noteLabel') }}</label>
+          <label for="weight-edit-note">{{ $t('weight.noteLabel') }}</label>
           <div class="input-group">
             <input id="weight-edit-note" v-model="editForm.note" type="text" maxlength="200" enterkeyhint="done">
           </div>
@@ -260,6 +245,10 @@
           <AppIcon name="info" size="0.9rem" />
           {{ editWillReplace }}
         </p>
+        <button type="button" class="button app-delete" @click="deleteEditing">
+          <AppIcon name="delete" size="1.125rem" />
+          {{ $t('common.deleteEntry') }}
+        </button>
       </form>
       <template #footer>
         <button type="button" class="button" @click="editing = null">{{ $t('common.cancel') }}</button>
@@ -274,7 +263,7 @@
 import type { ChartSeries } from '@dodlhuat/basix/js/chart.js'
 import type { WeightEntry } from '../../../db'
 
-definePageMeta({ title: 'Weight' })
+definePageMeta({ title: 'nav.weight' })
 
 const weightStore = useWeightStore()
 const userStore = useUserStore()
@@ -323,12 +312,6 @@ const deltaDisplay = computed(() => {
   if (d === 0)    return '±0.0 kg'
   const sign = d > 0 ? '+' : '−'
   return `${sign}${Math.abs(d).toFixed(1)} kg`
-})
-
-const deltaClass = computed(() => {
-  const d = heroDelta.value
-  if (d === null || d === 0) return 'weight__delta--neutral'
-  return d < 0 ? 'weight__delta--down' : 'weight__delta--up'
 })
 
 // ─── Chart constants and helpers ──────────────────────────────────────────────
@@ -456,12 +439,6 @@ const weeklyTrendDisplay = computed(() => {
   return `${sign}${Math.abs(d.kg).toFixed(1)} kg${pctStr}`
 })
 
-const weeklyTrendBadgeClass = computed(() => {
-  const d = weeklyTrendDelta.value
-  if (!d || d.kg === 0) return ''
-  return d.kg < 0 ? 'badge-success' : 'badge-error'
-})
-
 // ─── Form state ───────────────────────────────────────────────────────────────
 
 const todayStr: string = toLocalDateStr(new Date())
@@ -538,6 +515,13 @@ function openEdit(entry: WeightEntry) {
   editing.value = entry.id
 }
 
+// Closed first: the undo bar sits below the sheet.
+async function deleteEditing() {
+  const entry = entries.value.find(e => e.id === editing.value)
+  editing.value = null
+  if (entry) await handleDelete(entry)
+}
+
 async function saveEdit() {
   const id = editing.value
   if (!id || !isEditValid.value) return
@@ -562,12 +546,6 @@ function entryDeltaDisplay(idx: number): string {
   if (d === 0)    return '±0'
   const sign = d > 0 ? '+' : '−'
   return `${sign}${Math.abs(d).toFixed(1)}`
-}
-
-function entryDeltaBadgeClass(idx: number): string {
-  const d = entryDelta(idx)
-  if (d === null || d === 0) return ''
-  return d < 0 ? 'badge-success' : 'badge-error'
 }
 
 async function handleDelete(entry: WeightEntry) {
@@ -665,8 +643,10 @@ onMounted(async () => {
   }
 }
 
+// BMI and change drop below the weight when both do not fit beside it.
 .weight__hero-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: $spacing;
@@ -702,18 +682,8 @@ onMounted(async () => {
   flex-direction: column;
   align-items: flex-end;
   gap: calc(#{$spacing} * 0.5);
+  margin-left: auto;
   padding-top: 0.25rem;
-  flex-shrink: 0;
-}
-
-.weight__delta {
-  font-size: var(--fs-base-sm);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-
-  &--down    { color: var(--app-success-text); }
-  &--up      { color: var(--error); }
-  &--neutral { color: var(--secondary-text); }
 }
 
 .weight__hero-empty {
@@ -729,11 +699,14 @@ onMounted(async () => {
   }
 }
 
+// Basix fades the tab row out towards the page background, which shows on a card.
+.weight__view-toggle :deep(.tabs-header::after) {
+  display: none;
+}
+
 // ─── Chart section ────────────────────────────────────────────────────────────
 
 .weight__chart-section {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1) calc(#{$spacing} * 0.5) calc(#{$spacing} * 0.625);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
   overflow: hidden;
@@ -822,20 +795,9 @@ onMounted(async () => {
 
 // ─── Section label ────────────────────────────────────────────────────────────
 
-.weight__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--secondary-text);
-  margin: 0 0 calc(#{$spacing} * 0.75);
-}
-
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
 .weight__form {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
@@ -850,16 +812,6 @@ onMounted(async () => {
 .weight__form-group {
   margin-bottom: 0;
   min-width: 0;
-}
-
-.weight__field-label {
-  display: block;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  margin-bottom: calc(#{$spacing} * 0.35);
 }
 
 .weight__date-input {
@@ -877,16 +829,6 @@ onMounted(async () => {
   }
 }
 
-.weight__input-unit {
-  padding: 0 calc(#{$spacing} * 0.625);
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  flex-shrink: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
 .weight__form-submit {
   width: 100%;
   margin-top: calc(#{$spacing} * 0.875);
@@ -901,29 +843,12 @@ onMounted(async () => {
   animation: fadeSlideUp 500ms $ease-out-soft 360ms both;
 }
 
-.weight__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .weight__item {
   display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.75);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
   animation: itemIn 400ms $ease-out-soft both;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 }
 
 .weight__item-body {
@@ -944,16 +869,7 @@ onMounted(async () => {
 .weight__item-note {
   font-size: var(--fs-xs);
   color: var(--secondary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.weight__item-meta {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.375);
-  flex-shrink: 0;
+  overflow-wrap: anywhere;
 }
 
 .weight__item-weight {
@@ -971,33 +887,17 @@ onMounted(async () => {
   letter-spacing: 0;
 }
 
-.weight__item-delete {
-  // 44px tap area; negative margin keeps the row footprint at 32px
-  color: var(--secondary-text);
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: -0.375rem;
-  padding: 0;
-  flex-shrink: 0;
-  transition: color $duration-fast $ease-standard;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--error);
-  }
-}
-
 .weight__item-open {
   flex: 1;
   display: flex;
   align-items: center;
   gap: calc(#{$spacing} * 0.375);
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: 3.25rem;
   margin: 0;
-  padding: 0;
+  padding: calc(#{$spacing} * 0.75) $spacing;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   color: var(--primary-text);
   font: inherit;
@@ -1009,7 +909,7 @@ onMounted(async () => {
 
   &:focus-visible {
     outline: 2px solid var(--app-accent-text);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 

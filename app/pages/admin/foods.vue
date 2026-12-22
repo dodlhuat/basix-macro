@@ -1,7 +1,5 @@
 <template>
   <div class="admin-foods page-content">
-    <h1>{{ $t('admin.foods.title') }}</h1>
-
     <!-- Filter chips -->
     <div class="chips admin-foods__filters" role="group" :aria-label="$t('common.filter')">
       <button
@@ -31,7 +29,7 @@
     <!-- List -->
     <ul
       v-else-if="submissions.length"
-      class="admin-foods__list"
+      class="admin-foods__list app-list"
       role="list"
       :aria-label="$t('admin.foods.title')"
     >
@@ -60,11 +58,11 @@
             <div class="admin-foods__item-nutrition">
               <span>{{ Math.round(s.calories_per_100g) }} kcal</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>P {{ formatValue(roundNutrient(s.protein_per_100g)) }}g</span>
+              <span>{{ $t('common.short.protein') }} {{ formatValue(roundNutrient(s.protein_per_100g)) }}g</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>C {{ formatValue(roundNutrient(s.carbs_per_100g)) }}g</span>
+              <span>{{ $t('common.short.carbs') }} {{ formatValue(roundNutrient(s.carbs_per_100g)) }}g</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>F {{ formatValue(roundNutrient(s.fat_per_100g)) }}g</span>
+              <span>{{ $t('common.short.fat') }} {{ formatValue(roundNutrient(s.fat_per_100g)) }}g</span>
             </div>
             <div v-if="s.previous" class="admin-foods__correction">
               <p class="admin-foods__correction-head">
@@ -250,7 +248,7 @@ import type { AdminFoodSubmission, FoodSubmissionStatus, UpdateFoodSubmissionPay
 
 import type { CorrectionField } from '../../utils/foodCorrection'
 
-definePageMeta({ middleware: ['admin'], title: 'Admin · Food Submissions' })
+definePageMeta({ middleware: ['admin'], title: 'nav.adminFoods' })
 
 const { listSubmissions, updateSubmission, deleteSubmission } = useAdminFoodSubmissions()
 const { showToast } = useToast()
@@ -536,26 +534,11 @@ onUnmounted(() => {
 
 // ─── List ─────────────────────────────────────────────────────────────────────
 
-.admin-foods__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .admin-foods__item {
-  list-style: none; // Basix `ul li` disc rule targets the li directly
-  background: var(--primary-bg);
   animation: adminFoodIn 400ms $ease-out-soft both;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 }
 
 .admin-foods__item-row {
@@ -636,14 +619,12 @@ onUnmounted(() => {
 .admin-foods__item-nutrition {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.3rem;
   font-size: var(--fs-xs);
   color: var(--secondary-text);
   font-variant-numeric: tabular-nums;
-}
-
-.admin-foods__dot {
-  opacity: 0.5;
+  white-space: nowrap;
 }
 
 .admin-foods__correction {
@@ -758,12 +739,15 @@ onUnmounted(() => {
 
 .admin-foods__action-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(#{$spacing} * 0.6);
 }
 
 .admin-foods__reject-btn,
 .admin-foods__approve-btn {
-  flex: 1;
+  flex: 1 1 7rem;
+  min-width: 0;
+  padding-inline: calc(#{$spacing} * 0.5);
   display: flex;
   align-items: center;
   justify-content: center;

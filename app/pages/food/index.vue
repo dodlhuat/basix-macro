@@ -1,7 +1,5 @@
 <template>
   <div class="food page-content">
-    <h1 class="visually-hidden">{{ $t('nav.food') }}</h1>
-
     <!-- Search bar -->
     <div class="food__search">
       <div class="input-group food__search-field">
@@ -100,16 +98,7 @@
 
   </div>
 
-  <!-- FAB -->
-  <Teleport to="body">
-    <button
-      class="food__fab app-fab"
-      :aria-label="$t('food.empty.addNew')"
-      @click="navigateTo('/food/add')"
-    >
-      <AppIcon name="add" size="1.5rem" />
-    </button>
-  </Teleport>
+  <HeaderAction class="food__fab" :aria-label="$t('food.empty.addNew')" @click="navigateTo('/food/add')" />
 
   <FoodAmountSheet
     v-model:amount="sheetAmount"
@@ -125,7 +114,7 @@
 <script setup lang="ts">
 import type { FoodItem } from '../../../db'
 
-definePageMeta({ title: 'Foods' })
+definePageMeta({ title: 'nav.food' })
 
 const foodStore = useFoodStore()
 const diaryStore = useDiaryStore()
@@ -241,16 +230,7 @@ onMounted(async () => {
 
 // ─── Animations ───────────────────────────────────────────────────────────────
 
-@keyframes fabPop {
-  0%   { opacity: 0; transform: scale(0.6); }
-  70%  { transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .food__fab {
-    animation: none !important;
-  }
 }
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
@@ -432,46 +412,6 @@ onMounted(async () => {
   gap: 0.4rem;
 }
 
-// ─── FAB ──────────────────────────────────────────────────────────────────────
-
-.food__fab {
-  position: fixed;
-  right: 1.25rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent-color);
-  color: var(--on-accent);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.18),
-    0 1px 4px rgba(0, 0, 0, 0.12);
-  animation: fabPop 400ms $ease-out-soft 200ms both;
-  transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 7;
-
-  &:hover,
-  &:focus-visible {
-    transform: scale(1.08);
-    box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.22),
-      0 2px 6px rgba(0, 0, 0, 0.14);
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 3px;
-  }
-}
 
 // ─── Global/community section ─────────────────────────────────────────────────
 
@@ -498,9 +438,8 @@ onMounted(async () => {
   }
 
   .food :deep(.food-results__item) {
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     overflow: hidden;
-    box-shadow: $shadow;
   }
 }
 </style>

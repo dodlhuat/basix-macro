@@ -1,18 +1,146 @@
 <template>
   <div class="page-content settings">
-    <h1>{{ $t('settings.title') }}</h1>
-
-    <!-- Sektion 1: Account -->
+    <!-- Sektion 1: Profil -->
     <div class="settings__group">
-      <p class="settings__section-title">{{ $t('settings.account.title') }}</p>
-      <div class="settings__section">
+      <p class="section-title">{{ $t('settings.profile') }}</p>
+      <div class="settings__section app-card">
+        <NuxtLink to="/settings/profile" class="settings__row settings__row--link">
+          <div class="settings__row-left">
+            <AppIcon name="person" size="1.25rem" class="settings__row-icon" />
+            <div class="settings__row-info">
+              <span class="settings__row-label">{{ $t('settings.profileLabel') }}</span>
+              <span v-if="user" class="settings__row-sub">{{ user.name }} · {{ user.calorie_goal }} kcal</span>
+            </div>
+          </div>
+          <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
+        </NuxtLink>
+
+        <div class="settings__section-divider" />
+
+        <div class="settings__row">
+          <div class="settings__row-left">
+            <AppIcon name="show_chart" size="1.25rem" class="settings__row-icon" />
+            <div class="settings__row-info">
+              <span id="adaptive-calories-label" class="settings__row-label">{{ $t('settings.adaptiveCalories') }}</span>
+              <span class="settings__row-sub">{{ $t('settings.adaptiveCaloriesSub') }}</span>
+            </div>
+          </div>
+          <div class="switch">
+            <input
+              id="adaptive-calories-toggle"
+              type="checkbox"
+              role="switch"
+              aria-labelledby="adaptive-calories-label"
+              :checked="user?.adaptive_calories_enabled ?? false"
+              @change="userStore.updateSetting('adaptive_calories_enabled', ($event.target as HTMLInputElement).checked)"
+            >
+            <label for="adaptive-calories-toggle"/>
+          </div>
+        </div>
+
+        <div v-if="user?.adaptive_calories_last_adjusted_at" class="settings__adaptive-hint">
+          {{ $t('settings.lastAdjusted') }}: {{ formatDate(user.adaptive_calories_last_adjusted_at) }}
+          <template v-if="user.adaptive_calories_last_delta_kcal">
+            ({{ user.adaptive_calories_last_delta_kcal > 0 ? '+' : '' }}{{ user.adaptive_calories_last_delta_kcal }} kcal)
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sektion 2: Tägliche Ziele -->
+    <div class="settings__group">
+      <p class="section-title">{{ $t('settings.dailyGoals') }}</p>
+      <div class="settings__section app-card">
+        <!-- Wasserziel -->
+        <div class="settings__row">
+          <div class="settings__row-left">
+            <AppIcon name="water_drop" size="1.25rem" class="settings__row-icon settings__row-icon--water" />
+            <div class="settings__row-info">
+              <span id="water-goal-label" class="settings__row-label">{{ $t('settings.waterGoal') }}</span>
+              <span class="settings__row-sub">{{ $t('settings.waterGoalSub') }}</span>
+            </div>
+          </div>
+          <div class="input-group settings__water-field">
+            <input
+              v-model.number="waterGoalInput"
+              type="number"
+              inputmode="numeric"
+              enterkeyhint="done"
+              class="settings__water-input"
+              aria-labelledby="water-goal-label"
+              min="500"
+              max="5000"
+              step="100"
+              @change="saveWaterGoal"
+              @blur="saveWaterGoal"
+            >
+            <span class="input-addon">ml</span>
+          </div>
+        </div>
+        <div class="chips settings__preset-chips" role="group" :aria-label="$t('settings.waterGoal')">
+          <button
+            v-for="ml in waterPresets"
+            :key="ml"
+            type="button"
+            class="chip clickable"
+            :class="{ 'selected': waterGoalInput === ml }"
+            :aria-pressed="waterGoalInput === ml"
+            @click="setWaterPreset(ml)"
+          >
+            {{ ml }}
+          </button>
+        </div>
+
+        <div class="settings__section-divider" />
+
+        <!-- Makroziele (read-only) -->
+        <div class="settings__row settings__row--macro">
+          <span class="settings__macro-name">{{ $t('common.protein') }}</span>
+          <span class="settings__macro-value">{{ user?.protein_goal_g ?? '—' }} g</span>
+        </div>
+        <div class="settings__row settings__row--macro settings__row--bordered">
+          <span class="settings__macro-name">{{ $t('common.carbs') }}</span>
+          <span class="settings__macro-value">{{ user?.carbs_goal_g ?? '—' }} g</span>
+        </div>
+        <div class="settings__row settings__row--macro settings__row--bordered">
+          <span class="settings__macro-name">{{ $t('common.fat') }}</span>
+          <span class="settings__macro-value">{{ user?.fat_goal_g ?? '—' }} g</span>
+        </div>
+        <div class="settings__macro-hint">
+          <NuxtLink to="/settings/profile" class="settings__macro-link">
+            {{ $t('settings.adjustInProfile') }}
+          </NuxtLink>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sektion 3: Account -->
+    <div class="settings__group">
+      <p class="section-title">{{ $t('settings.account.title') }}</p>
+      <div class="settings__section app-card">
         <!-- Ausgeloggt: Login-Formular -->
         <template v-if="!authStore.isAuthenticated">
-          <form class="settings__account-form" novalidate @submit.prevent="handleLogin">
+          <button
+            type="button"
+            class="settings__row settings__row--action"
+            :aria-expanded="loginOpen"
+            aria-controls="account-login"
+            @click="showLogin = !loginOpen"
+          >
+            <div class="settings__row-left">
+              <AppIcon name="login" size="1.25rem" class="settings__row-icon" />
+              <div class="settings__row-info">
+                <span class="settings__row-label">{{ $t('settings.account.loginRow') }}</span>
+                <span class="settings__row-sub">{{ $t('settings.account.loginIntro') }}</span>
+              </div>
+            </div>
+            <AppIcon :name="loginOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" size="1.25rem" class="settings__row-chevron" />
+          </button>
+
+          <form v-if="loginOpen" id="account-login" class="settings__account-form" novalidate @submit.prevent="handleLogin">
             <p v-if="authStore.sessionExpired" class="alert alert-warning" role="status">
               {{ $t('auth.sessionExpired') }}
             </p>
-            <p v-else class="settings__account-intro">{{ $t('settings.account.loginIntro') }}</p>
 
             <div class="form-group">
               <label for="account-email">{{ $t('auth.email') }}</label>
@@ -146,6 +274,7 @@
             class="settings__row settings__row--action settings__row--danger"
             :class="{ 'is-loading': loggingOut }"
             :disabled="loggingOut"
+            :aria-haspopup="syncStore.pendingCount ? 'dialog' : undefined"
             @click="handleLogout"
           >
             <div class="settings__row-left">
@@ -157,121 +286,10 @@
       </div>
     </div>
 
-    <!-- Sektion 2: Profil -->
-    <div class="settings__group">
-      <p class="settings__section-title">{{ $t('settings.profile') }}</p>
-      <div class="settings__section">
-        <NuxtLink to="/settings/profile" class="settings__row settings__row--link">
-          <div class="settings__row-left">
-            <AppIcon name="person" size="1.25rem" class="settings__row-icon" />
-            <div class="settings__row-info">
-              <span class="settings__row-label">{{ $t('settings.profileLabel') }}</span>
-              <span v-if="user" class="settings__row-sub">{{ user.name }} · {{ user.calorie_goal }} kcal</span>
-            </div>
-          </div>
-          <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
-        </NuxtLink>
-
-        <div class="settings__section-divider" />
-
-        <div class="settings__row">
-          <div class="settings__row-left">
-            <AppIcon name="show_chart" size="1.25rem" class="settings__row-icon" />
-            <div class="settings__row-info">
-              <span id="adaptive-calories-label" class="settings__row-label">{{ $t('settings.adaptiveCalories') }}</span>
-              <span class="settings__row-sub">{{ $t('settings.adaptiveCaloriesSub') }}</span>
-            </div>
-          </div>
-          <div class="switch">
-            <input
-              id="adaptive-calories-toggle"
-              type="checkbox"
-              role="switch"
-              aria-labelledby="adaptive-calories-label"
-              :checked="user?.adaptive_calories_enabled ?? false"
-              @change="userStore.updateSetting('adaptive_calories_enabled', ($event.target as HTMLInputElement).checked)"
-            >
-            <label for="adaptive-calories-toggle"/>
-          </div>
-        </div>
-
-        <div v-if="user?.adaptive_calories_last_adjusted_at" class="settings__adaptive-hint">
-          {{ $t('settings.lastAdjusted') }}: {{ formatDate(user.adaptive_calories_last_adjusted_at) }}
-          <template v-if="user.adaptive_calories_last_delta_kcal">
-            ({{ user.adaptive_calories_last_delta_kcal > 0 ? '+' : '' }}{{ user.adaptive_calories_last_delta_kcal }} kcal)
-          </template>
-        </div>
-      </div>
-    </div>
-
-    <!-- Sektion 3: Tägliche Ziele -->
-    <div class="settings__group">
-      <p class="settings__section-title">{{ $t('settings.dailyGoals') }}</p>
-      <div class="settings__section">
-        <!-- Wasserziel -->
-        <div class="settings__row">
-          <div class="settings__row-left">
-            <AppIcon name="water_drop" size="1.25rem" class="settings__row-icon settings__row-icon--water" />
-            <div class="settings__row-info">
-              <span id="water-goal-label" class="settings__row-label">{{ $t('settings.waterGoal') }}</span>
-              <span class="settings__row-sub">{{ $t('settings.waterGoalSub') }}</span>
-            </div>
-          </div>
-          <input
-            v-model.number="waterGoalInput"
-            type="number"
-            inputmode="numeric"
-            enterkeyhint="done"
-            class="settings__water-input"
-            aria-labelledby="water-goal-label"
-            min="500"
-            max="5000"
-            step="100"
-            @change="saveWaterGoal"
-            @blur="saveWaterGoal"
-          >
-        </div>
-        <div class="chips settings__preset-chips" role="group" :aria-label="$t('settings.waterGoal')">
-          <button
-            v-for="ml in waterPresets"
-            :key="ml"
-            type="button"
-            class="chip clickable"
-            :class="{ 'selected': waterGoalInput === ml }"
-            :aria-pressed="waterGoalInput === ml"
-            @click="setWaterPreset(ml)"
-          >
-            {{ ml }}
-          </button>
-        </div>
-
-        <div class="settings__section-divider" />
-
-        <!-- Makroziele (read-only) -->
-        <div class="settings__row settings__row--macro">
-          <span class="settings__macro-name">{{ $t('common.protein') }}</span>
-          <span class="settings__macro-value">{{ user?.protein_goal_g ?? '—' }} g</span>
-        </div>
-        <div class="settings__row settings__row--macro settings__row--bordered">
-          <span class="settings__macro-name">{{ $t('common.carbs') }}</span>
-          <span class="settings__macro-value">{{ user?.carbs_goal_g ?? '—' }} g</span>
-        </div>
-        <div class="settings__row settings__row--macro settings__row--bordered">
-          <span class="settings__macro-name">{{ $t('common.fat') }}</span>
-          <span class="settings__macro-value">{{ user?.fat_goal_g ?? '—' }} g</span>
-        </div>
-        <div class="settings__macro-hint">
-          <NuxtLink to="/settings/profile" class="settings__macro-link">
-            {{ $t('settings.adjustInProfile') }}
-          </NuxtLink>
-        </div>
-      </div>
-    </div>
-
     <!-- Sektion 4: Darstellung -->
     <div class="settings__group">
-      <p class="settings__section-title">{{ $t('settings.display') }}</p>
-      <div class="settings__section">
+      <p class="section-title">{{ $t('settings.display') }}</p>
+      <div class="settings__section app-card">
         <!-- Dunkelmodus -->
         <div class="settings__row">
           <div class="settings__row-left">
@@ -318,8 +336,8 @@
 
     <!-- Sektion 5: Daten -->
     <div class="settings__group">
-      <p class="settings__section-title">{{ $t('settings.data') }}</p>
-      <div class="settings__section">
+      <p class="section-title">{{ $t('settings.data') }}</p>
+      <div class="settings__section app-card">
         <button type="button" class="settings__row settings__row--action" @click="exportJSON">
           <div class="settings__row-left">
             <AppIcon name="download" size="1.25rem" class="settings__row-icon" />
@@ -352,26 +370,30 @@
 
     <!-- Sektion 6: Über die App -->
     <div class="settings__group">
-      <p class="settings__section-title">{{ $t('settings.about') }}</p>
-      <div class="settings__section">
+      <p class="section-title">{{ $t('settings.about') }}</p>
+      <div class="settings__section app-card">
         <div class="settings__row">
           <div class="settings__row-left">
             <AppIcon name="info" size="1.25rem" class="settings__row-icon" />
             <div class="settings__row-info">
               <span class="settings__row-label">BasixMacro</span>
-              <span class="settings__row-sub">Version 1.2.0</span>
+              <span class="settings__row-sub">Version {{ appVersion }}</span>
             </div>
-          </div>
-        </div>
-        <div class="settings__section-divider" />
-        <div class="settings__row">
-          <div class="settings__row-left">
-            <AppIcon name="privacy_tip" size="1.25rem" class="settings__row-icon" />
-            <span class="settings__row-label">{{ $t('settings.privacy') }}</span>
           </div>
         </div>
       </div>
     </div>
+
+    <ConfirmDialog
+      :open="showLogoutDialog"
+      icon="logout"
+      :title="$t('settings.account.logoutDialog.title')"
+      :confirm-label="$t('settings.account.logoutDialog.confirm')"
+      @close="showLogoutDialog = false"
+      @confirm="logout"
+    >
+      <p class="settings__reset-text">{{ $t('settings.account.logoutDialog.body', { count: logoutCount }, logoutCount) }}</p>
+    </ConfirmDialog>
 
     <SessionsConfirmDialog
       :open="showSessionsDialog"
@@ -408,7 +430,9 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ title: 'Settings' })
+const { appVersion } = useRuntimeConfig().public
+
+definePageMeta({ title: 'nav.settings' })
 
 const userStore = useUserStore()
 const { user } = storeToRefs(userStore)
@@ -462,6 +486,10 @@ const loginError = ref<string | null>(null)
 const loggingIn = ref(false)
 const loggingOut = ref(false)
 
+// An expired session opens the form by itself: signing in again is what is needed then.
+const showLogin = ref<boolean | null>(null)
+const loginOpen = computed(() => showLogin.value ?? authStore.sessionExpired)
+
 const userInitials = computed(() => {
   const name = authStore.user?.name?.trim() ?? ''
   if (!name) return '?'
@@ -501,7 +529,23 @@ async function handleLogin() {
   }
 }
 
-async function handleLogout() {
+const showLogoutDialog = ref(false)
+// Kept while the dialog fades out: signing out changes the live count.
+const logoutCount = ref(0)
+
+async function handleLogout(event: MouseEvent) {
+  if (syncStore.pendingCount > 0) {
+    // Safari does not focus buttons on click; the dialog returns focus to this one.
+    ;(event.currentTarget as HTMLElement).focus()
+    logoutCount.value = syncStore.pendingCount
+    showLogoutDialog.value = true
+    return
+  }
+  await logout()
+}
+
+async function logout() {
+  showLogoutDialog.value = false
   loggingOut.value = true
   await authStore.logout()
   loggingOut.value = false
@@ -562,10 +606,6 @@ onMounted(() => userStore.loadUser())
 .settings {
   padding-bottom: calc($spacing * 3);
 
-  h1 {
-    margin-bottom: $spacing;
-    animation: settings-slide-in 0.4s ease-out both;
-  }
 }
 
 // ─── Group (label + card) ─────────────────────────────────────────
@@ -584,20 +624,9 @@ onMounted(() => userStore.loadUser())
 }
 
 // ─── Section title (above card) ───────────────────────────────────
-.settings__section-title {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  padding: 0 calc($spacing * 0.25);
-  margin: 0 0 0.4rem;
-}
 
 // ─── Section card ─────────────────────────────────────────────────
 .settings__section {
-  background: var(--secondary-background);
-  border-radius: var(--radius-xl);
   overflow: hidden;
 }
 
@@ -616,6 +645,7 @@ onMounted(() => userStore.loadUser())
   text-align: left;
   font-family: inherit;
   font-size: inherit;
+  white-space: normal;
   cursor: default;
 
   // Link / action rows: tap feedback
@@ -693,9 +723,7 @@ onMounted(() => userStore.loadUser())
   font-size: var(--fs-base-sm);
   font-weight: 500;
   color: var(--primary-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .settings__row-sub {
@@ -727,38 +755,20 @@ onMounted(() => userStore.loadUser())
 }
 
 // ─── Water goal input ─────────────────────────────────────────────
-.settings__water-input {
-  width: 5.25rem;
-  text-align: right;
-  font-size: var(--fs-base);
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--primary-text);
-  background: var(--background);
-  border: 1.5px solid var(--app-input-border);
-  border-radius: var(--radius-md);
-  padding: 0.3rem 0.5rem;
-  // Override Basix default box-shadow on inputs
-  box-shadow: none;
-  transition: border-color $duration-base $ease-standard;
+.settings__water-field {
+  width: 7.5rem;
   flex-shrink: 0;
+}
 
-  &:focus {
-    outline: none;
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 3px var(--accent-color-tint);
-  }
+.settings__water-input {
+  text-align: right;
+  font-weight: 600;
+  appearance: textfield;
 
-  // Hide number input spinners
   &::-webkit-outer-spin-button,
   &::-webkit-inner-spin-button {
     appearance: none;
     margin: 0;
-  }
-
-  &[type='number'] {
-    appearance: textfield;
-    -moz-appearance: textfield;
   }
 }
 
@@ -829,13 +839,6 @@ onMounted(() => userStore.loadUser())
   padding: $spacing;
 }
 
-.settings__account-intro {
-  font-size: var(--fs-sm);
-  color: var(--secondary-text);
-  line-height: 1.45;
-  margin: 0;
-}
-
 .settings__account-submit {
   width: 100%;
   margin-top: calc($spacing * 0.15);
@@ -867,8 +870,6 @@ onMounted(() => userStore.loadUser())
 .settings__account-caption {
   font-size: var(--fs-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--secondary-text);
   padding: calc($spacing * 0.875) $spacing 0;
   margin: 0;
@@ -935,7 +936,6 @@ onMounted(() => userStore.loadUser())
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings h1,
   .settings__group {
     animation: none;
   }

@@ -1,10 +1,19 @@
 <!--
   The dashboard's plus button, opening into labelled shortcuts. Basix has no fitting
   component (FlyoutMenu is a navigation drawer, ContextMenu is for right-click), so this is
-  its own, on Basix tokens and focus helpers. It sits in the bottom centre: there it does
-  not cover the plus buttons of the meals.
+  its own, on Basix tokens and focus helpers. The button sits in the header, so it never
+  covers the page; the shortcuts drop down from it.
 -->
 <template>
+  <HeaderAction
+    class="quick-menu__fab"
+    :aria-label="$t('quickMenu.open')"
+    :aria-expanded="open"
+    :aria-controls="open ? panelId : undefined"
+    aria-haspopup="dialog"
+    @click="open = true"
+  />
+
   <Teleport to="body">
     <div ref="root" class="quick-menu" :class="{ 'quick-menu--open': open }">
       <Transition name="quick-menu-scrim">
@@ -13,14 +22,18 @@
 
       <Transition name="quick-menu">
         <div v-if="open" :id="panelId" class="quick-menu__panel" role="dialog" aria-modal="true" :aria-label="$t('quickMenu.label')">
+          <!-- Lies exactly on the header button that opened the menu -->
+          <button type="button" class="quick-menu__close" :aria-label="$t('common.close')" @click="open = false">
+            <AppIcon name="close" size="1.375rem" />
+          </button>
           <p v-if="subtitle" class="quick-menu__day">{{ subtitle }}</p>
           <button
-            v-for="(item, i) in items"
+            v-for="(item, i) in [...items].reverse()"
             :key="item.key"
             type="button"
             class="quick-menu__item"
             :class="{ 'quick-menu__item--primary': item.primary }"
-            :style="{ '--step': items.length - 1 - i }"
+            :style="{ '--step': i }"
             @click="pick(item.key)"
           >
             <AppIcon :name="item.icon" size="1.375rem" />
@@ -28,18 +41,6 @@
           </button>
         </div>
       </Transition>
-
-      <button
-        type="button"
-        class="quick-menu__fab app-fab"
-        :aria-label="open ? $t('common.close') : $t('quickMenu.open')"
-        :aria-expanded="open"
-        :aria-controls="open ? panelId : undefined"
-        aria-haspopup="dialog"
-        @click="open = !open"
-      >
-        <AppIcon name="add" size="1.75rem" class="quick-menu__fab-icon" />
-      </button>
     </div>
   </Teleport>
 </template>
@@ -70,8 +71,6 @@ async function pick(key: string) {
 <style lang="scss" scoped>
 @use '~/assets/scss/variables' as *;
 
-$fab: 3.5rem;
-
 .quick-menu__scrim {
   position: fixed;
   inset: 0;
@@ -81,61 +80,44 @@ $fab: 3.5rem;
   -webkit-backdrop-filter: blur(6px);
 }
 
-.quick-menu__fab,
 .quick-menu__panel {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-
-  // Centre on the content column, not on the viewport behind the sidebar.
-  @media (min-width: $breakpoint-desktop) {
-    left: calc(50% + #{$sidebar-width} / 2);
-  }
-}
-
-.quick-menu__fab {
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: $fab;
-  height: $fab;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--accent-color);
-  color: var(--on-accent);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent-color) 45%, transparent), 0 2px 6px rgb(0 0 0 / 0.2);
-  cursor: pointer;
-
-  .quick-menu--open & { z-index: $z-popover; }
-
-  &:hover:not(:disabled) { background: var(--accent-color); }
-
-  &:focus-visible {
-    outline: 2px solid var(--app-accent-text);
-    outline-offset: 3px;
-  }
-}
-
-.quick-menu__fab-icon {
-  transition: transform $duration-slow $ease-spring;
-
-  .quick-menu--open & { transform: rotate(45deg); }
-}
-
-.quick-menu__panel {
-  bottom: calc(1.25rem + #{$fab} + env(safe-area-inset-bottom, 0px));
+  top: env(safe-area-inset-top, 0px);
+  right: 0;
   z-index: $z-popover;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   width: min(17rem, 100vw);
-  max-height: calc(100dvh - 7rem);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px));
   // The panel scrolls on short screens: leave the shadows room, or they end in a hard edge.
-  padding: 1rem 1rem 0.75rem;
+  padding: 0 1rem 1rem;
   overflow-y: auto;
+}
+
+.quick-menu__close {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  // Centred in the header's height, on the trigger's spot (header padding + gap).
+  margin: calc((#{$header-height} - 2.25rem) / 2) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent-color);
+  color: var(--on-accent);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--accent-color); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
+  }
 }
 
 .quick-menu__day {
@@ -195,7 +177,7 @@ $fab: 3.5rem;
 .quick-menu-scrim-enter-from,
 .quick-menu-scrim-leave-to { opacity: 0; }
 
-// The entries rise out of the button, the closest one first.
+// The entries drop out of the button, the closest one first.
 .quick-menu-enter-active { transition: opacity $duration-slow linear; }
 .quick-menu-leave-active { transition: opacity $duration-fast linear; }
 .quick-menu-enter-from,
@@ -205,10 +187,9 @@ $fab: 3.5rem;
   transition: transform $duration-slow $ease-out-soft calc(var(--step) * 30ms);
 }
 
-.quick-menu-enter-from .quick-menu__item { transform: translateY(1rem) scale(0.95); }
+.quick-menu-enter-from .quick-menu__item { transform: translateY(-1rem) scale(0.95); }
 
 @media (prefers-reduced-motion: reduce) {
-  .quick-menu__fab-icon,
   .quick-menu-enter-active .quick-menu__item { transition: none; }
   .quick-menu-enter-from .quick-menu__item { transform: none; }
 }

@@ -1,7 +1,5 @@
 <template>
   <div class="activity page-content">
-    <h1 class="visually-hidden">{{ $t('nav.activity') }}</h1>
-
     <!-- ─── Hero: today's burned calories ────────────────────────────────────── -->
     <section class="activity__hero" :aria-label="$t('activity.todayBurnedLabel')">
       <template v-if="entries.length">
@@ -35,11 +33,11 @@
     </section>
 
     <!-- ─── Add entry form ────────────────────────────────────────────────────── -->
-    <section class="activity__form">
-      <p class="activity__section-label">{{ $t('activity.addEntry') }}</p>
+    <section class="activity__form app-card">
+      <p class="section-title">{{ $t('activity.addEntry') }}</p>
 
       <div class="form-group">
-        <label class="activity__field-label" for="activity-name">{{ $t('activity.nameLabel') }}</label>
+        <label for="activity-name">{{ $t('activity.nameLabel') }}</label>
         <div class="input-group">
           <input
             id="activity-name"
@@ -55,7 +53,7 @@
 
       <div class="activity__form-row">
         <div class="form-group activity__form-group">
-          <label class="activity__field-label" for="activity-calories">{{ $t('activity.caloriesLabel') }}</label>
+          <label for="activity-calories">{{ $t('activity.caloriesLabel') }}</label>
           <div class="input-group">
             <input
               id="activity-calories"
@@ -69,11 +67,11 @@
               :aria-label="$t('activity.caloriesLabel')"
               class="activity__num-input"
             >
-            <span class="activity__input-unit">kcal</span>
+            <span class="input-addon">kcal</span>
           </div>
         </div>
         <div class="form-group activity__form-group">
-          <label class="activity__field-label" for="activity-duration">
+          <label for="activity-duration">
             {{ $t('activity.durationLabel') }}
             <span class="activity__optional">({{ $t('common.optional') }})</span>
           </label>
@@ -90,13 +88,13 @@
               :aria-label="$t('activity.durationAria')"
               class="activity__num-input"
             >
-            <span class="activity__input-unit">min</span>
+            <span class="input-addon">min</span>
           </div>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="activity__field-label" for="activity-date">{{ $t('weight.dateLabel') }}</label>
+        <label for="activity-date">{{ $t('weight.dateLabel') }}</label>
         <div class="input-group">
           <input
             id="activity-date"
@@ -125,10 +123,10 @@
 
     <!-- ─── History list ──────────────────────────────────────────────────────── -->
     <section class="activity__history" :aria-label="$t('activity.history')">
-      <p class="activity__section-label">{{ $t('activity.history') }}</p>
+      <p class="section-title">{{ $t('activity.history') }}</p>
       <ul
         v-if="recentEntries.length"
-        class="activity__list"
+        class="activity__list app-list"
         role="list"
         :aria-label="$t('activity.entriesLabel')"
       >
@@ -150,15 +148,6 @@
             </span>
             <span class="activity__sr">{{ $t('common.edit') }}</span>
           </button>
-          <div class="activity__item-meta">
-            <button
-              class="button button-icon activity__item-delete"
-              :aria-label="$t('entry.delete', { name: entry.name })"
-              @click="handleDelete(entry)"
-            >
-              <AppIcon name="delete" size="1.125rem" />
-            </button>
-          </div>
         </li>
       </ul>
       <div v-else class="activity__empty">
@@ -171,33 +160,37 @@
     <AppSheet :open="!!editing" :title="$t('activity.editTitle')" initial-focus="#activity-edit-calories" @close="editing = null">
       <form id="activity-edit" class="activity__edit" @submit.prevent="saveEdit">
         <div class="form-group">
-          <label class="activity__field-label" for="activity-edit-name">{{ $t('activity.nameLabel') }}</label>
+          <label for="activity-edit-name">{{ $t('activity.nameLabel') }}</label>
           <div class="input-group">
             <input id="activity-edit-name" v-model="editForm.name" type="text" maxlength="60">
           </div>
         </div>
         <div class="activity__form-row">
           <div class="form-group activity__form-group">
-            <label class="activity__field-label" for="activity-edit-calories">{{ $t('activity.caloriesLabel') }}</label>
+            <label for="activity-edit-calories">{{ $t('activity.caloriesLabel') }}</label>
             <div class="input-group">
               <input id="activity-edit-calories" v-model="editForm.calories" type="number" inputmode="numeric" min="1" step="1" class="activity__num-input">
-              <span class="activity__input-unit">kcal</span>
+              <span class="input-addon">kcal</span>
             </div>
           </div>
           <div class="form-group activity__form-group">
-            <label class="activity__field-label" for="activity-edit-duration">{{ $t('activity.durationLabel') }}</label>
+            <label for="activity-edit-duration">{{ $t('activity.durationLabel') }}</label>
             <div class="input-group">
               <input id="activity-edit-duration" v-model="editForm.duration" type="number" inputmode="numeric" min="0" step="1" class="activity__num-input">
-              <span class="activity__input-unit">min</span>
+              <span class="input-addon">min</span>
             </div>
           </div>
         </div>
         <div class="form-group">
-          <label class="activity__field-label" for="activity-edit-date">{{ $t('weight.dateLabel') }}</label>
+          <label for="activity-edit-date">{{ $t('weight.dateLabel') }}</label>
           <div class="input-group">
             <input id="activity-edit-date" v-model="editForm.date" type="date" :max="todayStr">
           </div>
         </div>
+        <button type="button" class="button app-delete" @click="deleteEditing">
+          <AppIcon name="delete" size="1.125rem" />
+          {{ $t('common.deleteEntry') }}
+        </button>
       </form>
       <template #footer>
         <button type="button" class="button" @click="editing = null">{{ $t('common.cancel') }}</button>
@@ -211,7 +204,7 @@
 <script setup lang="ts">
 import type { ActivityEntry } from '../../../db'
 
-definePageMeta({ title: 'Activity' })
+definePageMeta({ title: 'nav.activity' })
 
 const activityStore = useActivityStore()
 const { locale, t } = useI18n()
@@ -299,6 +292,13 @@ function openEdit(entry: ActivityEntry) {
   editForm.duration = entry.duration_min ?? ''
   editForm.date = entry.date
   editing.value = entry.id
+}
+
+// Closed first: the undo bar sits below the sheet.
+async function deleteEditing() {
+  const entry = entries.value.find(e => e.id === editing.value)
+  editing.value = null
+  if (entry) await handleDelete(entry)
 }
 
 async function saveEdit() {
@@ -391,6 +391,7 @@ onMounted(async () => {
 
 .activity__hero-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: $spacing;
@@ -409,8 +410,6 @@ onMounted(async () => {
   gap: 0.3rem;
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
   color: var(--secondary-text);
 }
 
@@ -477,22 +476,16 @@ onMounted(async () => {
 
 // ─── Section label (shared) ───────────────────────────────────────────────────
 
-.activity__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--secondary-text);
-  margin: 0 0 calc(#{$spacing} * 0.75);
-}
-
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
 .activity__form {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
+}
+
+// Room between the name field and the labels below it.
+.activity__edit > .form-group {
+  margin-bottom: calc(#{$spacing} * 0.75);
 }
 
 .activity__form-row {
@@ -510,18 +503,7 @@ onMounted(async () => {
   min-width: 0;
 }
 
-.activity__field-label {
-  display: block;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  margin-bottom: calc(#{$spacing} * 0.35);
-}
-
 .activity__optional {
-  text-transform: none;
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -535,16 +517,6 @@ onMounted(async () => {
     -webkit-appearance: none;
     margin: 0;
   }
-}
-
-.activity__input-unit {
-  padding: 0 calc(#{$spacing} * 0.625);
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  flex-shrink: 0;
-  pointer-events: none;
-  user-select: none;
 }
 
 .activity__form-submit {
@@ -561,29 +533,12 @@ onMounted(async () => {
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
 
-.activity__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .activity__item {
   display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.75);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
   animation: itemIn 400ms $ease-out-soft both;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 }
 
 .activity__item-body {
@@ -599,9 +554,7 @@ onMounted(async () => {
   font-weight: 600;
   color: var(--primary-text);
   letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .activity__item-meta-text {
@@ -610,13 +563,6 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.activity__item-meta {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.375);
-  flex-shrink: 0;
 }
 
 .activity__item-kcal {
@@ -634,33 +580,17 @@ onMounted(async () => {
   letter-spacing: 0;
 }
 
-.activity__item-delete {
-  // 44px tap area; negative margin keeps the row footprint at 32px
-  color: var(--secondary-text);
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: -0.375rem;
-  padding: 0;
-  flex-shrink: 0;
-  transition: color $duration-fast $ease-standard;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--error);
-  }
-}
-
 .activity__item-open {
   flex: 1;
   display: flex;
   align-items: center;
   gap: calc(#{$spacing} * 0.375);
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: 3.25rem;
   margin: 0;
-  padding: 0;
+  padding: calc(#{$spacing} * 0.75) $spacing;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   color: var(--primary-text);
   font: inherit;
@@ -672,7 +602,7 @@ onMounted(async () => {
 
   &:focus-visible {
     outline: 2px solid var(--app-accent-text);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 

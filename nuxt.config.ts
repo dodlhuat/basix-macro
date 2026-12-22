@@ -1,4 +1,5 @@
 import { homedir } from 'node:os'
+import { version } from './package.json'
 
 const mkcertDir = `${homedir()}/.vite-plugin-mkcert`
 
@@ -26,6 +27,7 @@ export default defineNuxtConfig({
     public: {
       // Base URL of the Laravel backend API, e.g. https://api.basixmacro.example/api
       apiBase: 'http://localhost/api',
+      appVersion: version,
     },
   },
 

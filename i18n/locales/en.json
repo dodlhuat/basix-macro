@@ -47,9 +47,14 @@
     "noData": "No data",
     "waterAdd": "Add {amount} of water",
     "deltaVsPrevious": "Change from previous entry",
-    "deleteEntryOn": "Delete entry from {date}",
     "carbsShort": "Carbs",
-    "edit": "Edit"
+    "edit": "Edit",
+    "deleteEntry": "Delete entry",
+    "short": {
+      "protein": "P",
+      "carbs": "C",
+      "fat": "F"
+    }
   },
   "meal": {
     "breakfast": "Breakfast",
@@ -63,7 +68,8 @@
     "rowLabel": "{name}, {amount}, {kcal} kcal, edit",
     "rowLabelQuick": "{name}, {kcal} kcal, edit",
     "delete": "Delete {name}",
-    "addTo": "{meal} – add entry"
+    "addTo": "{meal} – add entry",
+    "unknownFood": "Unknown food"
   },
   "mealClipboard": {
     "menu": "{meal} – more actions",
@@ -88,8 +94,6 @@
     "consumed": "activity",
     "overGoalLabel": "+ {n} kcal above goal",
     "water": "Water",
-    "streakDay": "day",
-    "streakDays": "days",
     "emptyEntry": "Nothing logged yet",
     "addEntry": "Add entry",
     "now": "Now",
@@ -100,7 +104,8 @@
     "progressValue": "{eaten} of {max} kcal eaten, goal {goal} kcal",
     "progressValueActivity": "{eaten} of {max} kcal eaten, goal {goal} kcal plus {activity} kcal activity",
     "activityButton": "Activity: {n} kcal, add activity",
-    "paceTypical": "Typical by now: about {n} kcal"
+    "paceTypical": "Typical by now: about {n} kcal",
+    "streak": "{n} day in a row | {n} days in a row"
   },
   "diary": {
     "title": "Add entry",
@@ -117,7 +122,7 @@
     "empty": {
       "favorites": "No favorites",
       "favoritesHint": "Tap {icon} on a food item to save it.",
-      "recent": "No activity yet",
+      "recent": "Nothing logged yet",
       "recentHint": "Recently logged foods will appear here.",
       "food": "No foods yet",
       "foodHint": "Add some foods first.",
@@ -155,7 +160,6 @@
       "fatAria": "Fat in grams"
     },
     "diaryPage": {
-      "backToDashboard": "Back to dashboard",
       "overGoal": "Goal exceeded",
       "remaining": "remaining",
       "consumed": "consumed",
@@ -209,7 +213,7 @@
       "noResults": "No results",
       "favorites": "No favorites",
       "favoritesHint": "Tap {icon} on a food item to save it.",
-      "recent": "No activity yet",
+      "recent": "Nothing logged yet",
       "recentHint": "Foods you have recently logged will appear here.",
       "food": "No foods yet",
       "foodHint": "Add your first food item.",
@@ -243,7 +247,7 @@
     },
     "edit": {
       "notFound": "Food not found.",
-      "title": "Edit",
+      "title": "Edit food",
       "deleteItem": "Delete food",
       "deleteTitle": "Delete?",
       "deleteBody": "{name} will be permanently removed. This action cannot be undone."
@@ -304,12 +308,16 @@
     "replaceUndone": "Previous value restored",
     "willReplace": "This day already has {kg} kg. Saving replaces it.",
     "deleted": "Weight of {date} deleted",
-    "editTitle": "Edit weight"
+    "editTitle": "Edit weight",
+    "trend": {
+      "good": "towards your goal",
+      "bad": "away from your goal"
+    }
   },
   "history": {
     "title": "Statistics",
     "avgCalories": "Avg. kcal",
-    "streak": "Streak · days",
+    "streak": "Days in a row",
     "adherence": "Adherence",
     "avgMacros": "Avg. macros per day",
     "history": "History",
@@ -323,7 +331,7 @@
     },
     "keyStats": "Key figures",
     "avgCaloriesAria": "Average calories",
-    "streakAria": "Streak in days",
+    "streakAria": "Days logged in a row",
     "adherenceAria": "Goal adherence in percent",
     "chartLabel": "Calorie trend",
     "macrosLabel": "Average macros",
@@ -401,7 +409,6 @@
     "noFuture": "Activities cannot be logged in advance"
   },
   "settings": {
-    "title": "Settings",
     "account": {
       "title": "Account",
       "loginIntro": "Log in to sync your data across devices.",
@@ -420,6 +427,12 @@
         "confirm": "Log out",
         "success": "No other devices logged in | 1 other session ended | {count} other sessions ended",
         "failed": "Could not log out the other devices. Please try again."
+      },
+      "loginRow": "Sign in and sync",
+      "logoutDialog": {
+        "title": "Sign out anyway?",
+        "body": "{count} change hasn't been synced yet. Your data stays on this device. | {count} changes haven't been synced yet. Your data stays on this device.",
+        "confirm": "Sign out"
       }
     },
     "profile": "Profile",
@@ -439,7 +452,6 @@
     "exportCSV": "Export as CSV",
     "deleteData": "Delete all data",
     "about": "About",
-    "privacy": "Privacy",
     "deleteModal": {
       "title": "Delete all data?",
       "account": "This only deletes the data on this device and logs you out. Your account keeps the synced data; it returns after your next login.",
@@ -462,15 +474,15 @@
     "female": "Female",
     "other": "Other",
     "age": "Age",
-    "height": "Height (cm)",
-    "weight": "Weight (kg)",
+    "height": "Height",
+    "weight": "Weight",
     "activityGoal": "Activity & Goal",
     "activityLevel": "Activity level",
     "goal": "Goal",
     "calorieGoal": "Calorie goal",
     "autoCalc": "Auto-calculated",
     "calcAuto": "Calculate automatically",
-    "calorieGoalLabel": "Calorie goal (kcal)",
+    "calorieGoalLabel": "Calorie goal",
     "activity": {
       "sedentary": "Sedentary",
       "light": "Lightly active",
@@ -486,11 +498,11 @@
       "veryActive": "Physical work + lots of exercise"
     },
     "goals": {
-      "cut": "Cut",
-      "lightCut": "Light Cut",
+      "cut": "Lose weight",
+      "lightCut": "Lose a little",
       "maintain": "Maintain",
-      "leanBulk": "Lean Bulk",
-      "bulk": "Bulk"
+      "leanBulk": "Gain a little",
+      "bulk": "Gain weight"
     },
     "goalDesc": {
       "cut": "500 g fat loss per week. Recommended for max. 12 weeks, then diet break.",
@@ -504,6 +516,12 @@
       "current": "The field still says {kcal} kcal.",
       "apply": "Apply",
       "applied": "{kcal} kcal applied. Now save."
+    },
+    "goalTerms": {
+      "cut": "Cut",
+      "lightCut": "Light cut",
+      "leanBulk": "Lean bulk",
+      "bulk": "Bulk"
     }
   },
   "onboarding": {
@@ -532,7 +550,8 @@
     "errorName": "Please enter your name.",
     "hasAccount": "Already have an account?",
     "hasAccountLink": "Log in",
-    "agePlaceholder": "years"
+    "agePlaceholder": "years",
+    "promise": "Track calories and macros, even offline and without an account."
   },
   "recipes": {
     "title": "Recipes",
@@ -566,13 +585,12 @@
       "leaveConfirm": "Discard"
     },
     "edit": {
-      "titleFallback": "Recipe",
       "details": "Recipe details",
       "nutrition": "Nutrition",
       "nutritionPerServing": "Nutrition per serving",
       "editAmount": "Edit amount of {name}",
       "noIngredients": "No ingredients yet.",
-      "logAsEntry": "Log as diary entry",
+      "logAsEntry": "Add to diary",
       "delete": "Delete recipe",
       "sheetSearch": "Search ingredient",
       "sheetAmount": "Set amount",
@@ -581,7 +599,8 @@
       "logTitle": "Log as entry",
       "logConfirm": "Log",
       "deleteTitle": "Delete recipe?",
-      "deleteBody": "“{name}” will be permanently deleted. Diary entries are kept."
+      "deleteBody": "“{name}” will be permanently deleted. Diary entries are kept.",
+      "pageTitle": "Edit recipe"
     }
   },
   "camera": {

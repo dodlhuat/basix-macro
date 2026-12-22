@@ -35,7 +35,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .undo-bar {
   position: fixed;
   left: 50%;
-  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 8; // see "Bottom-edge stacking" in main.scss
   display: flex;
@@ -73,8 +73,6 @@ onBeforeUnmount(() => clearTimeout(timer))
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--accent-color-lighten);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-size: var(--fs-sm);
   font: inherit;
   font-weight: 700;
@@ -119,7 +117,6 @@ onBeforeUnmount(() => clearTimeout(timer))
 @media (min-width: $breakpoint-tablet) {
   .undo-bar {
     bottom: 2rem;
-    max-width: calc(100vw - 10rem); // stay clear of a FAB in the corner
   }
 }
 

@@ -82,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: false })
+definePageMeta({ layout: false, title: 'auth.login.title' })
 
 const authStore = useAuthStore()
 const userStore = useUserStore()

@@ -9,58 +9,10 @@
 
     <div class="push-menu-panel is-active" data-level="0">
       <ul>
-        <li>
-          <NuxtLink to="/" class="push-menu-item" @click="close">
-            <AppIcon name="home" size="1.25rem" />
-            {{ $t('nav.dashboard') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink :to="`/diary/${today}`" class="push-menu-item" @click="close">
-            <AppIcon name="book" size="1.25rem" />
-            {{ $t('nav.diary') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/food" class="push-menu-item" @click="close">
-            <AppIcon name="nutrition" size="1.25rem" />
-            {{ $t('nav.food') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/recipes" class="push-menu-item" @click="close">
-            <AppIcon name="menu_book" size="1.25rem" />
-            {{ $t('nav.recipes') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/history" class="push-menu-item" @click="close">
-            <AppIcon name="bar_chart" size="1.25rem" />
-            {{ $t('nav.statistics') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/weight" class="push-menu-item" @click="close">
-            <AppIcon name="monitor_weight" size="1.25rem" />
-            {{ $t('nav.weight') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/body-fat" class="push-menu-item" @click="close">
-            <AppIcon name="straighten" size="1.25rem" />
-            {{ $t('nav.bodyFat') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/activity" class="push-menu-item" @click="close">
-            <AppIcon name="directions_run" size="1.25rem" />
-            {{ $t('nav.activity') }}
-          </NuxtLink>
-        </li>
-        <li>
-          <NuxtLink to="/settings" class="push-menu-item" @click="close">
-            <AppIcon name="settings" size="1.25rem" />
-            {{ $t('nav.settings') }}
+        <li v-for="entry in items" :key="entry.to">
+          <NuxtLink :to="entry.to" class="push-menu-item" :aria-current="current(entry.section)" @click="close">
+            <AppIcon :name="entry.icon" size="1.25rem" />
+            {{ $t(entry.label) }}
           </NuxtLink>
         </li>
 
@@ -69,16 +21,10 @@
           <li class="push-menu-section-label" aria-hidden="true">
             <span class="push-menu-panel-title">{{ $t('nav.adminSection') }}</span>
           </li>
-          <li>
-            <NuxtLink to="/admin/users" class="push-menu-item" @click="close">
-              <AppIcon name="group" size="1.25rem" />
-              {{ $t('nav.adminUsers') }}
-            </NuxtLink>
-          </li>
-          <li>
-            <NuxtLink to="/admin/foods" class="push-menu-item" @click="close">
-              <AppIcon name="fact_check" size="1.25rem" />
-              {{ $t('nav.adminFoods') }}
+          <li v-for="entry in adminItems" :key="entry.to">
+            <NuxtLink :to="entry.to" class="push-menu-item" :aria-current="current(entry.section)" @click="close">
+              <AppIcon :name="entry.icon" size="1.25rem" />
+              {{ $t(entry.label) }}
             </NuxtLink>
           </li>
         </template>
@@ -91,6 +37,32 @@
 const { close } = usePushMenu()
 const today = toLocalDateStr(new Date())
 const authStore = useAuthStore()
+const route = useRoute()
+
+const item = (to: string, icon: string, label: string, section = to) => ({ to, icon, label: `nav.${label}`, section })
+const items = [
+  item('/', 'home', 'dashboard'),
+  item(`/diary/${today}`, 'book', 'diary', '/diary'),
+  item('/food', 'nutrition', 'food'),
+  item('/recipes', 'menu_book', 'recipes'),
+  item('/history', 'bar_chart', 'statistics'),
+  item('/weight', 'monitor_weight', 'weight'),
+  item('/body-fat', 'straighten', 'bodyFat'),
+  item('/activity', 'directions_run', 'activity'),
+  item('/settings', 'settings', 'settings'),
+]
+const adminItems = [
+  item('/admin/users', 'group', 'adminUsers'),
+  item('/admin/foods', 'fact_check', 'adminFoods'),
+]
+
+/** A sub-page marks its parent; every day of the diary is the diary itself. */
+function current(section: string): 'page' | 'true' | undefined {
+  const { path } = route
+  if (path !== section && !(section !== '/' && path.startsWith(`${section}/`))) return undefined
+  const isSection = path === section || (section === '/diary' && path !== '/diary/add')
+  return isSection ? 'page' : 'true'
+}
 </script>
 
 <style lang="scss" scoped>
@@ -99,6 +71,12 @@ const authStore = useAuthStore()
 
 .push-menu-item {
   gap: 0.75rem;
+
+  &[aria-current] {
+    background: var(--accent-color);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
 }
 
 // The menu surface is Basix --primary-dark, which is dark in BOTH themes

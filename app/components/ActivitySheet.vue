@@ -11,7 +11,7 @@
     @submit="add"
   >
     <div class="activity-sheet__section">
-      <label class="activity-sheet__label" :for="`${id}-name`">{{ $t('activity.nameLabel') }}</label>
+      <label :for="`${id}-name`">{{ $t('activity.nameLabel') }}</label>
       <div class="form-group activity-sheet__group">
         <div class="input-group">
           <input
@@ -29,7 +29,7 @@
 
     <div class="activity-sheet__row">
       <div class="activity-sheet__section activity-sheet__field">
-        <label class="activity-sheet__label" :for="`${id}-calories`">{{ $t('activity.caloriesLabel') }}</label>
+        <label :for="`${id}-calories`">{{ $t('activity.caloriesLabel') }}</label>
         <div class="form-group activity-sheet__group">
           <div class="input-group">
             <input
@@ -43,12 +43,12 @@
               placeholder="300"
               class="activity-sheet__number"
             >
-            <span class="activity-sheet__unit">kcal</span>
+            <span class="input-addon">kcal</span>
           </div>
         </div>
       </div>
       <div class="activity-sheet__section activity-sheet__field">
-        <label class="activity-sheet__label" :for="`${id}-duration`">
+        <label :for="`${id}-duration`">
           {{ $t('activity.durationLabel') }}
           <span class="activity-sheet__optional">({{ $t('common.optional') }})</span>
         </label>
@@ -65,7 +65,7 @@
               placeholder="30"
               class="activity-sheet__number"
             >
-            <span class="activity-sheet__unit">min</span>
+            <span class="input-addon">min</span>
           </div>
         </div>
       </div>
@@ -133,14 +133,6 @@ async function add() {
   margin-bottom: $spacing;
 }
 
-.activity-sheet__label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
 .activity-sheet__optional {
   text-transform: none;
   font-weight: 500;
@@ -154,6 +146,8 @@ async function add() {
 .activity-sheet__row {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  // A label that wraps must not push its input out of line with the neighbour.
+  align-items: end;
   gap: calc(#{$spacing} * 0.75);
 }
 
@@ -172,13 +166,4 @@ async function add() {
   }
 }
 
-.activity-sheet__unit {
-  padding: 0 calc(#{$spacing} * 0.625);
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  flex-shrink: 0;
-  pointer-events: none;
-  user-select: none;
-}
 </style>

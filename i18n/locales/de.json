@@ -47,9 +47,14 @@
     "noData": "Keine Daten",
     "waterAdd": "{amount} Wasser hinzufügen",
     "deltaVsPrevious": "Veränderung zum vorherigen Eintrag",
-    "deleteEntryOn": "Eintrag vom {date} löschen",
     "carbsShort": "Kohlenhydr.",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "deleteEntry": "Eintrag löschen",
+    "short": {
+      "protein": "P",
+      "carbs": "K",
+      "fat": "F"
+    }
   },
   "meal": {
     "breakfast": "Frühstück",
@@ -63,7 +68,8 @@
     "rowLabel": "{name}, {amount}, {kcal} kcal, bearbeiten",
     "rowLabelQuick": "{name}, {kcal} kcal, bearbeiten",
     "delete": "{name} löschen",
-    "addTo": "{meal} – Eintrag hinzufügen"
+    "addTo": "{meal} – Eintrag hinzufügen",
+    "unknownFood": "Unbekanntes Lebensmittel"
   },
   "mealClipboard": {
     "menu": "{meal} – weitere Aktionen",
@@ -88,8 +94,6 @@
     "consumed": "Aktivität",
     "overGoalLabel": "+ {n} kcal über dem Ziel",
     "water": "Wasser",
-    "streakDay": "Tag",
-    "streakDays": "Tage",
     "emptyEntry": "Noch nichts eingetragen",
     "addEntry": "Eintrag hinzufügen",
     "now": "Jetzt",
@@ -100,7 +104,8 @@
     "progressValue": "{eaten} von {max} kcal gegessen, Ziel {goal} kcal",
     "progressValueActivity": "{eaten} von {max} kcal gegessen, Ziel {goal} kcal plus {activity} kcal Aktivität",
     "activityButton": "Aktivität: {n} kcal, Aktivität hinzufügen",
-    "paceTypical": "Üblich bis jetzt: ca. {n} kcal"
+    "paceTypical": "Üblich bis jetzt: ca. {n} kcal",
+    "streak": "{n} Tag in Folge | {n} Tage in Folge"
   },
   "diary": {
     "title": "Eintrag hinzufügen",
@@ -117,7 +122,7 @@
     "empty": {
       "favorites": "Keine Favoriten",
       "favoritesHint": "Tippe auf {icon} bei einem Lebensmittel, um es zu speichern.",
-      "recent": "Noch keine Aktivität",
+      "recent": "Noch nichts geloggt",
       "recentHint": "Hier erscheinen kürzlich geloggte Lebensmittel.",
       "food": "Noch keine Lebensmittel",
       "foodHint": "Leg zuerst Lebensmittel an.",
@@ -155,7 +160,6 @@
       "fatAria": "Fett in Gramm"
     },
     "diaryPage": {
-      "backToDashboard": "Zurück zum Dashboard",
       "overGoal": "Ziel überschritten",
       "remaining": "verbleibend",
       "consumed": "verbraucht",
@@ -209,7 +213,7 @@
       "noResults": "Keine Treffer",
       "favorites": "Keine Favoriten",
       "favoritesHint": "Tippe auf {icon} bei einem Lebensmittel, um es zu speichern.",
-      "recent": "Noch keine Aktivität",
+      "recent": "Noch nichts geloggt",
       "recentHint": "Hier erscheinen Lebensmittel, die du kürzlich geloggt hast.",
       "food": "Noch keine Lebensmittel",
       "foodHint": "Lege dein erstes Lebensmittel an.",
@@ -243,7 +247,7 @@
     },
     "edit": {
       "notFound": "Lebensmittel nicht gefunden.",
-      "title": "Bearbeiten",
+      "title": "Lebensmittel bearbeiten",
       "deleteItem": "Lebensmittel löschen",
       "deleteTitle": "Löschen?",
       "deleteBody": "{name} wird dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden."
@@ -304,12 +308,16 @@
     "replaceUndone": "Vorheriger Wert wiederhergestellt",
     "willReplace": "Für diesen Tag gibt es schon {kg} kg. Speichern ersetzt den Wert.",
     "deleted": "Gewicht vom {date} gelöscht",
-    "editTitle": "Gewicht bearbeiten"
+    "editTitle": "Gewicht bearbeiten",
+    "trend": {
+      "good": "in Richtung deines Ziels",
+      "bad": "weg von deinem Ziel"
+    }
   },
   "history": {
     "title": "Verlauf",
     "avgCalories": "Ø Kalorien",
-    "streak": "Streak · Tage",
+    "streak": "Tage in Folge",
     "adherence": "Zielerreichung",
     "avgMacros": "Ø Makros pro Tag",
     "history": "Verlauf",
@@ -323,7 +331,7 @@
     },
     "keyStats": "Schlüsselkennzahlen",
     "avgCaloriesAria": "Durchschnittliche Kalorien",
-    "streakAria": "Streak in Tagen",
+    "streakAria": "Tage in Folge geloggt",
     "adherenceAria": "Zielerreichung in Prozent",
     "chartLabel": "Kalorienverlauf",
     "macrosLabel": "Durchschnittliche Makros",
@@ -401,9 +409,8 @@
     "noFuture": "Aktivitäten lassen sich nicht im Voraus erfassen"
   },
   "settings": {
-    "title": "Einstellungen",
     "account": {
-      "title": "Account",
+      "title": "Konto",
       "loginIntro": "Melde dich an, um deine Daten geräteübergreifend zu synchronisieren.",
       "loggedInAs": "Angemeldet als",
       "logoutButton": "Abmelden",
@@ -420,6 +427,12 @@
         "confirm": "Abmelden",
         "success": "Keine anderen Geräte angemeldet | 1 andere Sitzung beendet | {count} andere Sitzungen beendet",
         "failed": "Abmelden fehlgeschlagen. Bitte versuche es erneut."
+      },
+      "loginRow": "Anmelden und synchronisieren",
+      "logoutDialog": {
+        "title": "Trotzdem abmelden?",
+        "body": "{count} Änderung ist noch nicht synchronisiert. Deine Daten bleiben auf diesem Gerät. | {count} Änderungen sind noch nicht synchronisiert. Deine Daten bleiben auf diesem Gerät.",
+        "confirm": "Abmelden"
       }
     },
     "profile": "Profil",
@@ -439,7 +452,6 @@
     "exportCSV": "Export als CSV",
     "deleteData": "Alle Daten löschen",
     "about": "Über die App",
-    "privacy": "Datenschutz",
     "deleteModal": {
       "title": "Alle Daten löschen?",
       "account": "Gelöscht wird nur auf diesem Gerät, und du wirst abgemeldet. Dein Konto behält die synchronisierten Daten; nach der nächsten Anmeldung sind sie wieder da.",
@@ -462,15 +474,15 @@
     "female": "Weiblich",
     "other": "Divers",
     "age": "Alter",
-    "height": "Größe (cm)",
-    "weight": "Gewicht (kg)",
+    "height": "Größe",
+    "weight": "Gewicht",
     "activityGoal": "Aktivität & Ziel",
     "activityLevel": "Aktivitätslevel",
     "goal": "Ziel",
     "calorieGoal": "Kalorienziel",
     "autoCalc": "Automatisch berechnet",
     "calcAuto": "Automatisch berechnen",
-    "calorieGoalLabel": "Kalorienziel (kcal)",
+    "calorieGoalLabel": "Kalorienziel",
     "activity": {
       "sedentary": "Kaum aktiv",
       "light": "Leicht aktiv",
@@ -486,11 +498,11 @@
       "veryActive": "Körperliche Arbeit + viel Sport"
     },
     "goals": {
-      "cut": "Cut",
-      "lightCut": "Leichter Cut",
+      "cut": "Abnehmen",
+      "lightCut": "Leicht abnehmen",
       "maintain": "Halten",
-      "leanBulk": "Lean Bulk",
-      "bulk": "Bulk"
+      "leanBulk": "Leicht zunehmen",
+      "bulk": "Zunehmen"
     },
     "goalDesc": {
       "cut": "500 g Fettverlust pro Woche. Empfohlen für max. 12 Wochen, dann Diätpause.",
@@ -504,6 +516,12 @@
       "current": "Im Feld stehen noch {kcal} kcal.",
       "apply": "Übernehmen",
       "applied": "{kcal} kcal übernommen. Noch speichern."
+    },
+    "goalTerms": {
+      "cut": "Cut",
+      "lightCut": "Leichter Cut",
+      "leanBulk": "Lean Bulk",
+      "bulk": "Bulk"
     }
   },
   "onboarding": {
@@ -532,7 +550,8 @@
     "errorName": "Bitte gib deinen Namen ein.",
     "hasAccount": "Schon ein Konto?",
     "hasAccountLink": "Anmelden",
-    "agePlaceholder": "Jahre"
+    "agePlaceholder": "Jahre",
+    "promise": "Kalorien und Makros tracken, auch offline und ohne Konto."
   },
   "recipes": {
     "title": "Rezepte",
@@ -566,13 +585,12 @@
       "leaveConfirm": "Verwerfen"
     },
     "edit": {
-      "titleFallback": "Rezept",
       "details": "Rezept-Details",
       "nutrition": "Nährwerte",
       "nutritionPerServing": "Nährwerte pro Portion",
       "editAmount": "{name} Menge bearbeiten",
       "noIngredients": "Noch keine Zutaten.",
-      "logAsEntry": "Als Diary-Eintrag loggen",
+      "logAsEntry": "Ins Tagebuch eintragen",
       "delete": "Rezept löschen",
       "sheetSearch": "Zutat suchen",
       "sheetAmount": "Menge festlegen",
@@ -581,7 +599,8 @@
       "logTitle": "Als Eintrag loggen",
       "logConfirm": "Eintragen",
       "deleteTitle": "Rezept löschen?",
-      "deleteBody": "„{name}“ wird unwiderruflich gelöscht. Diary-Einträge bleiben erhalten."
+      "deleteBody": "„{name}“ wird unwiderruflich gelöscht. Tagebucheinträge bleiben erhalten.",
+      "pageTitle": "Rezept bearbeiten"
     }
   },
   "camera": {

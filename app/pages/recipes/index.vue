@@ -1,7 +1,5 @@
 <template>
   <div class="recipe-list page-content">
-    <h1 class="visually-hidden">{{ $t('nav.recipes') }}</h1>
-
     <!-- Search bar -->
     <div class="recipe-list__search">
       <div class="input-group recipe-list__search-field">
@@ -29,7 +27,7 @@
     <!-- Recipe list -->
     <ul
       v-if="filteredRecipes.length"
-      class="recipe-list__items"
+      class="recipe-list__items app-list"
       role="list"
       :aria-label="$t('diary.recipeList')"
     >
@@ -76,20 +74,11 @@
 
   </div>
 
-  <!-- FAB -->
-  <Teleport to="body">
-    <button
-      class="recipe-list__fab app-fab"
-      :aria-label="$t('recipes.create')"
-      @click="navigateTo('/recipes/add')"
-    >
-      <AppIcon name="add" size="1.5rem" />
-    </button>
-  </Teleport>
+  <HeaderAction class="recipe-list__fab" :aria-label="$t('recipes.create')" @click="navigateTo('/recipes/add')" />
 </template>
 
 <script setup lang="ts">
-definePageMeta({ title: 'Recipes' })
+definePageMeta({ title: 'nav.recipes' })
 
 const recipesStore = useRecipesStore()
 
@@ -133,17 +122,6 @@ onMounted(async () => {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-@keyframes fabPop {
-  0%   { opacity: 0; transform: scale(0.6); }
-  70%  { transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .recipe-list__item,
-  .recipe-list__fab { animation: none !important; }
 }
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
@@ -224,28 +202,13 @@ onMounted(async () => {
 
 // ─── Recipe list ──────────────────────────────────────────────────────────────
 
-.recipe-list__items {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .recipe-list__item {
-  list-style: none;
   display: flex;
-  background: var(--primary-bg);
   transition: background $duration-fast $ease-standard;
   animation: itemIn 400ms $ease-out-soft both;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 
   &:active { background: var(--hover); }
 
@@ -351,44 +314,6 @@ onMounted(async () => {
   gap: 0.4rem;
 }
 
-// ─── FAB ──────────────────────────────────────────────────────────────────────
-
-.recipe-list__fab {
-  position: fixed;
-  right: 1.25rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent-color);
-  color: var(--on-accent);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.18),
-    0 1px 4px rgba(0, 0, 0, 0.12);
-  animation: fabPop 400ms $ease-out-soft 200ms both;
-  transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 7;
-
-  &:hover,
-  &:focus-visible {
-    transform: scale(1.08);
-    box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.22),
-      0 2px 6px rgba(0, 0, 0, 0.14);
-  }
-
-  &:active { transform: scale(0.96); }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 3px;
-  }
-}
 
 // ─── Desktop: connected list → card grid ───────────────────────────────────
 // Same treatment as the food list (app/pages/food/index.vue) — a single
@@ -408,12 +333,8 @@ onMounted(async () => {
     background: transparent;
   }
 
-  .recipe-list__item,
-  .recipe-list__item:first-child,
-  .recipe-list__item:last-child,
-  .recipe-list__item:only-child {
-    border-radius: var(--radius-lg);
-    box-shadow: $shadow;
+  .recipe-list__item {
+    border-radius: var(--radius-xl);
   }
 }
 </style>

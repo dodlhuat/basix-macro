@@ -253,7 +253,7 @@
 <script setup lang="ts">
 import type { FoodItem } from '../../db'
 
-definePageMeta({ layout: false })
+definePageMeta({ layout: false, title: 'scan.scannerLabel' })
 
 const route = useRoute()
 const router = useRouter()
@@ -995,9 +995,7 @@ onUnmounted(() => {
   font-weight: 700;
   color: var(--primary-text);
   letter-spacing: -0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   line-height: 1.2;
 }
 
@@ -1048,8 +1046,6 @@ onUnmounted(() => {
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   text-align: center;
 }
 
@@ -1061,8 +1057,10 @@ onUnmounted(() => {
 }
 
 // Footer: action buttons
+// The buttons stack when both do not fit beside each other.
 .scanner-sheet__footer {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(#{$spacing} * 0.75);
   padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
 }
@@ -1089,11 +1087,11 @@ onUnmounted(() => {
 }
 
 .scanner-sheet__rescan {
-  flex: 0 0 auto;
+  flex: 1 0 auto;
 }
 
 .scanner-sheet__save {
-  flex: 1;
+  flex: 3 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;

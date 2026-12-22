@@ -1,7 +1,7 @@
 <!-- A labelled block in a sheet's body. -->
 <template>
   <div class="sheet-section">
-    <p class="sheet-section__label">{{ label }}</p>
+    <p class="section-title">{{ label }}</p>
     <slot />
   </div>
 </template>
@@ -20,11 +20,4 @@ defineProps<{ label: string }>()
   margin-bottom: $spacing;
 }
 
-.sheet-section__label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
 </style>

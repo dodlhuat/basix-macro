@@ -1,7 +1,5 @@
 <template>
   <div class="admin-users page-content">
-    <h1>{{ $t('admin.users.title') }}</h1>
-
     <!-- Load error -->
     <div v-if="loadError" class="admin-users__load-error">
       <div class="alert alert-error" role="alert">{{ loadError }}</div>
@@ -16,7 +14,7 @@
     <!-- List -->
     <ul
       v-else-if="users.length"
-      class="admin-users__list"
+      class="admin-users__list app-list"
       role="list"
       :aria-label="$t('admin.users.title')"
     >
@@ -60,17 +58,7 @@
     </div>
   </div>
 
-  <!-- FAB -->
-  <Teleport to="body">
-    <button
-      class="admin-users__fab app-fab"
-      :aria-label="$t('admin.users.add.cta')"
-      aria-haspopup="dialog"
-      @click="focusTrigger($event); openAddSheet()"
-    >
-      <AppIcon name="person_add" size="1.4rem" />
-    </button>
-  </Teleport>
+  <HeaderAction class="admin-users__fab" icon="person_add" :aria-label="$t('admin.users.add.cta')" aria-haspopup="dialog" @click="focusTrigger($event); openAddSheet()" />
 
   <!-- Add/edit sheet -->
   <AppSheet
@@ -141,7 +129,7 @@
       </div>
 
       <div class="admin-users__section">
-        <p id="user-role-label" class="admin-users__section-label">{{ $t('admin.users.form.role') }}</p>
+        <p id="user-role-label" class="section-title">{{ $t('admin.users.form.role') }}</p>
         <div class="chips" role="group" aria-labelledby="user-role-label">
           <button
             type="button"
@@ -173,7 +161,7 @@
     </form>
 
     <div v-if="sheetMode === 'edit' && editingUser && !isSelfEditing" class="admin-users__section admin-users__sessions">
-      <p class="admin-users__section-label">{{ $t('admin.users.sessions.label') }}</p>
+      <p class="section-title">{{ $t('admin.users.sessions.label') }}</p>
       <button
         type="button"
         class="button button-outline admin-users__sessions-button"
@@ -231,7 +219,7 @@
 <script setup lang="ts">
 import type { AdminUser, UpdateUserPayload } from '../../composables/useAdminUsers'
 
-definePageMeta({ middleware: ['admin'], title: 'Admin · Users' })
+definePageMeta({ middleware: ['admin'], title: 'nav.adminUsers' })
 
 const { listUsers, createUser, updateUser, deleteUser, endUserSessions } = useAdminUsers()
 const { showToast } = useToast()
@@ -437,13 +425,6 @@ onMounted(() => {
   100% { opacity: 1; transform: scale(1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .admin-users__item,
-  .admin-users__fab {
-    animation: none !important;
-  }
-}
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 .admin-users {
@@ -475,32 +456,18 @@ onMounted(() => {
 
 // ─── List ─────────────────────────────────────────────────────────────────────
 
-.admin-users__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .admin-users__item {
-  position: relative;
   display: flex;
+  position: relative;
   align-items: center;
   gap: $spacing;
   padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
   cursor: pointer;
   transition: background $duration-fast $ease-standard;
   animation: adminUserIn 400ms $ease-out-soft both;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 
   &:active { background: var(--hover); }
 
@@ -520,6 +487,7 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.1rem;
   min-width: 0;
 }
@@ -628,44 +596,6 @@ onMounted(() => {
   line-height: 1.5;
 }
 
-// ─── FAB ──────────────────────────────────────────────────────────────────────
-
-.admin-users__fab {
-  position: fixed;
-  right: 1.25rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent-color);
-  color: var(--on-accent);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.18),
-    0 1px 4px rgba(0, 0, 0, 0.12);
-  animation: adminFabPop 400ms $ease-out-soft 200ms both;
-  transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 7;
-
-  &:hover,
-  &:focus-visible {
-    transform: scale(1.08);
-    box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.22),
-      0 2px 6px rgba(0, 0, 0, 0.14);
-  }
-
-  &:active { transform: scale(0.96); }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 3px;
-  }
-}
 
 // ─── Sheet form ───────────────────────────────────────────────────────────────
 
@@ -679,14 +609,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: calc(#{$spacing} * 0.5);
-}
-
-.admin-users__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
 }
 
 .admin-users__optional {

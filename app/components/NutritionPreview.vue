@@ -68,8 +68,6 @@ defineProps<{
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   text-align: center;
 }
 </style>

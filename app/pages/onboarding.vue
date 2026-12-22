@@ -2,7 +2,9 @@
   <div class="onboarding">
     <div class="onboarding__header">
       <h1 class="onboarding__title">BasixMacro</h1>
-      <p class="onboarding__subtitle">{{ $t('onboarding.subtitle') }}</p>
+      <p class="onboarding__subtitle">
+        {{ $t(currentStep === 0 && !authStore.isAuthenticated ? 'onboarding.promise' : 'onboarding.subtitle') }}
+      </p>
       <!-- Admin-created accounts have no profile yet: say that the login worked. -->
       <div v-if="authStore.isAuthenticated" class="alert alert-info onboarding__session" role="status">
         <strong class="onboarding__session-user">{{ $t('onboarding.signedInAs', { email: authStore.user?.email }) }}</strong>
@@ -82,14 +84,20 @@
           </div>
           <div class="form-group">
             <label for="height">{{ $t('profile.height') }}</label>
-            <input id="height" v-model.number="form.height_cm" type="number" inputmode="numeric" enterkeyhint="next" min="100" max="250" placeholder="cm" :aria-invalid="!!errors.height" :aria-describedby="errors.height ? 'height-error' : undefined" >
+            <div class="input-group">
+              <input id="height" v-model.number="form.height_cm" type="number" inputmode="numeric" enterkeyhint="next" min="100" max="250" :aria-invalid="!!errors.height" :aria-describedby="errors.height ? 'height-error' : undefined" >
+              <span class="input-addon">cm</span>
+            </div>
             <p v-if="errors.height" id="height-error" class="onboarding__error" role="alert">{{ errors.height }}</p>
           </div>
         </div>
 
         <div class="form-group">
           <label for="weight">{{ $t('profile.weight') }}</label>
-          <input id="weight" v-model.number="form.weight_kg" type="number" inputmode="decimal" enterkeyhint="done" min="30" max="300" step="0.1" placeholder="kg" :aria-invalid="!!errors.weight" :aria-describedby="errors.weight ? 'weight-error' : undefined" >
+          <div class="input-group">
+            <input id="weight" v-model.number="form.weight_kg" type="number" inputmode="decimal" enterkeyhint="done" min="30" max="300" step="0.1" :aria-invalid="!!errors.weight" :aria-describedby="errors.weight ? 'weight-error' : undefined" >
+            <span class="input-addon">kg</span>
+          </div>
           <p v-if="errors.weight" id="weight-error" class="onboarding__error" role="alert">{{ errors.weight }}</p>
         </div>
       </div>
@@ -134,14 +142,17 @@
             :aria-pressed="form.goal === g.value"
             @click="form.goal = g.value"
           >
-            <span class="goal-option__label">{{ g.label }}</span>
+            <span class="goal-option__label">
+              {{ g.label }}
+              <span v-if="g.term" class="goal-option__term">{{ g.term }}</span>
+            </span>
             <div class="goal-option__desc-wrap">
               <span class="goal-option__desc">{{ g.desc }}</span>
             </div>
           </button>
         </div>
 
-        <div v-if="calculatedMacros" class="onboarding__result card card-bordered">
+        <div v-if="calculatedMacros" class="onboarding__result app-card">
           <p class="onboarding__result-title">{{ $t('onboarding.yourDailyNeeds') }}</p>
           <div class="onboarding__result-calories">
             <span class="onboarding__result-value">{{ calculatedMacros.calories }}</span>
@@ -150,16 +161,19 @@
 
           <div class="form-group">
             <label for="calorie-override">{{ $t('onboarding.adjustCalorieGoal') }}</label>
-            <input
-              id="calorie-override"
-              v-model.number="calorieOverride"
-              type="number"
-              inputmode="numeric"
-              enterkeyhint="done"
-              min="1200"
-              max="6000"
-              step="50"
-            >
+            <div class="input-group">
+              <input
+                id="calorie-override"
+                v-model.number="calorieOverride"
+                type="number"
+                inputmode="numeric"
+                enterkeyhint="done"
+                min="1200"
+                max="6000"
+                step="50"
+              >
+              <span class="input-addon">kcal</span>
+            </div>
           </div>
 
           <div class="onboarding__macros">
@@ -179,7 +193,7 @@
         </div>
 
         <!-- Adaptive calorie toggle -->
-        <div class="onboarding__adaptive card card-bordered">
+        <div class="onboarding__adaptive app-card">
           <div class="onboarding__adaptive-text">
             <p id="adaptive-title" class="onboarding__adaptive-title">{{ $t('onboarding.adaptiveTitle') }}</p>
             <p class="onboarding__adaptive-desc">{{ $t('onboarding.adaptiveDesc') }}</p>
@@ -279,11 +293,11 @@ const activityOptions = computed(() => [
 ])
 
 const goalOptions = computed(() => [
-  { value: 'cut' as const,       label: t('profile.goals.cut'),      desc: t('profile.goalDesc.cut') },
-  { value: 'light_cut' as const, label: t('profile.goals.lightCut'), desc: t('profile.goalDesc.lightCut') },
+  { value: 'cut' as const,       label: t('profile.goals.cut'),      desc: t('profile.goalDesc.cut'), term: t('profile.goalTerms.cut') },
+  { value: 'light_cut' as const, label: t('profile.goals.lightCut'), desc: t('profile.goalDesc.lightCut'), term: t('profile.goalTerms.lightCut') },
   { value: 'maintain' as const,  label: t('profile.goals.maintain'), desc: t('profile.goalDesc.maintain') },
-  { value: 'lean_bulk' as const, label: t('profile.goals.leanBulk'), desc: t('profile.goalDesc.leanBulk') },
-  { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk') },
+  { value: 'lean_bulk' as const, label: t('profile.goals.leanBulk'), desc: t('profile.goalDesc.leanBulk'), term: t('profile.goalTerms.leanBulk') },
+  { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk'), term: t('profile.goalTerms.bulk') },
 ])
 
 const calculatedMacros = computed(() => {
@@ -656,8 +670,6 @@ async function finish() {
     &-title {
       font-size: var(--fs-sm);
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
       color: var(--secondary-text);
       margin: 0;
     }
@@ -772,6 +784,13 @@ async function finish() {
 
   &:active {
     transform: scale(0.99);
+  }
+
+  &__term {
+    margin-left: 0.35em;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--secondary-text);
   }
 
   &__label {

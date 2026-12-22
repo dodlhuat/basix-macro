@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: false })
+definePageMeta({ layout: false, title: 'auth.resetPassword.title' })
 
 const route = useRoute()
 const authStore = useAuthStore()

@@ -1,9 +1,8 @@
 <template>
   <div class="page-content">
-    <h1>{{ $t('profile.title') }}</h1>
-
+    <PageBack fallback="/settings" />
     <div v-if="user" class="profile">
-      <div class="card card-bordered profile__section">
+      <div class="app-card profile__section">
         <h2>{{ $t('profile.personal') }}</h2>
 
         <div class="form-group">
@@ -29,17 +28,23 @@ v-for="g in genderOptions" :key="g.value" type="button" class="chip clickable"
           </div>
           <div class="form-group">
             <label for="height">{{ $t('profile.height') }}</label>
-            <input id="height" v-model.number="form.height_cm" type="number" inputmode="numeric" enterkeyhint="next" min="100" max="250" >
+            <div class="input-group">
+              <input id="height" v-model.number="form.height_cm" type="number" inputmode="numeric" enterkeyhint="next" min="100" max="250" >
+              <span class="input-addon">cm</span>
+            </div>
           </div>
         </div>
 
         <div class="form-group">
           <label for="weight">{{ $t('profile.weight') }}</label>
-          <input id="weight" v-model.number="form.weight_kg" type="number" inputmode="decimal" enterkeyhint="next" min="30" max="300" step="0.1" >
+          <div class="input-group">
+            <input id="weight" v-model.number="form.weight_kg" type="number" inputmode="decimal" enterkeyhint="next" min="30" max="300" step="0.1" >
+            <span class="input-addon">kg</span>
+          </div>
         </div>
       </div>
 
-      <div class="card card-bordered profile__section">
+      <div class="app-card profile__section">
         <h2>{{ $t('profile.activityGoal') }}</h2>
 
         <div class="form-group">
@@ -65,7 +70,10 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
               :aria-pressed="form.goal === g.value"
               @click="form.goal = g.value"
             >
-              <span class="goal-option__label">{{ g.label }}</span>
+              <span class="goal-option__label">
+              {{ g.label }}
+              <span v-if="g.term" class="goal-option__term">{{ g.term }}</span>
+            </span>
               <div class="goal-option__desc-wrap">
                 <span class="goal-option__desc">{{ g.desc }}</span>
               </div>
@@ -74,13 +82,16 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
         </div>
       </div>
 
-      <div class="card card-bordered profile__section">
+      <div class="app-card profile__section">
         <h2>{{ $t('profile.calorieGoal') }}</h2>
         <p class="profile__hint">{{ $t('profile.autoCalc') }}: <strong>{{ autoCalories || '—' }} kcal</strong></p>
 
         <div class="form-group">
           <label for="calorie-goal">{{ $t('profile.calorieGoalLabel') }}</label>
-          <input id="calorie-goal" v-model.number="form.calorie_goal" type="number" inputmode="numeric" enterkeyhint="next" min="1200" max="6000" step="50" >
+          <div class="input-group">
+            <input id="calorie-goal" v-model.number="form.calorie_goal" type="number" inputmode="numeric" enterkeyhint="next" min="1200" max="6000" step="50" >
+            <span class="input-addon">kcal</span>
+          </div>
         </div>
 
         <button type="button" class="button button-outline" @click="resetToAuto">
@@ -89,16 +100,25 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
 
         <div class="profile__macros">
           <div class="form-group">
-            <label for="protein">{{ $t('common.protein') }} (g)</label>
-            <input id="protein" v-model.number="form.protein_goal_g" type="number" inputmode="numeric" enterkeyhint="next" min="0" >
+            <label for="protein">{{ $t('common.protein') }}</label>
+            <div class="input-group">
+              <input id="protein" v-model.number="form.protein_goal_g" type="number" inputmode="numeric" enterkeyhint="next" min="0" >
+              <span class="input-addon">g</span>
+            </div>
           </div>
           <div class="form-group">
-            <label for="carbs">{{ $t('common.carbs') }} (g)</label>
-            <input id="carbs" v-model.number="form.carbs_goal_g" type="number" inputmode="numeric" enterkeyhint="next" min="0" >
+            <label for="carbs">{{ $t('common.carbs') }}</label>
+            <div class="input-group">
+              <input id="carbs" v-model.number="form.carbs_goal_g" type="number" inputmode="numeric" enterkeyhint="next" min="0" >
+              <span class="input-addon">g</span>
+            </div>
           </div>
           <div class="form-group">
-            <label for="fat">{{ $t('common.fat') }} (g)</label>
-            <input id="fat" v-model.number="form.fat_goal_g" type="number" inputmode="numeric" enterkeyhint="done" min="0" >
+            <label for="fat">{{ $t('common.fat') }}</label>
+            <div class="input-group">
+              <input id="fat" v-model.number="form.fat_goal_g" type="number" inputmode="numeric" enterkeyhint="done" min="0" >
+              <span class="input-addon">g</span>
+            </div>
           </div>
         </div>
       </div>
@@ -138,7 +158,7 @@ ref="saveButton" type="button" class="button" :class="[showOffer ? 'button-outli
 </template>
 
 <script setup lang="ts">
-definePageMeta({ title: 'Profile' })
+definePageMeta({ title: 'profile.title' })
 
 const userStore = useUserStore()
 const { calculate, calcMacros } = useCalorieCalculator()
@@ -177,11 +197,11 @@ const activityOptions = computed(() => [
 ])
 
 const goalOptions = computed(() => [
-  { value: 'cut' as const,       label: t('profile.goals.cut'),      desc: t('profile.goalDesc.cut') },
-  { value: 'light_cut' as const, label: t('profile.goals.lightCut'), desc: t('profile.goalDesc.lightCut') },
+  { value: 'cut' as const,       label: t('profile.goals.cut'),      desc: t('profile.goalDesc.cut'), term: t('profile.goalTerms.cut') },
+  { value: 'light_cut' as const, label: t('profile.goals.lightCut'), desc: t('profile.goalDesc.lightCut'), term: t('profile.goalTerms.lightCut') },
   { value: 'maintain' as const,  label: t('profile.goals.maintain'), desc: t('profile.goalDesc.maintain') },
-  { value: 'lean_bulk' as const, label: t('profile.goals.leanBulk'), desc: t('profile.goalDesc.leanBulk') },
-  { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk') },
+  { value: 'lean_bulk' as const, label: t('profile.goals.leanBulk'), desc: t('profile.goalDesc.leanBulk'), term: t('profile.goalTerms.leanBulk') },
+  { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk'), term: t('profile.goalTerms.bulk') },
 ])
 
 /** Calorie goal for these body data, 0 while they are incomplete or out of range. */
@@ -400,6 +420,13 @@ watch(user, (u) => {
 
   &:active {
     transform: scale(0.99);
+  }
+
+  &__term {
+    margin-left: 0.35em;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--secondary-text);
   }
 
   &__label {

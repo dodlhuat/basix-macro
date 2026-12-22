@@ -1,7 +1,5 @@
 <template>
   <div class="dashboard page-content">
-    <h1 class="visually-hidden">{{ $t('nav.dashboard') }}</h1>
-
     <!-- Date navigation -->
     <nav class="dashboard__date-nav" :aria-label="$t('dashboard.dateNav')">
       <button
@@ -16,7 +14,7 @@
         <span class="dashboard__date-label">{{ formattedDate }}</span>
         <span v-if="streak > 0" class="chip dashboard__streak-chip">
           <AppIcon name="local_fire_department" size="0.9rem" class="dashboard__streak-icon" />
-          {{ streak }} {{ streak === 1 ? $t('dashboard.streakDay') : $t('dashboard.streakDays') }}
+          {{ $t('dashboard.streak', { n: streak }, streak) }}
         </span>
       </div>
 
@@ -137,7 +135,7 @@
     </section>
 
     <!-- Macro bars -->
-    <section class="dashboard__macros" :aria-busy="isLoading">
+    <section class="dashboard__macros app-card" :aria-busy="isLoading">
       <template v-if="isLoading">
         <div v-for="n in 3" :key="n" class="dashboard__macro">
           <div class="dashboard__macro-header">
@@ -179,7 +177,7 @@
     </section>
 
     <!-- Water tracker -->
-    <section class="dashboard__water" :aria-busy="isLoading">
+    <section class="dashboard__water app-card" :aria-busy="isLoading">
       <template v-if="isLoading">
         <div class="dashboard__water-header">
           <span class="skeleton dashboard__skel-dot" />
@@ -329,7 +327,7 @@
 <script setup lang="ts">
 import type { MealType } from '../utils/mealClipboard'
 
-definePageMeta({ title: 'Dashboard' })
+definePageMeta({ title: 'nav.dashboard' })
 
 const diaryStore = useDiaryStore()
 const userStore = useUserStore()
@@ -557,7 +555,7 @@ function mealTypeForHour(h: number): string {
 }
 
 // The "current" meal by real-world clock time — only meaningful while
-// viewing today. Drives both the meal-list highlight below and the FAB
+// viewing today. Drives both the meal-list highlight below and the quick menu
 // suggestion. On a past/future day there is no "now", so this is null.
 const currentMealType = computed<string | null>(() =>
   isToday.value ? mealTypeForHour(new Date().getHours()) : null
@@ -652,7 +650,7 @@ watch(currentDate, date => loadDate(date))
   display: flex;
   flex-direction: column;
   gap: calc(#{$spacing} * 1.25);
-  padding-bottom: calc(#{$spacing} * 4 + 3.5rem); // room for FAB
+  padding-bottom: calc(#{$spacing} * 2);
 }
 
 // ─── Date nav ─────────────────────────────────────────────────────────────────
@@ -774,8 +772,6 @@ watch(currentDate, date => loadDate(date))
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .dashboard__hero-stats {
@@ -791,8 +787,6 @@ watch(currentDate, date => loadDate(date))
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 // Activity tile = quick-add button. The padding is cancelled by the negative
@@ -944,8 +938,6 @@ watch(currentDate, date => loadDate(date))
 // ─── Macro bars ───────────────────────────────────────────────────────────────
 
 .dashboard__macros {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: $spacing calc(#{$spacing} * 1.25);
   display: flex;
   flex-direction: column;
@@ -1013,8 +1005,6 @@ watch(currentDate, date => loadDate(date))
 // .card-bordered` leftover on an otherwise card-grid-free dashboard.
 
 .dashboard__water {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: $spacing calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft 160ms both;
 }
@@ -1092,12 +1082,9 @@ watch(currentDate, date => loadDate(date))
 }
 
 .dashboard__meal {
-  background: var(--primary-bg);
+  background: var(--secondary-background);
   padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 1.125);
   transition: background-color $duration-base $ease-standard;
-
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
 
   // Meal type accent — left border strip
   border-left: 3px solid transparent;
@@ -1124,6 +1111,13 @@ watch(currentDate, date => loadDate(date))
   }
 }
 
+// Narrowest phones: "Mittagessen", "Jetzt", kcal and two buttons share one line.
+@media (max-width: 359px) {
+  .dashboard__meal {
+    padding-inline: calc(#{$spacing} * 0.625);
+  }
+}
+
 .dashboard__meal-header {
   display: flex;
   align-items: center;
@@ -1134,8 +1128,6 @@ watch(currentDate, date => loadDate(date))
 .dashboard__meal-name {
   font-size: var(--fs-sm);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--secondary-text);
   flex: 1;
   // Header row is crowded (name + "Jetzt" chip + kcal + menu + add): the name
@@ -1150,8 +1142,6 @@ watch(currentDate, date => loadDate(date))
   flex-shrink: 0;
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--app-accent-text);
   background: var(--primary-bg);
   border: 1px solid var(--accent-color);
@@ -1215,7 +1205,6 @@ watch(currentDate, date => loadDate(date))
   font-style: italic;
 }
 
-// ─── FAB ──────────────────────────────────────────────────────────────────────
 
 // ─── Skeleton loading state ────────────────────────────────────────────────
 // Shown while `diaryStore.loadForDate()` is in flight (initial mount and any

@@ -9,7 +9,7 @@
       <span>{{ $t('foodSearch.offline') }}</span>
     </p>
 
-    <ul v-if="foodStore.items.length" class="food-results__list" role="list" :aria-label="$t('food.listLabel')">
+    <ul v-if="foodStore.items.length" class="food-results__list app-list" role="list" :aria-label="$t('food.listLabel')">
       <li
         v-for="(item, idx) in foodStore.items"
         :key="item.id"
@@ -34,11 +34,11 @@
     <slot v-else-if="!state.hasQuery" name="empty" />
 
     <section v-for="group in onlineGroups" :key="group.key" class="food-results__group">
-      <h2 class="food-results__heading" :class="`food-results__heading--${group.key}`">
+      <h2 class="section-title" :class="`food-results__heading--${group.key}`">
         <AppIcon :name="group.icon" size="0.875rem" />
         {{ group.label }}
       </h2>
-      <ul class="food-results__list" role="list">
+      <ul class="food-results__list app-list" role="list">
         <li v-for="hit in group.hits" :key="hit.key" class="food-results__item">
           <button type="button" class="food-results__main" :disabled="isSaving" @click="pickOnline(hit)">
             <span class="food-results__body">
@@ -129,23 +129,11 @@ async function pickOnline(hit: OnlineFood) {
   color: var(--primary-text);
 }
 
-.food-results__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-}
+
 
 .food-results__item {
-  list-style: none;
   display: flex;
   align-items: center;
-  background: var(--primary-bg);
   animation: food-results-in 400ms $ease-out-soft both;
 
   > :deep(:last-child:not(.food-results__main)) { margin-right: 0.5rem; }
@@ -187,14 +175,15 @@ async function pickOnline(hit: OnlineFood) {
   gap: 0.1rem;
 }
 
-.food-results__name,
 .food-results__brand {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+// Names wrap: cut off, two variants of a product look the same.
 .food-results__name {
+  overflow-wrap: anywhere;
   font-size: var(--fs-base-sm);
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -243,21 +232,6 @@ async function pickOnline(hit: OnlineFood) {
   display: flex;
   flex-direction: column;
   gap: calc(#{$spacing} * 0.5);
-}
-
-.food-results__heading {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0 calc(#{$spacing} * 0.25);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-
-  &--community { color: var(--app-accent-text); }
 }
 
 .food-results__loading {

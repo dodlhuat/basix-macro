@@ -2,19 +2,7 @@
   <div class="food-form page-content">
 
     <!-- Page header -->
-    <div class="food-form__header">
-      <button
-        class="button button-icon food-form__back"
-        :aria-label="$t('common.back')"
-        @click="router.back()"
-      >
-        <AppIcon name="arrow_back" size="1.25rem" />
-      </button>
-      <div>
-        <h1 class="food-form__title">{{ $t('food.addTitle') }}</h1>
-        <p v-if="diaryContext" class="food-form__context">{{ diaryContext }}</p>
-      </div>
-    </div>
+    <PageBack class="food-form__header" fallback="/food" :subtitle="diaryContext" />
 
     <form class="food-form__body" novalidate @submit.prevent="handleSave">
 
@@ -57,14 +45,14 @@
       </p>
 
       <!-- Main macros grid -->
-      <p class="food-form__section-title">{{ $t('food.form.nutrientsPer100') }}</p>
+      <p class="section-title">{{ $t('food.form.nutrientsPer100') }}</p>
 
       <div class="food-form__macro-grid">
 
         <div class="form-group" :class="{ 'food-form__field--error': errors.calories_per_100g }">
           <label for="calories">
             <span class="food-form__macro-dot food-form__macro-dot--kcal" aria-hidden="true" />
-            {{ $t('common.calories') }} <span class="food-form__unit">kcal</span>
+            {{ $t('common.calories') }}
             <span class="food-form__required" aria-hidden="true">*</span>
           </label>
           <div class="input-group">
@@ -81,6 +69,7 @@
               :aria-describedby="isMissingCalories ? 'missing-calories' : undefined"
               @blur="validateField('calories_per_100g')"
             >
+            <span class="input-addon">kcal</span>
           </div>
           <p v-if="errors.calories_per_100g" class="food-form__error-msg" role="alert">
             {{ errors.calories_per_100g }}
@@ -90,7 +79,7 @@
         <div class="form-group" :class="{ 'food-form__field--error': errors.protein_per_100g }">
           <label for="protein">
             <span class="food-form__macro-dot food-form__macro-dot--protein" aria-hidden="true" />
-            {{ $t('common.protein') }} <span class="food-form__unit">g</span>
+            {{ $t('common.protein') }}
             <span class="food-form__required" aria-hidden="true">*</span>
           </label>
           <div class="input-group">
@@ -106,6 +95,7 @@
               :aria-invalid="!!errors.protein_per_100g"
               @blur="validateField('protein_per_100g')"
             >
+            <span class="input-addon">g</span>
           </div>
           <p v-if="errors.protein_per_100g" class="food-form__error-msg" role="alert">
             {{ errors.protein_per_100g }}
@@ -115,7 +105,7 @@
         <div class="form-group" :class="{ 'food-form__field--error': errors.carbs_per_100g }">
           <label for="carbs">
             <span class="food-form__macro-dot food-form__macro-dot--carbs" aria-hidden="true" />
-            {{ $t('common.carbs') }} <span class="food-form__unit">g</span>
+            {{ $t('common.carbs') }}
             <span class="food-form__required" aria-hidden="true">*</span>
           </label>
           <div class="input-group">
@@ -131,6 +121,7 @@
               :aria-invalid="!!errors.carbs_per_100g"
               @blur="validateField('carbs_per_100g')"
             >
+            <span class="input-addon">g</span>
           </div>
           <p v-if="errors.carbs_per_100g" class="food-form__error-msg" role="alert">
             {{ errors.carbs_per_100g }}
@@ -140,7 +131,7 @@
         <div class="form-group" :class="{ 'food-form__field--error': errors.fat_per_100g }">
           <label for="fat">
             <span class="food-form__macro-dot food-form__macro-dot--fat" aria-hidden="true" />
-            {{ $t('common.fat') }} <span class="food-form__unit">g</span>
+            {{ $t('common.fat') }}
             <span class="food-form__required" aria-hidden="true">*</span>
           </label>
           <div class="input-group">
@@ -156,6 +147,7 @@
               :aria-invalid="!!errors.fat_per_100g"
               @blur="validateField('fat_per_100g')"
             >
+            <span class="input-addon">g</span>
           </div>
           <p v-if="errors.fat_per_100g" class="food-form__error-msg" role="alert">
             {{ errors.fat_per_100g }}
@@ -177,11 +169,11 @@
       </div>
 
       <!-- Optional fields -->
-      <p class="food-form__section-title">{{ $t('food.form.optionalTitle') }} <span class="food-form__optional">({{ $t('common.optional') }})</span></p>
+      <p class="section-title">{{ $t('food.form.optionalTitle') }} <span class="food-form__optional">({{ $t('common.optional') }})</span></p>
 
       <div class="food-form__macro-grid">
         <div class="form-group">
-          <label for="fiber">{{ $t('food.form.fiber') }} <span class="food-form__unit">g</span></label>
+          <label for="fiber">{{ $t('food.form.fiber') }}</label>
           <div class="input-group">
             <input
               id="fiber"
@@ -193,11 +185,12 @@
               step="0.1"
               :placeholder="emptyHint"
             >
+            <span class="input-addon">g</span>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="sugar">{{ $t('food.form.sugar') }} <span class="food-form__unit">g</span></label>
+          <label for="sugar">{{ $t('food.form.sugar') }}</label>
           <div class="input-group">
             <input
               id="sugar"
@@ -209,6 +202,7 @@
               step="0.1"
               :placeholder="emptyHint"
             >
+            <span class="input-addon">g</span>
           </div>
         </div>
       </div>
@@ -262,7 +256,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ title: 'Add Food' })
+definePageMeta({ title: 'food.addTitle' })
 
 const foodStore = useFoodStore()
 const router = useRouter()
@@ -441,30 +435,7 @@ async function handleSave() {
 }
 
 .food-form__header {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
   margin-bottom: calc(#{$spacing} * 1.25);
-}
-
-.food-form__back {
-  flex-shrink: 0;
-  margin-left: calc(#{$spacing} * -0.5);
-}
-
-.food-form__title {
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--primary-text);
-  line-height: 1.1;
-}
-
-.food-form__context {
-  margin-top: 0.15rem;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--secondary-text);
 }
 
 .food-form__missing { margin: 0; }
@@ -477,16 +448,6 @@ async function handleSave() {
 
 // ─── Section title ────────────────────────────────────────────────────────────
 
-.food-form__section-title {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  margin-top: calc(#{$spacing} * 0.5);
-  margin-bottom: calc(#{$spacing} * -0.25);
-}
-
 // ─── Macro grid (2 columns) ───────────────────────────────────────────────────
 
 .food-form__macro-grid {
@@ -497,13 +458,6 @@ async function handleSave() {
 
 // ─── Labels & helpers ─────────────────────────────────────────────────────────
 
-.food-form__unit {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  margin-left: 0.15rem;
-}
-
 .food-form__optional {
   font-size: var(--fs-xs);
   font-weight: 400;
@@ -511,7 +465,7 @@ async function handleSave() {
 }
 
 .food-form__required {
-  color: var(--error);
+  color: var(--error-text);
   margin-left: 0.1rem;
 }
 

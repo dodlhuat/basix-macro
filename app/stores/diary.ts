@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { DiaryEntry, FoodItem, WaterEntry } from '../../db'
 import { subtractDays } from '../composables/useAdaptiveCalories'
+import { QUICK_ENTRY_NAME, UNKNOWN_FOOD_NAME } from '../utils/entryNames'
 import type { ClipboardItem, MealType } from '../utils/mealClipboard'
 
 export type DiaryEntryWithName = DiaryEntry & { food_item_name: string; is_quick_add: boolean }
@@ -55,7 +56,7 @@ export const useDiaryStore = defineStore('diary', () => {
       const source = food ?? recipe
       return {
         ...entry,
-        food_item_name: source?.name ?? 'Unbekanntes Lebensmittel',
+        food_item_name: source?.name ?? UNKNOWN_FOOD_NAME,
         is_quick_add: food?.source === 'quick_add',
         available: !!source && !source.deleted_at,
       }
@@ -176,7 +177,7 @@ export const useDiaryStore = defineStore('diary', () => {
     const foodId = crypto.randomUUID()
     const food: FoodItem = {
       id: foodId,
-      name: params.name?.trim() || 'Schnelleintrag',
+      name: params.name?.trim() || QUICK_ENTRY_NAME,
       calories_per_100g: params.calories,
       protein_per_100g: params.protein_g ?? 0,
       carbs_per_100g: params.carbs_g ?? 0,

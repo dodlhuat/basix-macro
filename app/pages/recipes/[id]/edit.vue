@@ -2,21 +2,7 @@
   <div class="recipe-edit page-content">
 
     <!-- Header -->
-    <div class="recipe-edit__header">
-      <button
-        class="button button-icon recipe-edit__back"
-        :aria-label="$t('common.back')"
-        @click="navigateTo('/recipes')"
-      >
-        <AppIcon name="arrow_back" size="1.25rem" />
-      </button>
-      <div class="recipe-edit__title-group">
-        <h1 class="recipe-edit__title">{{ recipe?.name ?? $t('recipes.edit.titleFallback') }}</h1>
-        <p class="recipe-edit__subtitle">
-          {{ $t('recipes.ingredientsCount', recipe?.ingredients.length ?? 0) }}
-        </p>
-      </div>
-    </div>
+    <PageBack fallback="/recipes" :subtitle="$t('recipes.ingredientsCount', recipe?.ingredients.length ?? 0)" />
 
     <!-- Loading state -->
     <div v-if="!recipe" class="recipe-edit__loading">
@@ -27,10 +13,10 @@
 
       <!-- ── Edit form ──────────────────────────────────────── -->
       <section class="recipe-edit__section">
-        <p class="recipe-edit__section-label">{{ $t('recipes.edit.details') }}</p>
+        <p class="section-title">{{ $t('recipes.edit.details') }}</p>
 
         <div class="form-group recipe-edit__form-group">
-          <label class="recipe-edit__label" for="edit-name">{{ $t('food.form.name') }}</label>
+          <label for="edit-name">{{ $t('food.form.name') }}</label>
           <div class="input-group">
             <input
               id="edit-name"
@@ -46,7 +32,7 @@
         </div>
 
         <div class="form-group recipe-edit__form-group">
-          <label class="recipe-edit__label" for="edit-servings">{{ $t('diary.sheet.servings') }}</label>
+          <label for="edit-servings">{{ $t('diary.sheet.servings') }}</label>
           <div class="recipe-edit__qty-row">
             <button
               class="button button-outline recipe-edit__qty-btn"
@@ -70,7 +56,7 @@
                 :aria-label="$t('diary.sheet.portionsCount')"
                 @blur="handleSaveMeta"
               >
-              <span class="recipe-edit__qty-unit">{{ $t('diary.sheet.portion') }}</span>
+              <span class="input-addon">{{ $t('diary.sheet.portion') }}</span>
             </div>
             <button
               class="button button-outline recipe-edit__qty-btn"
@@ -85,7 +71,7 @@
 
         <div class="form-group recipe-edit__form-group">
           <div class="recipe-edit__label-row">
-            <label class="recipe-edit__label" for="edit-desc">{{ $t('recipes.description') }}</label>
+            <label for="edit-desc">{{ $t('recipes.description') }}</label>
             <span class="recipe-edit__optional">{{ $t('common.optional') }}</span>
           </div>
           <div class="input-group">
@@ -119,7 +105,7 @@
 
       <!-- ── Nutrition overview ─────────────────────────────── -->
       <section class="recipe-edit__section" :aria-label="$t('recipes.edit.nutrition')">
-        <p class="recipe-edit__section-label">{{ $t('recipes.edit.nutritionPerServing') }}</p>
+        <p class="section-title">{{ $t('recipes.edit.nutritionPerServing') }}</p>
         <div class="recipe-edit__nutrition card">
           <div class="recipe-edit__nutrition-grid">
             <div class="recipe-edit__nutrition-item">
@@ -153,7 +139,7 @@
       <!-- ── Ingredients ────────────────────────────────────── -->
       <section class="recipe-edit__section">
         <div class="recipe-edit__ing-header">
-          <p class="recipe-edit__section-label">{{ $t('recipes.ingredients') }}</p>
+          <p class="section-title">{{ $t('recipes.ingredients') }}</p>
           <button
             class="button button-outline recipe-edit__add-ing-btn"
             type="button"
@@ -166,7 +152,7 @@
 
         <ul
           v-if="recipe.ingredients.length"
-          class="recipe-edit__ing-list"
+          class="recipe-edit__ing-list app-list"
           role="list"
         >
           <li
@@ -175,7 +161,7 @@
             class="recipe-edit__ing-item"
           >
             <div class="recipe-edit__ing-body">
-              <span class="recipe-edit__ing-name">{{ ing.food.name }}</span>
+              <span class="recipe-edit__ing-name">{{ ingredientName(ing.food) }}</span>
               <span class="recipe-edit__ing-meta">
                 {{ ing.amount_g }}g &middot; {{ Math.round(ing.food.calories_per_100g * ing.amount_g / 100) }} kcal
               </span>
@@ -183,14 +169,14 @@
             <div class="recipe-edit__ing-actions">
               <button
                 class="button button-icon recipe-edit__ing-edit"
-                :aria-label="$t('recipes.edit.editAmount', { name: ing.food.name })"
+                :aria-label="$t('recipes.edit.editAmount', { name: ingredientName(ing.food) })"
                 @click="openEditIngSheet(ing)"
               >
                 <AppIcon name="edit" size="1rem" />
               </button>
               <button
                 class="button button-icon recipe-edit__ing-delete"
-                :aria-label="$t('recipes.removeIngredient', { name: ing.food.name })"
+                :aria-label="$t('recipes.removeIngredient', { name: ingredientName(ing.food) })"
                 @click="handleRemoveIngredient(ing)"
               >
                 <AppIcon name="delete" size="1rem" />
@@ -392,7 +378,13 @@
 <script setup lang="ts">
 import type { FoodItem } from '../../../../db'
 
-definePageMeta({ title: 'Edit Recipe' })
+definePageMeta({ title: 'recipes.edit.pageTitle' })
+
+/** A quick entry saved as part of a recipe keeps its stored fallback name. */
+const { t: translate } = useI18n()
+const ingredientName = (food: { name: string, source: string }) =>
+  entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, translate)
+
 
 const route = useRoute()
 const recipesStore = useRecipesStore()
@@ -632,39 +624,6 @@ onMounted(async () => {
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 
-.recipe-edit__header {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-edit__back {
-  flex-shrink: 0;
-  margin-left: calc(#{$spacing} * -0.5);
-}
-
-.recipe-edit__title-group {
-  min-width: 0;
-}
-
-.recipe-edit__title {
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--primary-text);
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recipe-edit__subtitle {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  margin-top: 0.15rem;
-}
-
 // ─── Loading ──────────────────────────────────────────────────────────────────
 
 .recipe-edit__loading {
@@ -681,14 +640,6 @@ onMounted(async () => {
   gap: calc(#{$spacing} * 0.75);
 }
 
-.recipe-edit__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
 // ─── Edit form ────────────────────────────────────────────────────────────────
 
 .recipe-edit__form-group {
@@ -702,14 +653,6 @@ onMounted(async () => {
   display: flex;
   align-items: baseline;
   gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-edit__label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--secondary-text);
 }
 
 .recipe-edit__optional {
@@ -751,8 +694,6 @@ onMounted(async () => {
 .recipe-edit__qty-field {
   flex: 1;
   margin: 0;
-  display: flex;
-  align-items: center;
 }
 
 .recipe-edit__qty-input {
@@ -761,14 +702,6 @@ onMounted(async () => {
   font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.recipe-edit__qty-unit {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  white-space: nowrap;
 }
 
 .recipe-edit__save-row {
@@ -819,8 +752,6 @@ onMounted(async () => {
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   text-align: center;
 }
 
@@ -841,28 +772,14 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.recipe-edit__ing-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .recipe-edit__ing-item {
   display: flex;
   align-items: center;
   gap: $spacing;
   padding: calc(#{$spacing} * 0.75) $spacing;
-  background: var(--primary-bg);
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
 }
 
 .recipe-edit__ing-body {

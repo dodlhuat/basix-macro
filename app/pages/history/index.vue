@@ -1,7 +1,5 @@
 <template>
   <div class="history page-content">
-    <h1 class="visually-hidden">{{ $t('nav.statistics') }}</h1>
-
     <!-- ─── Period tabs ─────────────────────────────────────────────────────── -->
     <section class="history__tabs">
       <div class="chips" role="group">
@@ -72,7 +70,7 @@
     </section>
 
     <!-- ─── SVG bar chart ────────────────────────────────────────────────────── -->
-    <section class="history__chart-section" :aria-label="$t('history.chartLabel')">
+    <section class="history__chart-section app-card" :aria-label="$t('history.chartLabel')">
       <div
         v-if="isLoading"
         class="history__chart-loader"
@@ -119,8 +117,8 @@
     </section>
 
     <!-- ─── Macro averages ───────────────────────────────────────────────────── -->
-    <section class="history__macros" :aria-label="$t('history.macrosLabel')">
-      <p class="history__section-label">{{ $t('history.avgMacros') }}</p>
+    <section class="history__macros app-card" :aria-label="$t('history.macrosLabel')">
+      <p class="section-title">{{ $t('history.avgMacros') }}</p>
 
       <div class="history__macro-row">
         <div class="history__macro-head">
@@ -188,7 +186,7 @@
 
     <!-- ─── Day list ─────────────────────────────────────────────────────────── -->
     <section class="history__list-section" :aria-label="$t('history.dayList')">
-      <p class="history__section-label">{{ $t('history.history') }}</p>
+      <p class="section-title">{{ $t('history.history') }}</p>
 
       <!-- Empty state -->
       <div
@@ -202,7 +200,7 @@
       </div>
 
       <!-- Day list -->
-      <ul v-else class="history__list" role="list">
+      <ul v-else class="history__list app-list" role="list">
         <li
           v-for="(day, idx) in displayDays"
           :key="day.date"
@@ -221,9 +219,9 @@
             <div class="history__list-body">
               <span class="history__list-date">{{ formatDate(day.date) }}</span>
               <span class="history__list-macros">
-                <span class="history__macro-pill history__macro-pill--protein">P {{ day.protein_g }}g</span>
-                <span class="history__macro-pill history__macro-pill--carbs">K {{ day.carbs_g }}g</span>
-                <span class="history__macro-pill history__macro-pill--fat">F {{ day.fat_g }}g</span>
+                <span class="history__macro-pill history__macro-pill--protein">{{ $t('common.short.protein') }} {{ day.protein_g }}g</span>
+                <span class="history__macro-pill history__macro-pill--carbs">{{ $t('common.short.carbs') }} {{ day.carbs_g }}g</span>
+                <span class="history__macro-pill history__macro-pill--fat">{{ $t('common.short.fat') }} {{ day.fat_g }}g</span>
               </span>
             </div>
             <div class="history__list-meta">
@@ -242,7 +240,7 @@
 <script setup lang="ts">
 import type { DayTotal } from '~/composables/useStats'
 
-definePageMeta({ title: 'Statistics' })
+definePageMeta({ title: 'nav.statistics' })
 
 const statsStore = useStatsStore()
 const userStore = useUserStore()
@@ -459,8 +457,6 @@ onMounted(async () => {
 .history__stat-label {
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--secondary-text);
   white-space: nowrap;
 }
@@ -468,8 +464,6 @@ onMounted(async () => {
 // ─── Chart section ────────────────────────────────────────────────────────────
 
 .history__chart-section {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 0.5) calc(#{$spacing} * 0.5);
   overflow: hidden;
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
@@ -524,20 +518,9 @@ onMounted(async () => {
 
 // ─── Section label ────────────────────────────────────────────────────────────
 
-.history__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--secondary-text);
-  margin: 0 0 calc(#{$spacing} * 0.75);
-}
-
 // ─── Macro section ────────────────────────────────────────────────────────────
 
 .history__macros {
-  background: var(--primary-bg);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft 180ms both;
 }
@@ -608,24 +591,13 @@ onMounted(async () => {
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
 
-.history__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
+
 
 .history__list-item {
   display: flex;
   align-items: center;
   gap: calc(#{$spacing} * 0.75);
   padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
   cursor: pointer;
   animation: itemIn 400ms $ease-out-soft both;
   transition: background $duration-fast $ease-standard;
@@ -686,21 +658,11 @@ onMounted(async () => {
   border-radius: var(--radius-sm);
   line-height: 1.4;
   flex-shrink: 0;
+  background: var(--background);
 
-  &--protein {
-    color: var(--macro-protein-text);
-    background: rgba(239, 68, 68, 0.12);
-  }
-
-  &--carbs {
-    color: var(--macro-carbs-text);
-    background: rgba(59, 130, 246, 0.12);
-  }
-
-  &--fat {
-    color: var(--macro-fat-text);
-    background: rgba(245, 158, 11, 0.12);
-  }
+  &--protein { color: var(--macro-protein-text); }
+  &--carbs   { color: var(--macro-carbs-text); }
+  &--fat     { color: var(--macro-fat-text); }
 }
 
 .history__list-meta {

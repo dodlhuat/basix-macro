@@ -62,10 +62,10 @@ export function useMealClipboard(date: Ref<string>) {
   const repeatPreviousMeal = (type: MealType) => insert(previousMeal(type).map(toClipboardItem), type)
 
   /** Deletes a diary entry immediately and offers undo via the shared undo bar. */
-  async function deleteEntryWithUndo(entry: { id: string; food_item_name: string }): Promise<void> {
+  async function deleteEntryWithUndo(entry: { id: string; food_item_name: string; is_quick_add?: boolean }): Promise<void> {
     const target = date.value
     await diaryStore.deleteEntry(entry.id)
-    offerUndo(t('entry.deleted', { name: entry.food_item_name }), t('entry.restored'), () => diaryStore.restoreEntry(entry.id, target))
+    offerUndo(t('entry.deleted', { name: entryLabel(entry, t) }), t('entry.restored'), () => diaryStore.restoreEntry(entry.id, target))
   }
 
   return {
