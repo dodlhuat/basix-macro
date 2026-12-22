@@ -84,7 +84,6 @@
     "remaining": "verbleibend",
     "overGoal": "Ziel überschritten",
     "consumed": "Aktivität",
-    "goal": "Ziel",
     "overGoalLabel": "+ {n} kcal über dem Ziel",
     "water": "Wasser",
     "streakDay": "Tag",
@@ -92,10 +91,14 @@
     "emptyEntry": "Noch nichts eingetragen",
     "addEntry": "Eintrag hinzufügen",
     "now": "Jetzt",
-    "paceMarkerLabel": "Gleichmäßiger Tagesverlauf bis jetzt: {n} kcal",
-    "paceOnTrack": "Bislang etwa im gleichmäßigen Tagesverlauf",
-    "paceAhead": "Bislang {n} kcal mehr als bei gleichmäßigem Tagesverlauf",
-    "paceBehind": "Bislang {n} kcal weniger als bei gleichmäßigem Tagesverlauf"
+    "eaten": "{n} gegessen",
+    "goalOnly": "Ziel {goal}",
+    "goalWithActivity": "Ziel {goal} + {activity}",
+    "calorieProgress": "Gegessene Kalorien",
+    "progressValue": "{eaten} von {max} kcal gegessen, Ziel {goal} kcal",
+    "progressValueActivity": "{eaten} von {max} kcal gegessen, Ziel {goal} kcal plus {activity} kcal Aktivität",
+    "activityButton": "Aktivität: {n} kcal, Aktivität hinzufügen",
+    "paceTypical": "Üblich bis jetzt: ca. {n} kcal"
   },
   "diary": {
     "title": "Eintrag hinzufügen",

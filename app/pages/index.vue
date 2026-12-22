@@ -48,11 +48,21 @@
             <span class="skeleton-text dashboard__skel-label" />
           </div>
           <div class="dashboard__hero-stats">
-            <span class="skeleton-text dashboard__skel-stat" />
-            <span class="skeleton-text dashboard__skel-stat" />
+            <div class="dashboard__skel-activity">
+              <span class="skeleton-text dashboard__skel-stat" />
+              <span class="skeleton-text dashboard__skel-stat" />
+            </div>
           </div>
         </div>
-        <div class="skeleton dashboard__skel-progress" />
+        <div class="skeleton dashboard__skel-hero-bar" />
+        <div class="dashboard__hero-scale">
+          <span class="skeleton-text dashboard__skel-scale" />
+          <span class="skeleton-text dashboard__skel-scale" />
+        </div>
+        <!-- Most views of today have entries, so reserve the caption line too -->
+        <div v-if="isToday" class="dashboard__pace-caption">
+          <span class="skeleton-text dashboard__skel-caption" />
+        </div>
       </template>
 
       <template v-else>
@@ -65,57 +75,61 @@
           </div>
 
           <div class="dashboard__hero-stats">
-            <div class="dashboard__stat">
-              <div class="dashboard__activity-value-row">
-                <span class="dashboard__stat-value dashboard__activity-burned-value">{{ Math.round(totalBurned) }}</span>
-                <button
-                  type="button"
-                  class="dashboard__activity-add"
-                  :aria-label="$t('activity.addEntry')"
-                  @click="openActivitySheet"
-                >
-                  <AppIcon name="add" size="1rem" />
-                </button>
-              </div>
+            <!-- The whole tile is the button, so the tap target is well above 44px -->
+            <button
+              type="button"
+              class="dashboard__activity"
+              :aria-label="$t('dashboard.activityButton', { n: burnedCalories })"
+              @click="openActivitySheet"
+            >
+              <span class="dashboard__activity-value-row">
+                <span class="dashboard__activity-value">{{ burnedCalories }}</span>
+                <AppIcon name="add" size="1rem" />
+              </span>
               <span class="dashboard__stat-label">{{ $t('dashboard.consumed') }}</span>
-            </div>
-            <div class="dashboard__stat-sep" aria-hidden="true" />
-            <div class="dashboard__stat">
-              <span class="dashboard__stat-value">{{ calorieGoal }}</span>
-              <span class="dashboard__stat-label">{{ $t('dashboard.goal') }}</span>
-            </div>
+            </button>
           </div>
         </div>
 
-        <div class="progress dashboard__hero-progress">
+        <!-- Track = goal + activity. Hatched zone = even-pace reference up to now
+             (today only), solid fill = eaten, edge = end of the zone. -->
+        <div
+          class="progress dashboard__hero-progress"
+          role="progressbar"
+          :aria-label="$t('dashboard.calorieProgress')"
+          :aria-valuemin="0"
+          :aria-valuemax="Math.round(effectiveCalorieGoal)"
+          :aria-valuenow="Math.round(Math.min(totalCalories, effectiveCalorieGoal))"
+          :aria-valuetext="calorieValueText"
+        >
           <div
-            class="progress-bar"
-            :class="isOverGoal ? 'error' : 'accent'"
-            :style="{ width: caloriePercent + '%' }"
-            role="progressbar"
-            :aria-valuenow="Math.round(totalCalories)"
-            :aria-valuemax="effectiveCalorieGoal"
+            v-if="paceVisible"
+            class="dashboard__pace-zone"
+            :style="{ width: expectedCaloriePercent + '%' }"
           />
           <div
-            v-if="expectedCaloriePercent !== null"
-            class="dashboard__pace-marker"
+            class="progress-bar dashboard__hero-fill"
+            :class="isOverGoal ? 'error' : 'accent'"
+            :style="{ width: caloriePercent + '%' }"
+          />
+          <div
+            v-if="paceVisible"
+            class="dashboard__pace-edge"
+            :class="{ 'dashboard__pace-edge--covered': isPaceCovered }"
             :style="{ left: expectedCaloriePercent + '%' }"
-            :aria-label="$t('dashboard.paceMarkerLabel', { n: expectedCalories })"
-            role="img"
           />
         </div>
 
-        <p v-if="paceStatus" class="dashboard__pace-caption">
-          <AppIcon name="info" size="0.85rem" class="dashboard__pace-icon" />
-          <span>
-            {{
-              paceStatus === 'on-track'
-                ? $t('dashboard.paceOnTrack')
-                : paceStatus === 'ahead'
-                  ? $t('dashboard.paceAhead', { n: paceDeltaAbs })
-                  : $t('dashboard.paceBehind', { n: paceDeltaAbs })
-            }}
+        <div class="dashboard__hero-scale">
+          <span class="dashboard__scale-label">
+            {{ $t('dashboard.eaten', { n: Math.round(totalCalories) }) }}
           </span>
+          <span class="dashboard__scale-label dashboard__scale-label--goal">{{ goalText }}</span>
+        </div>
+
+        <p v-if="paceVisible" class="dashboard__pace-caption">
+          <span class="dashboard__pace-swatch" aria-hidden="true" />
+          <span>{{ $t('dashboard.paceTypical', { n: typicalCalories }) }}</span>
         </p>
       </template>
     </section>
@@ -507,16 +521,13 @@ const caloriePercent = computed(() =>
 )
 const isOverGoal = computed(() => totalCalories.value > effectiveCalorieGoal.value)
 
-// ─── Pace indicator ───────────────────────────────────────────────────────────
-// Compares calories consumed so far against what a steady, evenly-paced day
-// would predict "by this hour" — only meaningful while viewing today (a past
-// day is already decided, a future one has no "now"). The eating window is a
-// deliberately simple 07:00–22:00 model (covers breakfast through the tail
-// end of snack hours) rather than assuming intake is spread across the full
-// 24h clock.
+// ─── Pace reference ───────────────────────────────────────────────────────────
+// Where a steady, evenly-paced day would be "by this hour" — only meaningful
+// for today (a past day is already decided). The eating window is a deliberately
+// simple 07:00–22:00 model rather than spreading intake across 24h. Purely
+// descriptive: no ahead/behind judgement.
 const PACE_WINDOW_START_HOUR = 7
 const PACE_WINDOW_END_HOUR = 22
-const PACE_TOLERANCE_KCAL = 75 // inside this band from the expected value counts as "on track"
 
 const expectedCaloriePercent = computed<number | null>(() => {
   if (!isToday.value) return null
@@ -527,26 +538,40 @@ const expectedCaloriePercent = computed<number | null>(() => {
   return Math.min(100, Math.max(0, progress * 100))
 })
 
-const expectedCalories = computed<number | null>(() =>
-  expectedCaloriePercent.value === null
-    ? null
-    : Math.round((expectedCaloriePercent.value / 100) * effectiveCalorieGoal.value)
+// Zone and caption always appear together, so the zone is never left unexplained: not
+// before the eating window opens, before anything is logged, or once over goal.
+const paceVisible = computed(() =>
+  (expectedCaloriePercent.value ?? 0) > 0 && totalCalories.value > 0 && !isOverGoal.value,
+)
+const isPaceCovered = computed(() => caloriePercent.value >= (expectedCaloriePercent.value ?? 0))
+
+// Rounded to 10 — the model is far too coarse for single kcal.
+const typicalCalories = computed(() =>
+  Math.round(((expectedCaloriePercent.value ?? 0) / 100) * effectiveCalorieGoal.value / 10) * 10
 )
 
-const paceDelta = computed<number | null>(() =>
-  expectedCalories.value === null ? null : Math.round(totalCalories.value - expectedCalories.value)
+// ─── Hero labels ──────────────────────────────────────────────────────────────
+
+const burnedCalories = computed(() => Math.round(totalBurned.value))
+
+const goalText = computed(() =>
+  burnedCalories.value > 0
+    ? t('dashboard.goalWithActivity', { goal: calorieGoal.value, activity: burnedCalories.value })
+    : t('dashboard.goalOnly', { goal: calorieGoal.value })
 )
 
-const paceStatus = computed<'ahead' | 'behind' | 'on-track' | null>(() => {
-  if (paceDelta.value === null) return null
-  if (paceDelta.value > PACE_TOLERANCE_KCAL) return 'ahead'
-  if (paceDelta.value < -PACE_TOLERANCE_KCAL) return 'behind'
-  return 'on-track'
+const calorieValueText = computed(() => {
+  const parts = [
+    t(burnedCalories.value > 0 ? 'dashboard.progressValueActivity' : 'dashboard.progressValue', {
+      eaten: Math.round(totalCalories.value),
+      max: Math.round(effectiveCalorieGoal.value),
+      goal: calorieGoal.value,
+      activity: burnedCalories.value,
+    }),
+  ]
+  if (isOverGoal.value) parts.push(t('dashboard.overGoal'))
+  return parts.join('. ')
 })
-
-// Template-friendly non-null magnitude — `paceStatus` already guards the
-// caption to only render once `paceDelta` is a real number.
-const paceDeltaAbs = computed(() => Math.abs(paceDelta.value ?? 0))
 
 // ─── Macros ───────────────────────────────────────────────────────────────────
 
@@ -907,23 +932,6 @@ watch(currentDate, date => loadDate(date))
   flex-shrink: 0;
 }
 
-.dashboard__stat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-}
-
-.dashboard__stat-value {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  // Calorie identity color — distinct from the giant remaining-number above,
-  // which intentionally stays --primary-text/--error so its over-goal alarm
-  // transition (see .dashboard__remaining-number--over) reads unambiguously.
-  color: var(--macro-calories-text);
-}
-
 .dashboard__stat-label {
   font-size: var(--fs-xs);
   font-weight: 500;
@@ -932,115 +940,150 @@ watch(currentDate, date => loadDate(date))
   letter-spacing: 0.04em;
 }
 
-.dashboard__stat-sep {
-  width: 1.5rem;
-  height: 1px;
-  background: var(--divider);
-  align-self: flex-end;
-}
-
-// Row pairing the burned-kcal value with the quick-add-activity button —
-// food-consumed calories aren't shown here at all ("remaining" and "goal"
-// already cover that), this tile is purely the activity entry point now.
-.dashboard__activity-value-row {
+// Activity tile = quick-add button. The padding is cancelled by the negative
+// margin, so it looks like a plain stat but is comfortably tappable.
+.dashboard__activity {
   display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-}
-
-// Burned kcal reuses .dashboard__stat-value's sizing, just recolored —
-// --success = "credit", matching the app's existing "down/back is good"
-// polarity (see weight/body-fat delta badges).
-.dashboard__activity-burned-value {
-  color: var(--app-success-text);
-}
-
-// Quick-add-activity button — sits right next to the burned-kcal value.
-.dashboard__activity-add {
-  display: flex;
-  align-items: center;
-  align-self: center;
-  padding: 0.2rem;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.1rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  margin: -0.25rem -0.5rem;
   background: none;
   border: none;
+  border-radius: var(--radius-md);
   font-family: inherit;
-  color: var(--app-success-text);
-  border-radius: var(--radius-full);
   cursor: pointer;
   transition: background-color $duration-fast $ease-standard;
 
-  // Hover = success tint behind the icon instead of fading the icon itself
-  // (opacity 0.75 dropped the green glyph to ~3.5:1 on the hero).
-  &:hover {
+  &:hover,
+  &:active {
     background: var(--success-tint);
   }
 
   &:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
   }
 }
+
+.dashboard__activity-value-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--app-success-text);
+}
+
+// --success = "credit", matching the app's "down/back is good" polarity.
+.dashboard__activity-value {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+// ─── Calorie bar ──────────────────────────────────────────────────────────────
 
 .dashboard__hero-progress {
-  position: relative; // anchors the pace marker below
-  height: 6px;
+  position: relative; // anchors zone and edge; Basix `.progress` already clips
+  height: 0.75rem;
   border-radius: var(--radius-full);
-  // Basix's own `.progress` sets `overflow: hidden` — explicitly override it
-  // here (higher specificity via the scoped attribute wins) so the pace
-  // marker can ride slightly above the bar instead of being clipped.
-  overflow: visible;
+  background: color-mix(in srgb, var(--primary-text) 6%, var(--primary-bg));
+}
 
-  .progress-bar {
-    border-radius: var(--radius-full);
-    overflow: hidden;
-    transition: width 700ms $ease-out-soft;
+// Neutral and hatched on purpose: it must never read as "already eaten", which
+// is always a solid colour.
+@mixin pace-hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--primary-text) 20%, var(--primary-bg)) 0 2px,
+    color-mix(in srgb, var(--primary-text) 10%, var(--primary-bg)) 2px 4px
+  );
+}
+
+.dashboard__pace-zone {
+  @include pace-hatch;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.dashboard__hero-fill {
+  position: relative; // paints above the zone
+  border-radius: var(--radius-full);
+  transition: width 700ms $ease-out-soft;
+
+  // The text variant of the accent keeps >=3:1 against the zone in dark mode,
+  // where the plain accent does not.
+  &.accent {
+    background: var(--app-accent-text);
   }
 }
 
-// A thin vertical tick showing where calorie intake "should" be by this
-// point in the day (see the pace computeds in <script>), so the remaining
-// number reads as on-track/ahead/behind rather than a flat total. Only
-// rendered for today — see `expectedCaloriePercent`.
-.dashboard__pace-marker {
+// Ends exactly where the zone ends: dark on the open track, page-coloured once
+// the fill has passed it.
+.dashboard__pace-edge {
   position: absolute;
-  top: -3px;
+  top: 0;
+  bottom: 0;
   width: 2px;
-  height: 12px;
-  margin-left: -1px;
-  // Full-strength text colour (was 45% opacity = 2.7:1 light / 4.0:1 dark on the
-  // track). The 1px page-coloured halo keeps the tick separable where it sits
-  // on top of the progress fill (accent / error), which alone is only ~3:1.
-  background: var(--primary-text);
-  box-shadow: 0 0 0 1px var(--primary-bg);
-  border-radius: var(--radius-full);
-  pointer-events: none;
+  margin-left: -2px;
+  background: color-mix(in srgb, var(--primary-text) 60%, var(--primary-bg));
+
+  &--covered {
+    background: var(--primary-bg);
+  }
 }
 
-// Deliberately low-key: this is a descriptive comparison against an artificial
-// even-pace model (eat lunch late and you'll always look "behind" in the
-// morning, even landing exactly on goal by day's end), never a judgment —
-// so no warning/success colour-coding, no bold weight. The `info` icon does
-// the "this is just an FYI" work instead of a red/amber tone. Same treatment
-// regardless of ahead/behind/on-track so the visual never implies good vs. bad.
+.dashboard__hero-scale {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem $spacing;
+  margin-top: calc(#{$spacing} * 0.4);
+}
+
+.dashboard__scale-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary-text);
+  white-space: nowrap;
+
+  &--goal {
+    margin-left: auto;
+    font-weight: 500;
+    color: var(--secondary-text);
+  }
+}
+
+// A descriptive hint, never a judgment: no status colours. The swatch ties the
+// sentence to the hatched zone in the bar.
 .dashboard__pace-caption {
   display: flex;
-  align-items: flex-start; // text can wrap to 2 lines at narrow widths — keep
-  // the icon pinned to the first line's cap-height instead of drifting to
-  // the vertical centre of the whole block.
-  gap: 0.35rem;
-  margin-top: calc(#{$spacing} * 0.5);
+  align-items: center;
+  gap: 0.4rem;
+  margin: calc(#{$spacing} * 0.4) 0 0; // overrides the Basix <p> bottom margin
   font-size: var(--fs-xs);
-  font-weight: 400;
   line-height: 1.4;
   color: var(--secondary-text);
 }
 
-.dashboard__pace-icon {
+.dashboard__pace-swatch {
+  @include pace-hatch;
   flex-shrink: 0;
-  margin-top: 0.15rem; // optical alignment with the first line of text
-  color: var(--app-accent-text);
-  opacity: 0.8;
+  width: 1rem;
+  height: 0.625rem;
+  border-right: 2px solid color-mix(in srgb, var(--primary-text) 60%, var(--primary-bg));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard__hero-progress .dashboard__hero-fill {
+    transition: none;
+  }
 }
 
 // ─── Macro bars ───────────────────────────────────────────────────────────────
@@ -1441,18 +1484,46 @@ watch(currentDate, date => loadDate(date))
 // per placeholder is custom.
 
 .dashboard__skel-number {
-  width: 60%;
+  width: 8rem; // fixed: the column has no width of its own to take a % of
   height: clamp(2.6rem, 12vw, 3.5rem);
   border-radius: var(--radius-md);
 }
 
 .dashboard__skel-label {
-  width: 40%;
-  margin-top: 0.4rem;
+  width: 6rem;
+  height: 0.75rem;
+  margin-block: 0.25rem;
+}
+
+.dashboard__skel-activity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
 }
 
 .dashboard__skel-stat {
   width: 3rem;
+}
+
+.dashboard__skel-hero-bar {
+  width: 100%;
+  height: 0.75rem;
+  border-radius: var(--radius-full);
+}
+
+.dashboard__skel-scale {
+  width: 30%;
+  height: 0.75rem;
+  margin-block: 0.25rem;
+}
+
+.dashboard__skel-caption {
+  width: 60%;
+  height: 0.75rem;
+  margin-block: 0.15rem;
 }
 
 .dashboard__skel-progress {

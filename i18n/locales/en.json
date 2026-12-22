@@ -84,7 +84,6 @@
     "remaining": "remaining",
     "overGoal": "Goal exceeded",
     "consumed": "activity",
-    "goal": "Goal",
     "overGoalLabel": "+ {n} kcal above goal",
     "water": "Water",
     "streakDay": "day",
@@ -92,10 +91,14 @@
     "emptyEntry": "Nothing logged yet",
     "addEntry": "Add entry",
     "now": "Now",
-    "paceMarkerLabel": "Even pace across the day: {n} kcal by now",
-    "paceOnTrack": "So far, about an even pace across the day",
-    "paceAhead": "So far, {n} kcal more than an even pace",
-    "paceBehind": "So far, {n} kcal less than an even pace"
+    "eaten": "{n} eaten",
+    "goalOnly": "Goal {goal}",
+    "goalWithActivity": "Goal {goal} + {activity}",
+    "calorieProgress": "Calories eaten",
+    "progressValue": "{eaten} of {max} kcal eaten, goal {goal} kcal",
+    "progressValueActivity": "{eaten} of {max} kcal eaten, goal {goal} kcal plus {activity} kcal activity",
+    "activityButton": "Activity: {n} kcal, add activity",
+    "paceTypical": "Typical by now: about {n} kcal"
   },
   "diary": {
     "title": "Add entry",
