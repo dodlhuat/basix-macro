@@ -98,14 +98,15 @@ export default defineNuxtConfig({
         { src: '/basixmacro/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
-    workbox: {
+    // For icons.svg, see below; the limit is 2 MiB by default.
+    maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+    generateSW: {
       // icons.svg (~2.9 MB) must precache too: every AppIcon renders via
       // <use href="/icons.svg#name">, so without it in the precache manifest
       // the whole icon set silently disappears offline until the app has
       // been opened online at least once (see former icons-sprite runtimeCaching
       // rule below, which only cached opportunistically after the fact).
       globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-      maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: '/basixmacro/',
       cleanupOutdatedCaches: true,
       skipWaiting: true,
@@ -121,10 +122,8 @@ export default defineNuxtConfig({
         },
       ],
     },
-    devOptions: {
-      enabled: true,
-      type: 'module',
-    },
+    // No service worker in `nuxt dev` (the default): it would only serve stale files there.
+    // Test install, update and offline use with `npm run generate`.
   },
 
   typescript: {
