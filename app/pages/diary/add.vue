@@ -1,12 +1,13 @@
 <template>
-  <div class="diary-add page-content">
+  <div class="diary-add page-content" :class="{ 'diary-add--with-summary': summary.count }">
 
     <!-- Page header -->
     <div class="diary-add__header">
       <button
+        type="button"
         class="button button-icon diary-add__back"
         :aria-label="$t('common.back')"
-        @click="router.back()"
+        @click="leave"
       >
         <AppIcon name="arrow_back" size="1.25rem" />
       </button>
@@ -22,18 +23,19 @@
         <AppIcon name="search" size="1.25rem" class="diary-add__search-icon" />
         <input
           ref="searchInput"
-          v-model="localQuery"
+          v-model="query"
           type="search"
           enterkeyhint="search"
           class="diary-add__search-input"
           :placeholder="activeFilter === 'recipes' ? $t('diary.searchRecipe') : $t('diary.searchFood')"
-          :aria-label="$t('diary.searchFood')"
+          :aria-label="activeFilter === 'recipes' ? $t('diary.searchRecipe') : $t('diary.searchFood')"
           autofocus
           @input="handleSearch"
           @search="handleSearch"
         >
         <button
-          v-if="localQuery"
+          v-if="query"
+          type="button"
           class="button button-icon diary-add__search-clear"
           :aria-label="$t('diary.clearSearch')"
           @click="clearSearch"
@@ -41,173 +43,122 @@
           <AppIcon name="close" size="1rem" />
         </button>
       </div>
-      <button
-        class="button button-icon diary-add__scan-btn"
-        :aria-label="$t('diary.scanBarcode')"
-        @click="navigateTo(`/scan?date=${paramDate}&meal=${paramMeal}`)"
-      >
-        <AppIcon name="qr_code_scanner" size="1.25rem" />
+    </div>
+
+    <!-- Shortcuts that do not go through the list -->
+    <div class="diary-add__actions">
+      <button type="button" class="diary-add__action" :aria-label="$t('diary.scanBarcode')" @click="openScanner">
+        <AppIcon name="qr_code_scanner" size="1.5rem" />
+        {{ $t('diary.action.scan') }}
+      </button>
+      <button type="button" class="diary-add__action" @click="openQuickAddSheet">
+        <AppIcon name="bolt" size="1.5rem" />
+        {{ $t('diary.quickAdd.title') }}
+      </button>
+      <button type="button" class="diary-add__action" :aria-label="$t('diary.action.createAria')" @click="createFood">
+        <AppIcon name="add_circle" size="1.5rem" />
+        {{ $t('diary.action.create') }}
       </button>
     </div>
 
-    <!-- Filter chips -->
+    <!-- Filter chips. While a food search runs it covers everything, so none is selected. -->
     <div class="chips diary-add__filters" role="tablist">
       <button
         v-for="f in FILTERS"
         :key="f.key"
+        type="button"
         role="tab"
         class="chip clickable"
-        :class="{ selected: activeFilter === f.key }"
-        :aria-selected="activeFilter === f.key"
+        :class="{ selected: isFilterApplied(f.key) }"
+        :aria-selected="isFilterApplied(f.key)"
         @click="setFilter(f.key)"
       >
         {{ f.label }}
       </button>
     </div>
 
-    <!-- Food list -->
-    <ul
-      v-if="activeFilter !== 'recipes' && foodStore.items.length"
-      class="diary-add__list"
-      role="list"
-      :aria-label="$t('food.listLabel')"
-    >
-      <li
-        v-for="(item, idx) in foodStore.items"
-        :key="item.id"
-        class="diary-add__item"
-        :style="{ animationDelay: `${Math.min(idx, 9) * 35}ms` }"
-        @click="openSheet(item)"
-      >
-        <div class="diary-add__item-body">
-          <span class="diary-add__item-name">{{ item.name }}</span>
-          <span v-if="item.brand" class="diary-add__item-brand">{{ item.brand }}</span>
-        </div>
-        <div class="diary-add__item-meta">
-          <div class="diary-add__item-kcal-wrap">
-            <span class="diary-add__item-kcal">{{ Math.round(item.calories_per_100g) }}</span>
-            <span class="diary-add__item-kcal-unit">kcal</span>
-          </div>
-          <AppIcon name="chevron_right" size="1.125rem" class="diary-add__item-arrow" />
-        </div>
-      </li>
-    </ul>
-
-    <!-- Empty states (only when not searching, not recipes) -->
-    <div v-else-if="activeFilter !== 'recipes' && !localQuery" class="diary-add__empty">
-      <template v-if="activeFilter === 'favorites'">
-        <AppIcon name="star" size="2.5rem" class="diary-add__empty-icon" />
-        <p class="diary-add__empty-title">{{ $t('diary.empty.favorites') }}</p>
-        <i18n-t keypath="diary.empty.favoritesHint" tag="p" class="diary-add__empty-hint">
-          <template #icon>
-            <AppIcon name="star" size="0.9rem" class="diary-add__empty-hint-icon" />
+    <!-- Food list and search results -->
+    <FoodResults v-if="activeFilter !== 'recipes'" :search="search" @pick="openSheet" @create="createFood">
+      <template #empty>
+        <div class="diary-add__empty">
+          <template v-if="activeFilter === 'favorites'">
+            <AppIcon name="star" size="2.5rem" class="diary-add__empty-icon" />
+            <p class="diary-add__empty-title">{{ $t('diary.empty.favorites') }}</p>
+            <i18n-t keypath="diary.empty.favoritesHint" tag="p" class="diary-add__empty-hint">
+              <template #icon>
+                <AppIcon name="star" size="0.9rem" class="diary-add__empty-hint-icon" />
+              </template>
+            </i18n-t>
           </template>
-        </i18n-t>
+          <template v-else-if="activeFilter === 'recent'">
+            <AppIcon name="history" size="2.5rem" class="diary-add__empty-icon" />
+            <p class="diary-add__empty-title">{{ $t('diary.empty.recent') }}</p>
+            <p class="diary-add__empty-hint">{{ $t('diary.empty.recentHint') }}</p>
+          </template>
+          <template v-else>
+            <AppIcon name="restaurant" size="2.5rem" class="diary-add__empty-icon" />
+            <p class="diary-add__empty-title">{{ $t('diary.empty.food') }}</p>
+            <p class="diary-add__empty-hint">{{ $t('diary.empty.foodHint') }}</p>
+          </template>
+        </div>
       </template>
-      <template v-else-if="activeFilter === 'recent'">
-        <AppIcon name="history" size="2.5rem" class="diary-add__empty-icon" />
-        <p class="diary-add__empty-title">{{ $t('diary.empty.recent') }}</p>
-        <p class="diary-add__empty-hint">{{ $t('diary.empty.recentHint') }}</p>
-      </template>
-      <template v-else>
-        <AppIcon name="restaurant" size="2.5rem" class="diary-add__empty-icon" />
-        <p class="diary-add__empty-title">{{ $t('diary.empty.food') }}</p>
-        <p class="diary-add__empty-hint">{{ $t('diary.empty.foodHint') }}</p>
-      </template>
-    </div>
+    </FoodResults>
 
     <!-- Recipe list -->
     <ul
-      v-if="activeFilter === 'recipes' && filteredRecipes.length"
+      v-else-if="filteredRecipes.length"
       class="diary-add__list"
       role="list"
       :aria-label="$t('diary.recipeList')"
     >
-      <li
-        v-for="recipe in filteredRecipes"
-        :key="recipe.id"
-        class="diary-add__item"
-        @click="openRecipeSheet(recipe.id)"
-      >
-        <div class="diary-add__item-body">
-          <span class="diary-add__item-name">{{ recipe.name }}</span>
-          <span v-if="recipe.description" class="diary-add__item-brand">{{ recipe.description }}</span>
-        </div>
-        <div class="diary-add__item-meta">
-          <div class="diary-add__item-kcal-wrap">
-            <span class="diary-add__item-kcal">{{ recipe.servings }}</span>
-            <span class="diary-add__item-kcal-unit">{{ $t('diary.sheet.portion') }}</span>
-          </div>
-          <AppIcon name="chevron_right" size="1.125rem" class="diary-add__item-arrow" />
-        </div>
+      <li v-for="recipe in filteredRecipes" :key="recipe.id" class="diary-add__item">
+        <button type="button" class="diary-add__item-main" @click="openRecipeSheet(recipe.id)">
+          <span class="diary-add__item-body">
+            <span class="diary-add__item-name">{{ recipe.name }}</span>
+            <span v-if="recipe.description" class="diary-add__item-brand">{{ recipe.description }}</span>
+          </span>
+          <span class="diary-add__item-meta">
+            <span class="diary-add__item-kcal-wrap">
+              <span class="diary-add__item-kcal">{{ recipe.servings }}</span>
+              <span class="diary-add__item-kcal-unit">{{ $t('diary.sheet.portion') }}</span>
+            </span>
+            <AppIcon name="chevron_right" size="1.125rem" class="diary-add__item-arrow" />
+          </span>
+        </button>
       </li>
     </ul>
 
     <!-- Recipe empty state -->
-    <div v-else-if="activeFilter === 'recipes'" class="diary-add__empty">
+    <div v-else class="diary-add__empty">
       <AppIcon name="menu_book" size="2.5rem" class="diary-add__empty-icon" />
-      <p class="diary-add__empty-title">{{ localQuery ? $t('diary.empty.recipeNotFound') : $t('diary.empty.recipes') }}</p>
-      <p v-if="!localQuery" class="diary-add__empty-hint">{{ $t('diary.empty.recipesHint') }}</p>
-    </div>
-
-    <!-- OFF search results (only when query active, not in recipe mode) -->
-    <div v-if="localQuery && activeFilter !== 'recipes'" class="diary-add__off">
-      <div v-if="isOffLoading" class="diary-add__off-loading">
-        <span class="loading diary-add__off-spinner" />
-        <span class="diary-add__off-loading-text">{{ $t('common.searchOnline') }}</span>
-      </div>
-      <template v-else-if="dedupedOff.length">
-        <p class="diary-add__off-header">
-          <AppIcon name="public" size="0.875rem" />
-          Open Food Facts
-        </p>
-        <ul class="diary-add__list" role="list">
-          <li
-            v-for="entry in dedupedOff"
-            :key="entry.product.code"
-            class="diary-add__item"
-            @click="addOffProduct(entry.product)"
-          >
-            <div class="diary-add__item-body">
-              <span class="diary-add__item-name">{{ entry.product.product_name }}</span>
-              <span v-if="entry.product.brands" class="diary-add__item-brand">
-                {{ offBrand(entry.product.brands) }}
-              </span>
-            </div>
-            <div class="diary-add__item-meta">
-              <div class="diary-add__item-kcal-wrap">
-                <span class="diary-add__item-kcal">
-                  {{ Math.round(entry.product.nutriments?.['energy-kcal_100g'] ?? 0) }}
-                </span>
-                <span class="diary-add__item-kcal-unit">kcal</span>
-              </div>
-              <AppIcon name="add" size="1.125rem" class="diary-add__off-add-icon" />
-            </div>
-          </li>
-        </ul>
-      </template>
-    </div>
-
-    <!-- Create new food / quick-add calories links -->
-    <div v-if="activeFilter !== 'recipes'" class="diary-add__create">
-      <NuxtLink to="/food/add" class="diary-add__create-link">
-        <AppIcon name="add_circle" size="1rem" />
-        {{ $t('diary.createFood') }}
-      </NuxtLink>
-      <button type="button" class="diary-add__create-link" @click="openQuickAddSheet">
-        <AppIcon name="bolt" size="1rem" />
-        {{ $t('diary.quickAddCalories') }}
-      </button>
+      <p class="diary-add__empty-title">{{ query ? $t('diary.empty.recipeNotFound') : $t('diary.empty.recipes') }}</p>
+      <p v-if="!query" class="diary-add__empty-hint">{{ $t('diary.empty.recipesHint') }}</p>
     </div>
 
   </div>
+
+  <!-- Running total of this visit -->
+  <Teleport to="body">
+    <Transition name="add-summary">
+      <div v-if="summary.count" class="add-summary">
+        <div class="add-summary__text" role="status">
+          <span class="add-summary__total">{{ $t('diary.summary.total', { n: summary.count, kcal: summary.kcal }, summary.count) }}</span>
+          <span class="add-summary__meals">{{ summary.meals.map(m => $t(`meal.${m}`)).join(', ') }}</span>
+        </div>
+        <button type="button" class="button button-primary add-summary__done" @click="leave">
+          <AppIcon name="check" size="1rem" />
+          {{ $t('diary.summary.done') }}
+        </button>
+      </div>
+    </Transition>
+  </Teleport>
 
   <!-- Quick-add bottom sheet -->
   <Teleport to="body">
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': sheetVisible }"
-      :aria-hidden="!sheetVisible"
+      :inert="!sheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeSheet" />
 
@@ -343,7 +294,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': recipeSheetVisible }"
-      :aria-hidden="!recipeSheetVisible"
+      :inert="!recipeSheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeRecipeSheet" />
 
@@ -477,7 +428,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': quickAddVisible }"
-      :aria-hidden="!quickAddVisible"
+      :inert="!quickAddVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeQuickAddSheet" />
 
@@ -511,6 +462,7 @@
             <div class="form-group qa-sheet__calories-group">
               <div class="input-group">
                 <input
+                  ref="quickCaloriesInput"
                   v-model="quickCaloriesStr"
                   type="number"
                   enterkeyhint="next"
@@ -520,7 +472,6 @@
                   placeholder="250"
                   :aria-label="$t('diary.quickAdd.caloriesLabel')"
                   class="qa-sheet__calories-input"
-                  autofocus
                 >
                 <span class="da-sheet__amount-unit">kcal</span>
               </div>
@@ -634,9 +585,9 @@
 
 <script setup lang="ts">
 import type { FoodItem } from '../../../db'
-import type { OFFProduct } from '../../composables/useOpenFoodFacts'
 import type { RecipeWithNutrition } from '../../stores/recipes'
-import { mergeSearchResults } from '../../composables/useGlobalFoodSearch'
+import type { MealType } from '../../utils/mealClipboard'
+import type { AddedEntry } from '../../utils/addVisit'
 
 definePageMeta({ title: 'Add entry' })
 
@@ -645,14 +596,16 @@ const diaryStore = useDiaryStore()
 const recipesStore = useRecipesStore()
 const route = useRoute()
 const router = useRouter()
-const { searchProducts, mapToFoodItem } = useOpenFoodFacts()
+const { offerUndo } = useUndo()
+const { visit, summary, start: startVisit, record, forget } = useAddVisit()
+const { takePendingFood } = useFoodCreation()
 const { t, locale } = useI18n()
 
 // ─── Route params ──────────────────────────────────────────────────────────────
 
 const today = toLocalDateStr(new Date())
 
-function getDefaultMeal(): 'breakfast' | 'lunch' | 'dinner' | 'snack' {
+function getDefaultMeal(): MealType {
   const h = new Date().getHours()
   if (h >= 6  && h < 11) return 'breakfast'
   if (h >= 11 && h < 15) return 'lunch'
@@ -660,7 +613,7 @@ function getDefaultMeal(): 'breakfast' | 'lunch' | 'dinner' | 'snack' {
   return 'snack'
 }
 
-const paramMeal = (route.query.meal as string) || getDefaultMeal()
+const paramMeal = (route.query.meal as MealType) || getDefaultMeal()
 const paramDate = (route.query.date as string) || today
 
 // ─── Meal label + date display ─────────────────────────────────────────────────
@@ -686,6 +639,8 @@ const formattedDate = computed(() => {
 
 // ─── Filter config ─────────────────────────────────────────────────────────────
 
+type Filter = 'all' | 'favorites' | 'recent' | 'recipes'
+
 const FILTERS = computed(() => [
   { key: 'all' as const,       label: t('diary.filter.all') },
   { key: 'favorites' as const, label: t('diary.filter.favorites') },
@@ -693,119 +648,76 @@ const FILTERS = computed(() => [
   { key: 'recipes' as const,   label: t('diary.filter.recipes') },
 ])
 
-const activeFilter = ref<'all' | 'favorites' | 'recent' | 'recipes'>('recent')
+const activeFilter = ref<Filter>('recent')
 
-async function setFilter(key: 'all' | 'favorites' | 'recent' | 'recipes') {
-  activeFilter.value = key
-  localQuery.value = ''
-  offResults.value = []
-  isOffLoading.value = false
-  if (key === 'favorites') await foodStore.loadFavorites()
-  else if (key === 'recent') await foodStore.loadRecent()
-  else if (key === 'recipes') await recipesStore.loadAll()
+async function loadFiltered() {
+  if (activeFilter.value === 'favorites') await foodStore.loadFavorites()
+  else if (activeFilter.value === 'recent') await foodStore.loadRecent()
+  else if (activeFilter.value === 'recipes') await recipesStore.loadAll()
   else await foodStore.loadAll()
 }
 
 // ─── Search ────────────────────────────────────────────────────────────────────
 
-const localQuery = ref('')
+const search = useFoodSearch(loadFiltered)
+const { query, hasQuery } = search
 const searchInput = ref<HTMLInputElement | null>(null)
-let localTimer: ReturnType<typeof setTimeout> | null = null
-let offTimer: ReturnType<typeof setTimeout> | null = null
 
-// ─── OFF search ───────────────────────────────────────────────────────────────
+// The recipe filter does apply to a search; the food filters do not.
+const isFilterApplied = (key: Filter) =>
+  activeFilter.value === key && (key === 'recipes' || !hasQuery.value)
 
-const offResults = ref<OFFProduct[]>([])
-const isOffLoading = ref(false)
-let offSearchId = 0
-
-async function runOffSearch(query: string) {
-  const id = ++offSearchId
-  const results = await searchProducts(query)
-  if (id !== offSearchId) return
-  offResults.value = results
-  isOffLoading.value = false
+async function setFilter(key: Filter) {
+  activeFilter.value = key
+  await search.clear()
 }
 
 function handleSearch() {
-  if (localTimer) clearTimeout(localTimer)
-  if (offTimer) clearTimeout(offTimer)
-
-  // In recipe mode: filter client-side, no DB/OFF search needed
-  if (activeFilter.value === 'recipes') return
-
-  const q = localQuery.value.trim()
-
-  if (!q) {
-    offResults.value = []
-    isOffLoading.value = false
-    localTimer = setTimeout(async () => {
-      if (activeFilter.value === 'favorites') await foodStore.loadFavorites()
-      else if (activeFilter.value === 'recent') await foodStore.loadRecent()
-      else await foodStore.loadAll()
-    }, 300)
-    return
-  }
-
-  // Local DB: fast, short debounce
-  localTimer = setTimeout(() => foodStore.search(localQuery.value), 300)
-
-  // OFF API: slower, longer debounce
-  offResults.value = []
-  isOffLoading.value = true
-  offTimer = setTimeout(() => runOffSearch(q), 700)
+  // Recipes are filtered right here, nothing to look up.
+  if (activeFilter.value !== 'recipes') search.search()
 }
 
 const filteredRecipes = computed(() => {
-  const q = localQuery.value.trim().toLowerCase()
+  const q = query.value.trim().toLowerCase()
   if (!q) return recipesStore.recipes
   return recipesStore.recipes.filter(r => r.name.toLowerCase().includes(q))
 })
 
-function clearSearch() {
-  localQuery.value = ''
-  offResults.value = []
-  isOffLoading.value = false
-  if (localTimer) clearTimeout(localTimer)
-  if (offTimer) clearTimeout(offTimer)
-  handleSearch()
+async function clearSearch() {
+  await search.clear()
   searchInput.value?.focus()
 }
 
-function offBrand(brands: unknown): string {
-  if (Array.isArray(brands)) return String(brands[0] ?? '')
-  if (typeof brands === 'string') return brands.split(',')[0]?.trim() ?? ''
-  return ''
+// ─── Ways out of this page ─────────────────────────────────────────────────────
+
+/** "Back" and "Done": to where this visit came from. */
+function leave() {
+  if (window.history.state?.back) router.back()
+  else navigateTo(paramDate === today ? '/' : `/diary/${paramDate}`, { replace: true })
 }
 
-// OFFProduct uses different field names (code/product_name/brands) than the shared
-// { name, brand, barcode } shape mergeSearchResults() dedupes on — adapt it, keeping
-// the original product attached so the template/handlers can still use it directly.
-// No global-food-database search on this page (see food/index.vue for that), so
-// `global` is always empty — this only dedupes local (own) items against OFF.
-const offAdapted = computed(() => offResults.value.map(product => ({
-  name:    product.product_name,
-  brand:   offBrand(product.brands),
-  barcode: product.code,
-  product,
-})))
+function openScanner() {
+  navigateTo({ path: '/scan', query: { date: paramDate, meal: paramMeal } })
+}
 
-const dedupedOff = computed(() =>
-  mergeSearchResults(foodStore.items, [], offAdapted.value).off,
-)
+function createFood() {
+  navigateTo({
+    path: '/food/add',
+    query: { date: paramDate, meal: paramMeal, name: query.value.trim() || undefined, back: '1' },
+  })
+}
 
-async function addOffProduct(product: OFFProduct) {
-  const existing = product.code ? await foodStore.findByBarcode(product.code) : undefined
-  let id: string
-  if (existing) {
-    id = existing.id
-  }
-  else {
-    id = await foodStore.addItem(mapToFoodItem(product))
-  }
-  const { db } = await import('../../../db')
-  const food = await db.food_items.get(id)
-  if (food) openSheet(food)
+// ─── After logging ─────────────────────────────────────────────────────────────
+
+/** Stays on the page: counts the entry, offers undo and returns to the default list. */
+async function confirmAdded(name: string, added: AddedEntry[]) {
+  record(added)
+  const ids = added.map(entry => entry.id)
+  offerUndo(t('diary.added', { name }), t('diary.addUndone'), async () => {
+    await diaryStore.removeEntries(ids, paramDate)
+    forget(ids)
+  })
+  await search.clear()
 }
 
 // ─── Recipe bottom sheet ──────────────────────────────────────────────────────
@@ -834,6 +746,7 @@ const recipeSheetNutrition = computed(() => {
 })
 
 async function openRecipeSheet(id: string) {
+  sheetMeal.value = paramMeal
   isRecipeLoading.value = true
   recipeSheetVisible.value = true
   document.body.style.overflow = 'hidden'
@@ -857,34 +770,41 @@ function adjustPortions(delta: number) {
 }
 
 async function handleAddRecipe() {
-  if (!selectedRecipe.value || isAddingRecipe.value || !isPortionsValid.value) return
+  const recipe = selectedRecipe.value
+  // The visibility check swallows a second tap while the sheet slides out.
+  if (!recipeSheetVisible.value || !recipe || isAddingRecipe.value || !isPortionsValid.value) return
   isAddingRecipe.value = true
   try {
+    const meal = sheetMeal.value
+    const added: AddedEntry[] = []
+    const factor = recipePortions.value / recipe.servings
     if (logMode.value === 'recipe') {
-      await diaryStore.addRecipeEntry({
+      const id = await diaryStore.addRecipeEntry({
         date:                   paramDate,
-        meal_type:              sheetMeal.value,
-        recipe_id:              selectedRecipe.value.id,
+        meal_type:              meal,
+        recipe_id:              recipe.id,
         servings:               recipePortions.value,
-        calories_per_serving:   selectedRecipe.value.calories_per_serving,
-        protein_per_serving_g:  selectedRecipe.value.protein_per_serving_g,
-        carbs_per_serving_g:    selectedRecipe.value.carbs_per_serving_g,
-        fat_per_serving_g:      selectedRecipe.value.fat_per_serving_g,
+        calories_per_serving:   recipe.calories_per_serving,
+        protein_per_serving_g:  recipe.protein_per_serving_g,
+        carbs_per_serving_g:    recipe.carbs_per_serving_g,
+        fat_per_serving_g:      recipe.fat_per_serving_g,
       })
+      added.push({ id, meal, kcal: recipe.calories_per_serving * recipePortions.value })
     } else {
-      const factor = recipePortions.value / selectedRecipe.value.servings
-      for (const ing of selectedRecipe.value.ingredients) {
-        await diaryStore.addEntry({
+      for (const ing of recipe.ingredients) {
+        const amount = Math.round(ing.amount_g * factor)
+        const id = await diaryStore.addEntry({
           date:         paramDate,
-          meal_type:    sheetMeal.value,
+          meal_type:    meal,
           food_item_id: ing.food_item_id,
-          amount_g:     Math.round(ing.amount_g * factor),
+          amount_g:     amount,
           food:         ing.food,
         })
+        added.push({ id, meal, kcal: ing.food.calories_per_100g * amount / 100 })
       }
     }
     closeRecipeSheet()
-    router.back()
+    await confirmAdded(recipe.name, added)
   }
   finally {
     isAddingRecipe.value = false
@@ -897,9 +817,7 @@ const sheetVisible = ref(false)
 const selectedFood = ref<FoodItem | null>(null)
 const sheetAmount = ref(100)
 const isAdding = ref(false)
-const sheetMeal = ref<'breakfast' | 'lunch' | 'dinner' | 'snack'>(
-  paramMeal as 'breakfast' | 'lunch' | 'dinner' | 'snack',
-)
+const sheetMeal = ref<MealType>(paramMeal)
 
 const sheetNutrition = computed(() => {
   if (!selectedFood.value || sheetAmount.value <= 0) return null
@@ -913,6 +831,7 @@ const sheetNutrition = computed(() => {
 })
 
 async function openSheet(food: FoodItem) {
+  sheetMeal.value = paramMeal
   selectedFood.value = food
   sheetAmount.value = 100
   sheetVisible.value = true
@@ -934,22 +853,21 @@ function adjustAmount(delta: number) {
 const isAmountValid = computed(() => isValidQuantity(sheetAmount.value, 9999))
 
 async function handleAdd() {
-  if (!selectedFood.value || isAdding.value || !isAmountValid.value) return
+  const food = selectedFood.value
+  if (!sheetVisible.value || !food || isAdding.value || !isAmountValid.value) return
   isAdding.value = true
   try {
-    await diaryStore.addEntry({
+    const meal = sheetMeal.value
+    const amount = sheetAmount.value
+    const id = await diaryStore.addEntry({
       date:         paramDate,
-      meal_type:    sheetMeal.value,
-      food_item_id: selectedFood.value.id,
-      amount_g:     sheetAmount.value,
-      food:         selectedFood.value,
+      meal_type:    meal,
+      food_item_id: food.id,
+      amount_g:     amount,
+      food,
     })
     closeSheet()
-    if (route.query.food_id) {
-      await navigateTo('/')
-    } else {
-      router.back()
-    }
+    await confirmAdded(food.name, [{ id, meal, kcal: food.calories_per_100g * amount / 100 }])
   } finally {
     isAdding.value = false
   }
@@ -958,9 +876,10 @@ async function handleAdd() {
 // ─── Quick-add calories bottom sheet ───────────────────────────────────────────
 // Unlike the food/recipe sheets above, this has no underlying entity to
 // select first — it's a direct "just log the number" shortcut, so it opens
-// immediately from the create-link row rather than from a list item click.
+// immediately from the action row (or with ?quick=1 from the dashboard).
 
 const quickAddVisible = ref(false)
+const quickCaloriesInput = ref<HTMLInputElement | null>(null)
 const quickCaloriesStr = ref('')
 const quickName = ref('')
 const quickProteinStr = ref('')
@@ -983,6 +902,8 @@ function openQuickAddSheet() {
   showQuickMacros.value = false
   quickAddVisible.value = true
   document.body.style.overflow = 'hidden'
+  // Still inside the tap, so phones open the keyboard.
+  nextTick(() => quickCaloriesInput.value?.focus({ preventScroll: true }))
 }
 
 function closeQuickAddSheet() {
@@ -991,24 +912,22 @@ function closeQuickAddSheet() {
 }
 
 async function handleQuickAdd() {
-  if (!isQuickAddValid.value || isAddingQuick.value) return
+  if (!quickAddVisible.value || !isQuickAddValid.value || isAddingQuick.value) return
   isAddingQuick.value = true
   try {
-    await diaryStore.addQuickEntry({
+    const calories = parseFloat(quickCaloriesStr.value)
+    const name = quickName.value.trim()
+    const id = await diaryStore.addQuickEntry({
       date:       paramDate,
-      meal_type:  paramMeal as 'breakfast' | 'lunch' | 'dinner' | 'snack',
-      calories:   parseFloat(quickCaloriesStr.value),
-      name:       quickName.value.trim() || undefined,
+      meal_type:  paramMeal,
+      calories,
+      name:       name || undefined,
       protein_g:  quickProteinStr.value ? parseFloat(quickProteinStr.value) : undefined,
       carbs_g:    quickCarbsStr.value ? parseFloat(quickCarbsStr.value) : undefined,
       fat_g:      quickFatStr.value ? parseFloat(quickFatStr.value) : undefined,
     })
     closeQuickAddSheet()
-    if (route.query.food_id) {
-      await navigateTo('/')
-    } else {
-      router.back()
-    }
+    await confirmAdded(name || t('diary.quickAdd.title'), [{ id, meal: paramMeal, kcal: calories }])
   } finally {
     isAddingQuick.value = false
   }
@@ -1026,25 +945,30 @@ function onKeydown(e: KeyboardEvent) {
 
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
+async function openFood(id: string) {
+  const { db } = await import('../../../db')
+  const food = await db.food_items.get(id)
+  if (food) openSheet(food)
+}
+
 onMounted(async () => {
+  startVisit()
+  window.addEventListener('keydown', onKeydown)
   // Default to recent for diary flow
   await foodStore.loadRecent()
-  window.addEventListener('keydown', onKeydown)
 
-  // Pre-select food item when returning from barcode scanner
-  if (route.query.food_id) {
-    const { db } = await import('../../../db')
-    const food = await db.food_items.get(String(route.query.food_id))
-    if (food) openSheet(food)
-  }
+  // A food just created or scanned, else what the URL asks for (once per visit).
+  const pending = takePendingFood()
+  if (pending) return openFood(pending)
+  if (visit.value.opened) return
+  visit.value.opened = true
+  if (route.query.food_id) await openFood(String(route.query.food_id))
+  else if (route.query.quick) openQuickAddSheet()
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   document.body.style.overflow = ''
-  if (localTimer) clearTimeout(localTimer)
-  if (offTimer) clearTimeout(offTimer)
-  offSearchId++
 })
 </script>
 
@@ -1117,13 +1041,9 @@ onUnmounted(() => {
   z-index: 10;
   padding: calc(#{$spacing} * 0.25) 0;
   background: var(--background);
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
 }
 
 .diary-add__search-field {
-  flex: 1;
   position: relative;
   display: flex;
   align-items: center;
@@ -1138,30 +1058,6 @@ onUnmounted(() => {
   &:focus-within {
     border-color: var(--accent-color);
     box-shadow: 0 0 0 2px var(--accent-color-tint);
-  }
-}
-
-.diary-add__scan-btn {
-  flex-shrink: 0;
-  color: var(--app-accent-text);
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  transition: background $duration-fast $ease-standard, transform $duration-base $ease-standard;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--accent-color-tint);
-    transform: scale(1.08);
-  }
-
-  &:active {
-    transform: scale(0.93);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 2px;
   }
 }
 
@@ -1197,6 +1093,7 @@ onUnmounted(() => {
 }
 
 .diary-add__search-clear {
+  @include tap-target;
   flex-shrink: 0;
   width: 1.125rem;
   height: 1.125rem;
@@ -1217,6 +1114,46 @@ onUnmounted(() => {
   &:hover,
   &:focus-visible {
     background: var(--secondary-text);
+  }
+}
+
+// ─── Action row ───────────────────────────────────────────────────────────────
+
+.diary-add__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(#{$spacing} * 0.5);
+}
+
+.diary-add__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 3.75rem;
+  margin: 0;
+  padding: 0.4rem 0.25rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--accent-color-tint);
+  color: var(--primary-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color $duration-fast $ease-standard, transform $duration-fast $ease-standard;
+
+  .app-icon { color: var(--app-accent-text); }
+
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-color) 20%, transparent); }
+  &:active:not(:disabled) { transform: scale(0.96); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
   }
 }
 
@@ -1241,23 +1178,34 @@ onUnmounted(() => {
 }
 
 .diary-add__item {
+  list-style: none;
+  background: var(--primary-bg);
+  animation: itemIn 400ms $ease-out-soft both;
+}
+
+.diary-add__item-main {
   display: flex;
   align-items: center;
   gap: $spacing;
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
+  width: 100%;
+  margin: 0;
+  padding: calc(#{$spacing} * 0.75) $spacing;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
   cursor: pointer;
-  transition: background $duration-fast $ease-standard;
-  animation: itemIn 400ms $ease-out-soft both;
+  transition: background-color $duration-fast $ease-standard;
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
+  &:hover:not(:disabled),
+  &:active:not(:disabled) { background: var(--hover); }
 
-  &:active { background: var(--hover); }
-
-  @media (hover: hover) {
-    &:hover { background: var(--hover); }
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: -2px;
   }
 }
 
@@ -1360,87 +1308,86 @@ onUnmounted(() => {
   vertical-align: -0.15em;
 }
 
-// ─── OFF section ──────────────────────────────────────────────────────────────
+// ─── Summary bar ──────────────────────────────────────────────────────────────
 
-.diary-add__off {
+// Room for the bar (and the undo bar above it) under the last row.
+.diary-add--with-summary {
+  padding-bottom: calc(#{$spacing} * 10);
+}
+
+.add-summary {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 7; // like the FABs, see "Bottom-edge stacking" in main.scss
+  display: flex;
+  align-items: center;
+  gap: calc(#{$spacing} * 0.75);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(#{$spacing} * 0.75) $spacing calc(#{$spacing} * 0.75 + env(safe-area-inset-bottom, 0px));
+  background: var(--primary-bg);
+  border-top: 2px solid var(--accent-color);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 0.14);
+
+  @media (min-width: $breakpoint-tablet) {
+    bottom: $spacing;
+    border-radius: var(--radius-xl);
+  }
+
+  @media (min-width: $breakpoint-desktop) {
+    left: $sidebar-width;
+  }
+}
+
+.add-summary__text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
 }
 
-.diary-add__off-header {
-  display: flex;
+.add-summary__total {
+  font-size: var(--fs-base);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary-text);
+}
+
+.add-summary__meals {
+  font-size: var(--fs-xs);
+  color: var(--secondary-text);
+  line-height: 1.3;
+}
+
+.add-summary__done {
+  display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  padding: 0 calc(#{$spacing} * 0.25);
-}
-
-.diary-add__off-loading {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 0.25);
-}
-
-.diary-add__off-spinner {
-  width: 1rem;
-  height: 1rem;
-  border-width: 2px;
   flex-shrink: 0;
+  min-height: 2.75rem;
 }
 
-.diary-add__off-loading-text {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
+.add-summary-enter-active,
+.add-summary-leave-active {
+  transition: opacity $duration-base $ease-standard, transform $duration-slow $ease-out-soft;
 }
 
-.diary-add__off-add-icon {
-  color: var(--app-accent-text);
+.add-summary-enter-from,
+.add-summary-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
 }
 
-// ─── Create new food link ─────────────────────────────────────────────────────
-
-.diary-add__create {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(#{$spacing} * 0.5);
-  padding: calc(#{$spacing} * 0.5) 0;
-}
-
-// Applies to both the NuxtLink (create food) and the plain <button>
-// (quick-add) — reset native button chrome so the two entry points read as
-// one visual family.
-.diary-add__create-link {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--app-accent-text);
-  text-decoration: none;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: calc(#{$spacing} * 0.5) $spacing;
-  border-radius: var(--radius-full);
-  transition: background $duration-fast $ease-standard;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--accent-color-tint);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 2px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .add-summary-enter-active,
+  .add-summary-leave-active { transition: opacity $duration-fast linear; }
+  .add-summary-enter-from,
+  .add-summary-leave-to { transform: none; }
+  .diary-add__action { transition: none; }
 }
 
 // ─── Quick-add sheet content ──────────────────────────────────────────────────

@@ -71,6 +71,13 @@ describe('buildSyncPayload', () => {
       name: 'y',
     })
   })
+
+  it('sends an emptied optional field as null, so the server clears it too', () => {
+    const rows = [{ id: 'x', updated_at: '2026-01-01T00:00:00.000Z', note: undefined, is_favorite: undefined }]
+    const payload = JSON.parse(JSON.stringify(buildSyncPayload(rows, ['note', 'is_favorite'])))[0]
+    expect(payload.note).toBeNull()
+    expect(payload).not.toHaveProperty('is_favorite')
+  })
 })
 
 describe('shouldApplyRemote', () => {

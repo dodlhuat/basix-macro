@@ -2,7 +2,7 @@
   <!-- Teleported: inside .push-content `position: fixed` would not reach the viewport. -->
   <Teleport to="body">
     <Transition name="undo-bar">
-      <div v-if="undo" :key="undo.ids[0]" class="undo-bar" role="status" aria-live="polite">
+      <div v-if="undo" :key="undo.id" class="undo-bar" role="status" aria-live="polite">
         <AppIcon name="check_circle" size="1.25rem" class="undo-bar__icon" />
         <span class="undo-bar__msg">{{ undo.message }}</span>
         <button type="button" class="undo-bar__action" @click="runUndo()">
@@ -15,11 +15,8 @@
 </template>
 
 <script setup lang="ts">
-// Undo snackbar for a meal paste (Basix Toast has no action support).
-// State is shared via useMealClipboard(); auto-dismisses after 6 s.
-const props = defineProps<{ date: string }>()
-const dateRef = computed(() => props.date)
-const { undo, runUndo, dismissUndo } = useMealClipboard(dateRef)
+// Undo snackbar (Basix Toast has no action support). Mounted once in app.vue; auto-dismisses after 6 s.
+const { undo, runUndo, dismissUndo } = useUndo()
 
 const DURATION_MS = 6000
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -29,10 +26,7 @@ watch(undo, (value) => {
   if (value) timer = setTimeout(dismissUndo, DURATION_MS)
 }, { immediate: true })
 
-onBeforeUnmount(() => {
-  clearTimeout(timer)
-  dismissUndo()
-})
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style lang="scss" scoped>

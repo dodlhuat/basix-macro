@@ -1,5 +1,17 @@
 export type FoodSubmissionStatus = 'pending' | 'approved' | 'rejected'
 
+/** What a pending correction changes, per 100 g. */
+export interface PreviousFoodValues {
+  /** `community`: the approved version it would replace. `original`: what the user started from. */
+  origin: 'community' | 'original'
+  calories_per_100g: number
+  protein_per_100g: number
+  carbs_per_100g: number
+  fat_per_100g: number
+  fiber_per_100g: number | null
+  sugar_per_100g: number | null
+}
+
 export interface AdminFoodSubmission {
   id: string
   name: string
@@ -11,6 +23,8 @@ export interface AdminFoodSubmission {
   fat_per_100g: number
   fiber_per_100g?: number | null
   sugar_per_100g?: number | null
+  /** Null for a new food and for reviewed submissions. */
+  previous?: PreviousFoodValues | null
   status: FoodSubmissionStatus
   submitted_by: number
   reviewed_by?: number | null

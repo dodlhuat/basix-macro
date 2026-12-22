@@ -14,6 +14,8 @@
       </main>
     </div>
 
+    <UndoBar />
+
     <!-- Adaptive calories toast -->
     <Transition name="app-toast">
       <div v-if="adaptiveToast" class="app-toast" role="status" aria-live="polite">
@@ -68,7 +70,7 @@ onMounted(async () => {
 }
 
 // Pinned at the TOP (below the fixed header) rather than the bottom: the bottom
-// edge is already taken by the FABs, MealUndoBar and bottom sheets. Top placement can never collide with them
+// edge is already taken by the FABs, UndoBar and bottom sheets. Top placement can never collide with them
 // and does not cover the sync indicator, which lives inside the header itself.
 // Informational only: pointer-events none so it never blocks a tap, and it
 // auto-dismisses after 5s (see showToast).

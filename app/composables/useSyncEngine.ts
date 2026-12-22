@@ -50,6 +50,11 @@ const SYNC_TABLES: readonly SyncTableConfig[] = [
   },
 ] as const
 
+/** Optional fields the user can empty again; nullable on the server. */
+const CLEARABLE_FIELDS: ReadonlySet<string> = new Set([
+  'brand', 'barcode', 'fiber_per_100g', 'sugar_per_100g', 'description', 'image_url', 'note', 'hip_cm', 'duration_min',
+])
+
 const PROFILE_FIELDS = [
   'name', 'age', 'gender', 'height_cm', 'weight_kg', 'activity_level', 'goal',
   'calorie_goal', 'protein_goal_g', 'carbs_goal_g', 'fat_goal_g', 'unit_system',
@@ -90,7 +95,10 @@ export function buildSyncPayload<T extends Record<string, unknown>>(rows: T[], f
       updated_at: row.updated_at,
       deleted_at: (row.deleted_at as string | null | undefined) ?? null,
     }
-    for (const field of fields) payload[field] = row[field]
+    for (const field of fields) {
+      // JSON drops `undefined`, so the server would keep the old value and send it back.
+      payload[field] = row[field] === undefined && CLEARABLE_FIELDS.has(field) ? null : row[field]
+    }
     return payload
   })
 }

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { DiaryEntry, FoodItem, WaterEntry } from '../../db'
+import { subtractDays } from '../composables/useAdaptiveCalories'
 import type { ClipboardItem, MealType } from '../utils/mealClipboard'
 
 export type DiaryEntryWithName = DiaryEntry & { food_item_name: string; is_quick_add: boolean }
@@ -8,6 +9,8 @@ export const useDiaryStore = defineStore('diary', () => {
   const entries = ref<DiaryEntry[]>([])
   const waterEntries = ref<WaterEntry[]>([])
   const entryDetails = ref<DiaryEntryWithName[]>([])
+  /** Entries of the day before `activeDate` that can be logged again. */
+  const previousDayEntries = ref<DiaryEntryWithName[]>([])
   const activeDate = ref<string>(toLocalDateStr(new Date()))
 
   // Sync runs in the background (interval, reconnect, manual button) and can pull in
@@ -20,30 +23,43 @@ export const useDiaryStore = defineStore('diary', () => {
   })
 
   async function loadForDate(date: string) {
-    const { db } = await import('../../db')
     activeDate.value = date
-    const rawEntries = await db.diary_entries.where('date').equals(date).filter(e => !e.deleted_at).toArray()
-    entries.value = rawEntries
-    waterEntries.value = await db.water_entries.where('date').equals(date).filter(w => !w.deleted_at).toArray()
+    const { db } = await import('../../db')
+    const ofDay = (day: string) => db.diary_entries.where('date').equals(day).filter(e => !e.deleted_at).toArray()
 
-    // Enrich entries with food/recipe names
-    const details: DiaryEntryWithName[] = []
-    for (const entry of rawEntries) {
-      let food_item_name = 'Unbekanntes Lebensmittel'
-      let is_quick_add = false
-      if (entry.food_item_id) {
-        const food = await db.food_items.get(entry.food_item_id)
-        if (food) {
-          food_item_name = food.name
-          is_quick_add = food.source === 'quick_add'
-        }
-      } else if (entry.recipe_id) {
-        const recipe = await db.recipes.get(entry.recipe_id)
-        if (recipe) food_item_name = recipe.name
+    const rawEntries = await ofDay(date)
+    entries.value = rawEntries
+    await loadWater(date)
+    entryDetails.value = (await withNames(rawEntries)).map(({ available: _, ...entry }) => entry)
+    previousDayEntries.value = (await withNames(await ofDay(subtractDays(date, 1))))
+      .filter(entry => entry.available)
+      .map(({ available: _, ...entry }) => entry)
+  }
+
+  async function loadWater(date: string) {
+    const { db } = await import('../../db')
+    waterEntries.value = await db.water_entries.where('date').equals(date).filter(w => !w.deleted_at).toArray()
+  }
+
+  /** Reloads after a change to `date`, unless another day is on screen by now. */
+  async function refresh(date: string) {
+    if (activeDate.value === date) await loadForDate(date)
+  }
+
+  /** Adds food/recipe names; `available` is false once the food or recipe has been deleted. */
+  async function withNames(rawEntries: DiaryEntry[]): Promise<(DiaryEntryWithName & { available: boolean })[]> {
+    const { db } = await import('../../db')
+    return Promise.all(rawEntries.map(async (entry) => {
+      const food = entry.food_item_id ? await db.food_items.get(entry.food_item_id) : undefined
+      const recipe = !entry.food_item_id && entry.recipe_id ? await db.recipes.get(entry.recipe_id) : undefined
+      const source = food ?? recipe
+      return {
+        ...entry,
+        food_item_name: source?.name ?? 'Unbekanntes Lebensmittel',
+        is_quick_add: food?.source === 'quick_add',
+        available: !!source && !source.deleted_at,
       }
-      details.push({ ...entry, food_item_name, is_quick_add })
-    }
-    entryDetails.value = details
+    }))
   }
 
   const totalCalories = computed(() =>
@@ -62,11 +78,12 @@ export const useDiaryStore = defineStore('diary', () => {
     waterEntries.value.reduce((sum, e) => sum + e.amount_ml, 0),
   )
 
-  async function addWater(amount_ml: number, date: string) {
+  async function addWater(amount_ml: number, date: string): Promise<string> {
     const { db } = await import('../../db')
     const now = new Date().toISOString()
+    const id = crypto.randomUUID()
     await db.water_entries.add({
-      id: crypto.randomUUID(),
+      id,
       date,
       amount_ml,
       logged_at: now,
@@ -74,7 +91,27 @@ export const useDiaryStore = defineStore('diary', () => {
       updated_at: now,
       sync_status: 'local',
     })
-    waterEntries.value = await db.water_entries.where('date').equals(date).filter(w => !w.deleted_at).toArray()
+    await loadWater(date)
+    return id
+  }
+
+  async function updateWater(id: string, amount_ml: number): Promise<void> {
+    if (!Number.isFinite(amount_ml) || amount_ml <= 0) return
+    const { db } = await import('../../db')
+    await updateRow(db.water_entries, id, { amount_ml })
+    await loadWater(activeDate.value)
+  }
+
+  async function deleteWater(id: string): Promise<void> {
+    const { db } = await import('../../db')
+    await softDeleteRow(db.water_entries, id)
+    await loadWater(activeDate.value)
+  }
+
+  async function restoreWater(id: string): Promise<void> {
+    const { db } = await import('../../db')
+    await restoreRow(db.water_entries, id)
+    await loadWater(activeDate.value)
   }
 
   async function addEntry(params: {
@@ -83,13 +120,14 @@ export const useDiaryStore = defineStore('diary', () => {
     food_item_id: string
     amount_g: number
     food: FoodItem
-  }): Promise<void> {
+  }): Promise<string> {
     const { db } = await import('../../db')
     const now = new Date().toISOString()
     const factor = params.amount_g / 100
 
+    const id = crypto.randomUUID()
     await db.diary_entries.add({
-      id: crypto.randomUUID(),
+      id,
       date: params.date,
       meal_type: params.meal_type,
       food_item_id: params.food_item_id,
@@ -113,6 +151,7 @@ export const useDiaryStore = defineStore('diary', () => {
     })
 
     await loadForDate(params.date)
+    return id
   }
 
   /**
@@ -131,7 +170,7 @@ export const useDiaryStore = defineStore('diary', () => {
     protein_g?: number
     carbs_g?: number
     fat_g?: number
-  }): Promise<void> {
+  }): Promise<string> {
     const { db } = await import('../../db')
     const now = new Date().toISOString()
     const foodId = crypto.randomUUID()
@@ -151,7 +190,7 @@ export const useDiaryStore = defineStore('diary', () => {
     }
     await db.food_items.add(food)
 
-    await addEntry({
+    return addEntry({
       date: params.date,
       meal_type: params.meal_type,
       food_item_id: foodId,
@@ -169,11 +208,12 @@ export const useDiaryStore = defineStore('diary', () => {
     protein_per_serving_g: number
     carbs_per_serving_g: number
     fat_per_serving_g: number
-  }): Promise<void> {
+  }): Promise<string> {
     const { db } = await import('../../db')
     const now = new Date().toISOString()
+    const id = crypto.randomUUID()
     await db.diary_entries.add({
-      id: crypto.randomUUID(),
+      id,
       date: params.date,
       meal_type: params.meal_type,
       recipe_id: params.recipe_id,
@@ -189,6 +229,7 @@ export const useDiaryStore = defineStore('diary', () => {
       sync_status: 'local',
     })
     await loadForDate(params.date)
+    return id
   }
 
   /**
@@ -266,17 +307,13 @@ export const useDiaryStore = defineStore('diary', () => {
     return { ids, skipped }
   }
 
-  /** Soft-deletes entries created by a paste (undo). */
-  async function undoPaste(ids: string[], date: string): Promise<void> {
+  /** Undo for everything that adds entries. */
+  async function removeEntries(ids: string[], date: string): Promise<void> {
     const { db } = await import('../../db')
-    const now = new Date().toISOString()
     await db.transaction('rw', db.diary_entries, async () => {
-      for (const id of ids) {
-        const entry = await db.diary_entries.get(id)
-        if (entry) await db.diary_entries.put(markDeleted(entry, now))
-      }
+      for (const id of ids) await softDeleteRow(db.diary_entries, id)
     })
-    await loadForDate(date)
+    await refresh(date)
   }
 
   async function updateEntryQuantity(id: string, newQuantity: number) {
@@ -332,15 +369,8 @@ export const useDiaryStore = defineStore('diary', () => {
   /** Undo for deleteEntry: clears the soft-delete flag and marks the entry dirty so it re-syncs. */
   async function restoreEntry(id: string, date: string): Promise<void> {
     const { db } = await import('../../db')
-    const entry = await db.diary_entries.get(id)
-    if (!entry) return
-    await db.diary_entries.put({
-      ...entry,
-      deleted_at: null,
-      updated_at: new Date().toISOString(),
-      sync_status: 'dirty',
-    })
-    await loadForDate(date)
+    await restoreRow(db.diary_entries, id)
+    await refresh(date)
   }
 
   /**
@@ -367,6 +397,7 @@ export const useDiaryStore = defineStore('diary', () => {
     entries,
     waterEntries,
     entryDetails,
+    previousDayEntries,
     activeDate,
     totalCalories,
     totalProtein,
@@ -375,11 +406,14 @@ export const useDiaryStore = defineStore('diary', () => {
     totalWater,
     loadForDate,
     addWater,
+    updateWater,
+    deleteWater,
+    restoreWater,
     addEntry,
     addQuickEntry,
     addRecipeEntry,
     pasteEntries,
-    undoPaste,
+    removeEntries,
     updateEntryQuantity,
     deleteEntry,
     restoreEntry,

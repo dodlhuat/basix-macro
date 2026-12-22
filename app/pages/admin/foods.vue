@@ -55,11 +55,28 @@
             <div class="admin-foods__item-nutrition">
               <span>{{ Math.round(s.calories_per_100g) }} kcal</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>P {{ s.protein_per_100g }}g</span>
+              <span>P {{ formatValue(roundNutrient(s.protein_per_100g)) }}g</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>C {{ s.carbs_per_100g }}g</span>
+              <span>C {{ formatValue(roundNutrient(s.carbs_per_100g)) }}g</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>F {{ s.fat_per_100g }}g</span>
+              <span>F {{ formatValue(roundNutrient(s.fat_per_100g)) }}g</span>
+            </div>
+            <div v-if="s.previous" class="admin-foods__correction">
+              <p class="admin-foods__correction-head">
+                <span class="badge badge-info">{{ $t('admin.foods.correction.badge') }}</span>
+                <span>{{ $t(`admin.foods.correction.${s.previous.origin}`) }}</span>
+              </p>
+              <ul v-if="changedNutrients(s).length" class="admin-foods__changes" role="list">
+                <li v-for="c in changedNutrients(s)" :key="c.field" class="admin-foods__change">
+                  <span aria-hidden="true">
+                    <span class="admin-foods__change-label">{{ fieldLabel(c.field) }}</span>
+                    <span class="admin-foods__change-before">{{ formatValue(c.before) }}</span>
+                    →
+                    <strong>{{ formatValue(c.after) }}<template v-if="c.after !== null && c.field !== 'calories_per_100g'"> g</template></strong>
+                  </span>
+                  <span class="admin-foods__sr">{{ $t('admin.foods.correction.spoken', { label: fieldLabel(c.field), before: spokenValue(c.before), after: spokenValue(c.after) }) }}</span>
+                </li>
+              </ul>
             </div>
             <p v-if="s.status === 'rejected' && s.rejection_reason" class="admin-foods__item-reason">
               <AppIcon name="info" size="0.8rem" />
@@ -98,26 +115,30 @@
               <div class="form-group">
                 <label :for="`kcal-${s.id}`">{{ $t('common.calories') }}</label>
                 <div class="input-group">
-                  <input :id="`kcal-${s.id}`" v-model.number="editForm.calories_per_100g" type="number" inputmode="numeric" enterkeyhint="next" min="0" step="1">
+                  <input :id="`kcal-${s.id}`" v-model.number="editForm.calories_per_100g" type="number" inputmode="numeric" enterkeyhint="next" min="0" step="1" :aria-describedby="previousText(s, 'calories_per_100g') ? `kcal-old-${s.id}` : undefined">
                 </div>
+                <p v-if="previousText(s, 'calories_per_100g')" :id="`kcal-old-${s.id}`" class="admin-foods__old">{{ previousText(s, 'calories_per_100g') }}</p>
               </div>
               <div class="form-group">
                 <label :for="`protein-${s.id}`">{{ $t('common.protein') }}</label>
                 <div class="input-group">
-                  <input :id="`protein-${s.id}`" v-model.number="editForm.protein_per_100g" type="number" inputmode="decimal" enterkeyhint="next" min="0" step="0.1">
+                  <input :id="`protein-${s.id}`" v-model.number="editForm.protein_per_100g" type="number" inputmode="decimal" enterkeyhint="next" min="0" step="0.1" :aria-describedby="previousText(s, 'protein_per_100g') ? `protein-old-${s.id}` : undefined">
                 </div>
+                <p v-if="previousText(s, 'protein_per_100g')" :id="`protein-old-${s.id}`" class="admin-foods__old">{{ previousText(s, 'protein_per_100g') }}</p>
               </div>
               <div class="form-group">
                 <label :for="`carbs-${s.id}`">{{ $t('common.carbs') }}</label>
                 <div class="input-group">
-                  <input :id="`carbs-${s.id}`" v-model.number="editForm.carbs_per_100g" type="number" inputmode="decimal" enterkeyhint="next" min="0" step="0.1">
+                  <input :id="`carbs-${s.id}`" v-model.number="editForm.carbs_per_100g" type="number" inputmode="decimal" enterkeyhint="next" min="0" step="0.1" :aria-describedby="previousText(s, 'carbs_per_100g') ? `carbs-old-${s.id}` : undefined">
                 </div>
+                <p v-if="previousText(s, 'carbs_per_100g')" :id="`carbs-old-${s.id}`" class="admin-foods__old">{{ previousText(s, 'carbs_per_100g') }}</p>
               </div>
               <div class="form-group">
                 <label :for="`fat-${s.id}`">{{ $t('common.fat') }}</label>
                 <div class="input-group">
-                  <input :id="`fat-${s.id}`" v-model.number="editForm.fat_per_100g" type="number" inputmode="decimal" enterkeyhint="done" min="0" step="0.1">
+                  <input :id="`fat-${s.id}`" v-model.number="editForm.fat_per_100g" type="number" inputmode="decimal" enterkeyhint="done" min="0" step="0.1" :aria-describedby="previousText(s, 'fat_per_100g') ? `fat-old-${s.id}` : undefined">
                 </div>
+                <p v-if="previousText(s, 'fat_per_100g')" :id="`fat-old-${s.id}`" class="admin-foods__old">{{ previousText(s, 'fat_per_100g') }}</p>
               </div>
             </div>
             <div v-if="actionError && expandedId === s.id" class="alert alert-error admin-foods__action-error" role="alert">
@@ -263,11 +284,13 @@
 <script setup lang="ts">
 import type { AdminFoodSubmission, FoodSubmissionStatus, UpdateFoodSubmissionPayload } from '../../composables/useAdminFoodSubmissions'
 
+import type { CorrectionField } from '../../utils/foodCorrection'
+
 definePageMeta({ middleware: ['admin'], title: 'Admin · Food Submissions' })
 
 const { listSubmissions, updateSubmission, deleteSubmission } = useAdminFoodSubmissions()
 const { showToast } = useToast()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // ─── Filter ─────────────────────────────────────────────────────────────────
 
@@ -325,6 +348,28 @@ function removeOrReplace(updated: AdminFoodSubmission) {
   }
 }
 
+// ─── Corrections ──────────────────────────────────────────────────────────────
+
+const FIELD_LABELS: Record<CorrectionField, string> = {
+  calories_per_100g: 'common.calories',
+  protein_per_100g: 'common.protein',
+  carbs_per_100g: 'common.carbs',
+  fat_per_100g: 'common.fat',
+  fiber_per_100g: 'food.form.fiber',
+  sugar_per_100g: 'food.form.sugar',
+}
+
+const fieldLabel = (field: CorrectionField) => field === 'calories_per_100g' ? 'kcal' : t(FIELD_LABELS[field])
+const formatValue = (value: number | null) =>
+  value === null ? '–' : value.toLocaleString(locale.value === 'en' ? 'en-US' : 'de-DE', { maximumFractionDigits: 1 })
+const spokenValue = (value: number | null) => value === null ? t('admin.foods.correction.unknown') : formatValue(value)
+
+// Compares with what was submitted, not with what is being typed.
+function previousText(s: AdminFoodSubmission, field: CorrectionField): string {
+  const change = changedNutrients(s).find(c => c.field === field)
+  return change ? t('admin.foods.correction.before', { value: spokenValue(change.before) }) : ''
+}
+
 // ─── Empty state copy ─────────────────────────────────────────────────────────
 
 const emptyIcon = computed(() => activeStatus.value === 'pending' ? 'inbox' : activeStatus.value === 'approved' ? 'check_circle' : 'block')
@@ -353,10 +398,10 @@ function toggleExpand(s: AdminFoodSubmission) {
   expandedId.value = s.id
   editForm.name = s.name
   editForm.brand = s.brand ?? ''
-  editForm.calories_per_100g = s.calories_per_100g
-  editForm.protein_per_100g = s.protein_per_100g
-  editForm.carbs_per_100g = s.carbs_per_100g
-  editForm.fat_per_100g = s.fat_per_100g
+  editForm.calories_per_100g = roundNutrient(s.calories_per_100g)
+  editForm.protein_per_100g = roundNutrient(s.protein_per_100g)
+  editForm.carbs_per_100g = roundNutrient(s.carbs_per_100g)
+  editForm.fat_per_100g = roundNutrient(s.fat_per_100g)
   actionError.value = ''
 }
 
@@ -608,6 +653,65 @@ onUnmounted(() => {
 
 .admin-foods__dot {
   opacity: 0.5;
+}
+
+.admin-foods__correction {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.admin-foods__correction-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--secondary-text);
+}
+
+.admin-foods__changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-foods__change {
+  list-style: none;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--fill-neutral);
+  font-size: var(--fs-xs);
+  color: var(--primary-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-foods__change-label {
+  margin-right: 0.3rem;
+  color: var(--secondary-text);
+}
+
+.admin-foods__change-before { color: var(--secondary-text); }
+
+.admin-foods__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.admin-foods__old {
+  margin: 0.2rem 0 0;
+  font-size: var(--fs-xs);
+  color: var(--secondary-text);
 }
 
 .admin-foods__item-reason {

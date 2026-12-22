@@ -184,14 +184,21 @@
       </template>
 
       <template v-else>
-        <div class="dashboard__water-header">
+        <button
+          type="button"
+          class="dashboard__water-header dashboard__water-open"
+          :aria-label="$t('water.open', { total: totalWater, goal: waterGoal })"
+          aria-haspopup="dialog"
+          @click="waterSheetOpen = true"
+        >
           <AppIcon name="water_drop" class="dashboard__water-icon" />
           <span class="dashboard__water-title">{{ $t('dashboard.water') }}</span>
           <span class="dashboard__water-amount">
             {{ totalWater }}<span class="dashboard__water-unit">ml</span>
           </span>
           <span class="dashboard__water-goal">/ {{ waterGoal }} ml</span>
-        </div>
+          <AppIcon name="chevron_right" size="1.125rem" class="dashboard__water-chevron" />
+        </button>
         <div class="progress dashboard__water-progress">
           <div
             class="progress-bar accent"
@@ -292,6 +299,13 @@
             />
           </ul>
 
+          <MealRepeat
+            v-else-if="previousMeal(meal.type).length"
+            :entries="previousMeal(meal.type)"
+            :is-today="isToday"
+            :busy="pastingMeal !== null"
+            @repeat="repeat(meal.type)"
+          />
           <p v-else class="dashboard__meal-empty">{{ $t('dashboard.emptyEntry') }}</p>
         </div>
       </template>
@@ -299,18 +313,10 @@
 
   </div>
 
-  <MealUndoBar :date="currentDate" />
 
-  <!-- FAB -->
-  <Teleport to="body">
-    <button
-      class="dashboard__fab app-fab"
-      :aria-label="$t('dashboard.addEntry')"
-      @click="openFab"
-    >
-      <AppIcon name="add" size="1.5rem" />
-    </button>
-  </Teleport>
+  <QuickMenu :items="quickActions" :subtitle="isToday ? undefined : formattedDate" @pick="runQuickAction" />
+
+  <WaterSheet :open="waterSheetOpen" :date="currentDate" :goal="waterGoal" @close="waterSheetOpen = false" />
 
   <!-- Quick-add activity bottom sheet -->
   <Teleport to="body">
@@ -440,6 +446,7 @@
 </template>
 
 <script setup lang="ts">
+import type { MealType } from '../utils/mealClipboard'
 
 definePageMeta({ title: 'Dashboard' })
 
@@ -451,7 +458,13 @@ const { t, locale } = useI18n()
 
 // ─── Date state ───────────────────────────────────────────────────────────────
 
-const currentDate = ref<string>(toLocalDateStr(new Date()))
+// Remembered with the history entry: coming back from adding something shows the same day.
+const currentDate = ref<string>((window.history.state?.dashboardDate as string) || toLocalDateStr(new Date()))
+
+watch(currentDate, (date) => {
+  const dashboardDate = date === toLocalDateStr(new Date()) ? null : date
+  window.history.replaceState({ ...window.history.state, dashboardDate }, '')
+})
 
 const isToday = computed(() =>
   currentDate.value === toLocalDateStr(new Date())
@@ -611,9 +624,9 @@ const waterPercent = computed(() =>
   Math.min(100, (totalWater.value / waterGoal.value) * 100)
 )
 
-async function addWaterAmount(amount: number) {
-  await diaryStore.addWater(amount, currentDate.value)
-}
+const { addWater } = useWaterLog()
+const addWaterAmount = (amount: number) => addWater(amount, currentDate.value)
+const waterSheetOpen = ref(false)
 
 // ─── Meal sections ────────────────────────────────────────────────────────────
 
@@ -635,7 +648,14 @@ const mealSections = computed(() => {
 })
 
 // ─── Meal clipboard (copy / paste / undo) ───────────────────────────────────────
-const { clipboard, pastedMeal, pastingMeal, isSource, copy, paste } = useMealClipboard(currentDate)
+const { clipboard, pastedMeal, pastingMeal, isSource, copy, paste, previousMeal, repeatPreviousMeal } = useMealClipboard(currentDate)
+
+// The button disappears with the first pasted entry: keep focus in this meal.
+async function repeat(type: MealType) {
+  const meal = document.activeElement?.closest('[data-meal]')
+  await repeatPreviousMeal(type)
+  meal?.querySelector<HTMLElement>('[data-meal-focus]')?.focus()
+}
 
 function addEntry(mealType: string) {
   navigateTo(`/diary/add?meal=${mealType}&date=${currentDate.value}`)
@@ -670,8 +690,24 @@ function getMealSuggestion(): string {
   return firstEmpty ? firstEmpty.type : 'snack'
 }
 
-function openFab() {
-  navigateTo(`/diary/add?meal=${getMealSuggestion()}&date=${currentDate.value}`)
+// ─── Quick menu ────────────────────────────────────────────────────────────────
+
+// Top to bottom; the last one is the closest to the thumb.
+const quickActions = computed(() => [
+  { key: 'weight', icon: 'monitor_weight', label: t('nav.weight') },
+  { key: 'water', icon: 'water_drop', label: t('dashboard.water') },
+  { key: 'scan', icon: 'qr_code_scanner', label: t('diary.scanBarcode') },
+  { key: 'quick', icon: 'bolt', label: t('diary.quickAdd.title') },
+  { key: 'food', icon: 'restaurant', label: t('quickMenu.food'), primary: true },
+])
+
+function runQuickAction(key: string) {
+  const target = { date: currentDate.value, meal: getMealSuggestion() }
+  if (key === 'food') navigateTo({ path: '/diary/add', query: target })
+  else if (key === 'quick') navigateTo({ path: '/diary/add', query: { ...target, quick: '1' } })
+  else if (key === 'scan') navigateTo({ path: '/scan', query: target })
+  else if (key === 'weight') navigateTo({ path: '/weight', query: { date: currentDate.value, log: '1' } })
+  else waterSheetOpen.value = true
 }
 
 // ─── Quick-add activity bottom sheet ───────────────────────────────────────────
@@ -768,18 +804,11 @@ watch(currentDate, date => loadDate(date))
 // The overshoot (0% → 70% past-full-scale → 100% settle) is the textbook use
 // case for Basix 1.5's $ease-spring — kept as a keyframe (rather than a plain
 // transition) since the mid-point overshoot needs an explicit frame.
-@keyframes fabPop {
-  0%   { opacity: 0; transform: scale(0.6); }
-  70%  { transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dashboard__hero,
   .dashboard__macros,
   .dashboard__water,
-  .dashboard__meals,
-  .dashboard__fab {
+  .dashboard__meals {
     animation: none !important;
   }
 
@@ -1362,47 +1391,6 @@ watch(currentDate, date => loadDate(date))
 
 // ─── FAB ──────────────────────────────────────────────────────────────────────
 
-.dashboard__fab {
-  position: fixed;
-  right: 1.25rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent-color);
-  color: var(--on-accent);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.18),
-    0 1px 4px rgba(0, 0, 0, 0.12);
-  animation: fabPop 400ms $ease-spring 350ms both;
-  transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 7;
-
-  &:hover,
-  &:focus-visible {
-    background: color-mix(in srgb, var(--accent-color) 85%, black);
-    color: var(--on-accent);
-    transform: scale(1.08);
-    box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.22),
-      0 2px 6px rgba(0, 0, 0, 0.14);
-  }
-
-  &:active {
-    transform: scale(0.96);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-color);
-    outline-offset: 3px;
-  }
-}
-
 // ─── Activity quick-add sheet ──────────────────────────────────────────────
 // Mirrors diary/add.vue's `da-sheet__*` sheet-body pattern (same bottom-sheet
 // shell classes, same section/field structure) so the two entry points feel
@@ -1594,4 +1582,26 @@ watch(currentDate, date => loadDate(date))
   .dashboard__water    { grid-area: water; }
   .dashboard__meals    { grid-area: meals; }
 }
+.dashboard__water-open {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.dashboard__water-chevron { color: var(--secondary-text); }
 </style>

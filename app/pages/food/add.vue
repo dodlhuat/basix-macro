@@ -10,7 +10,10 @@
       >
         <AppIcon name="arrow_back" size="1.25rem" />
       </button>
-      <h1 class="food-form__title">{{ $t('food.addTitle') }}</h1>
+      <div>
+        <h1 class="food-form__title">{{ $t('food.addTitle') }}</h1>
+        <p v-if="diaryContext" class="food-form__context">{{ diaryContext }}</p>
+      </div>
     </div>
 
     <form class="food-form__body" novalidate @submit.prevent="handleSave">
@@ -48,6 +51,11 @@
         </div>
       </div>
 
+      <p v-if="isMissingCalories" id="missing-calories" class="food-form__preview food-form__missing">
+        <AppIcon name="info" size="1rem" class="food-form__preview-icon" />
+        <span>{{ $t('food.form.missingCalories') }}</span>
+      </p>
+
       <!-- Main macros grid -->
       <p class="food-form__section-title">{{ $t('food.form.nutrientsPer100') }}</p>
 
@@ -68,8 +76,9 @@
               enterkeyhint="next"
               min="0"
               step="1"
-              placeholder="0"
+              :placeholder="emptyHint"
               :aria-invalid="!!errors.calories_per_100g"
+              :aria-describedby="isMissingCalories ? 'missing-calories' : undefined"
               @blur="validateField('calories_per_100g')"
             >
           </div>
@@ -93,7 +102,7 @@
               enterkeyhint="next"
               min="0"
               step="0.1"
-              placeholder="0"
+              :placeholder="emptyHint"
               :aria-invalid="!!errors.protein_per_100g"
               @blur="validateField('protein_per_100g')"
             >
@@ -118,7 +127,7 @@
               enterkeyhint="next"
               min="0"
               step="0.1"
-              placeholder="0"
+              :placeholder="emptyHint"
               :aria-invalid="!!errors.carbs_per_100g"
               @blur="validateField('carbs_per_100g')"
             >
@@ -143,7 +152,7 @@
               enterkeyhint="next"
               min="0"
               step="0.1"
-              placeholder="0"
+              :placeholder="emptyHint"
               :aria-invalid="!!errors.fat_per_100g"
               @blur="validateField('fat_per_100g')"
             >
@@ -156,7 +165,7 @@
       </div>
 
       <!-- Live calorie sanity check -->
-      <div v-if="macroCalories > 0" class="food-form__preview" role="status" aria-live="polite">
+      <div v-if="showMacroCheck" class="food-form__preview" role="status" aria-live="polite">
         <AppIcon name="info" size="0.9rem" class="food-form__preview-icon" />
         <span>
           {{ $t('food.form.macroCalc') }}
@@ -182,7 +191,7 @@
               enterkeyhint="next"
               min="0"
               step="0.1"
-              placeholder="0"
+              :placeholder="emptyHint"
             >
           </div>
         </div>
@@ -198,7 +207,7 @@
               enterkeyhint="next"
               min="0"
               step="0.1"
-              placeholder="0"
+              :placeholder="emptyHint"
             >
           </div>
         </div>
@@ -222,7 +231,7 @@
             type="button"
             class="button button-icon food-form__scan-btn"
             :aria-label="$t('diary.scanBarcode')"
-            @click="navigateTo('/scan?returnTo=/food/add')"
+            @click="scanBarcode"
           >
             <AppIcon name="qr_code_scanner" size="1.25rem" />
           </button>
@@ -258,7 +267,9 @@ definePageMeta({ title: 'Add Food' })
 const foodStore = useFoodStore()
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { showToast } = useToast()
+const { pendingFoodId } = useFoodCreation()
 
 // ─── Form state ───────────────────────────────────────────────────────────────
 
@@ -278,13 +289,70 @@ const errors = reactive<Record<string, string>>({})
 const isSaving = ref(false)
 const submitError = ref('')
 
-// ─── Pre-fill barcode from scanner query param ────────────────────────────────
+// ─── Where this form was opened from ──────────────────────────────────────────
+
+const queryDate = route.query.date as string | undefined
+const queryMeal = route.query.meal as string | undefined
+
+/** "Lunch · Today" when the food is being created for a diary entry. */
+const diaryContext = computed(() => {
+  if (!queryDate || !queryMeal) return ''
+  const day = queryDate === toLocalDateStr(new Date())
+    ? t('common.today')
+    : new Date(`${queryDate}T12:00:00`).toLocaleDateString(locale.value === 'en' ? 'en-US' : 'de-DE', { day: 'numeric', month: 'long' })
+  return `${t(`meal.${queryMeal}`)} · ${day}`
+})
+
+// The scanner found the product, but without calories: those are asked for here.
+const isMissingCalories = route.query.missing === 'calories'
+/** An empty field must not look like a 0 when the value is simply unknown. */
+const emptyHint = computed(() => isMissingCalories ? t('food.form.unknown') : '0')
+
+// ─── Pre-fill ─────────────────────────────────────────────────────────────────
+
+// What was typed survives the trip to the scanner.
+const draft = useState<typeof form | null>('foodFormDraft', () => null)
+const capturedBarcode = useState<string | null>('capturedBarcode', () => null)
 
 onMounted(() => {
-  if (route.query.barcode) {
-    form.barcode = String(route.query.barcode)
+  if (draft.value) Object.assign(form, draft.value)
+  else {
+    form.name = String(route.query.name ?? '')
+    form.barcode = String(route.query.barcode ?? '')
+    form.brand = String(route.query.brand ?? '')
+    const known = (key: string) => route.query[key] === undefined ? null : Number(route.query[key])
+    form.protein_per_100g = known('protein')
+    form.carbs_per_100g = known('carbs')
+    form.fat_per_100g = known('fat')
+    form.fiber_per_100g = known('fiber')
+    form.sugar_per_100g = known('sugar')
   }
+  if (capturedBarcode.value) form.barcode = capturedBarcode.value
+  if (isMissingCalories && !draft.value) nextTick(() => document.getElementById('calories')?.focus())
+  draft.value = null
+  capturedBarcode.value = null
 })
+
+function scanBarcode() {
+  draft.value = { ...form }
+  navigateTo('/scan?returnTo=/food/add')
+}
+
+/** Back to the page that asked for a new food; the form leaves the history. */
+async function finish(id: string) {
+  // Opened by the diary, the scanner or a recipe: that page is right behind us.
+  if (route.query.back && window.history.state?.back) {
+    pendingFoodId.value = id
+    router.back()
+  }
+  else if (queryDate && queryMeal) {
+    await navigateTo({ path: '/diary/add', query: { date: queryDate, meal: queryMeal, food_id: id } }, { replace: true })
+  }
+  else {
+    showToast(t('food.created', { name: form.name }))
+    await navigateTo('/food')
+  }
+}
 
 // ─── Live calorie preview ─────────────────────────────────────────────────────
 
@@ -294,6 +362,10 @@ const macroCalories = computed(() => {
   const f = Number(form.fat_per_100g)     || 0
   return Math.round(p * 4 + c * 4 + f * 9)
 })
+
+// With an unknown macro counted as 0 the sum would be misleading.
+const showMacroCheck = computed(() => macroCalories.value > 0
+  && !(isMissingCalories && [form.protein_per_100g, form.carbs_per_100g, form.fat_per_100g].some(v => !isFilled(v))))
 
 const calorieDeviation = computed(() => {
   const entered = Number(form.calories_per_100g) || 0
@@ -305,12 +377,15 @@ const calorieDeviation = computed(() => {
 
 const REQUIRED_FIELDS = ['name', 'calories_per_100g', 'protein_per_100g', 'carbs_per_100g', 'fat_per_100g'] as const
 
+const isFilled = (val: unknown) => val !== null && val !== undefined && val !== ''
+
 function validateField(field: string) {
   if (field === 'name') {
     errors.name = form.name.trim() ? '' : t('food.form.errorName')
   } else {
     const val = (form as Record<string, unknown>)[field]
-    errors[field] = val !== null && val !== undefined && Number(val) >= 0
+    // A cleared number input yields '', which is not a 0.
+    errors[field] = isFilled(val) && Number(val) >= 0
       ? ''
       : t('food.form.errorValue')
   }
@@ -332,7 +407,7 @@ async function handleSave() {
   if (!validateAll()) return
   isSaving.value = true
   try {
-    await foodStore.addItem({
+    const id = await foodStore.addItem({
       name:              form.name,
       brand:             form.brand || undefined,
       barcode:           form.barcode || undefined,
@@ -340,12 +415,12 @@ async function handleSave() {
       protein_per_100g:  Number(form.protein_per_100g),
       carbs_per_100g:    Number(form.carbs_per_100g),
       fat_per_100g:      Number(form.fat_per_100g),
-      fiber_per_100g:    form.fiber_per_100g != null ? Number(form.fiber_per_100g) : undefined,
-      sugar_per_100g:    form.sugar_per_100g != null ? Number(form.sugar_per_100g) : undefined,
+      fiber_per_100g:    isFilled(form.fiber_per_100g) ? Number(form.fiber_per_100g) : undefined,
+      sugar_per_100g:    isFilled(form.sugar_per_100g) ? Number(form.sugar_per_100g) : undefined,
       source:            'manual',
       is_favorite:       false,
     })
-    navigateTo('/food')
+    await finish(id)
   } catch {
     submitError.value = t('food.form.errorSave')
   } finally {
@@ -384,6 +459,15 @@ async function handleSave() {
   color: var(--primary-text);
   line-height: 1.1;
 }
+
+.food-form__context {
+  margin-top: 0.15rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--secondary-text);
+}
+
+.food-form__missing { margin: 0; }
 
 .food-form__body {
   display: flex;

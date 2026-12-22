@@ -127,94 +127,31 @@
           <AppIcon name="search" size="1.25rem" class="recipe-add__search-icon" />
           <input
             ref="ingSearchInput"
-            v-model="ingSearchQuery"
+            v-model="query"
             type="search"
             enterkeyhint="search"
             class="recipe-add__search-input"
             :placeholder="$t('recipes.add.ingSearchPlaceholder')"
             :aria-label="$t('recipes.add.ingSearchAria')"
-            @input="handleIngSearch"
-            @search="handleIngSearch"
+            @input="search.search()"
+            @search="search.search()"
           >
           <button
-            v-if="ingSearchQuery"
+            v-if="query"
+            type="button"
             class="button button-icon recipe-add__search-clear"
             :aria-label="$t('diary.clearSearch')"
-            @click="clearIngSearch"
+            @click="clearSearch"
           >
             <AppIcon name="close" size="1rem" />
           </button>
         </div>
       </div>
 
-      <!-- Search results -->
-      <ul
-        v-if="ingSearchQuery.trim() && foodStore.items.length"
-        class="recipe-add__results"
-        role="list"
-        :aria-label="$t('recipes.add.results')"
-      >
-        <li
-          v-for="(item, idx) in foodStore.items"
-          :key="item.id"
-          class="recipe-add__result-item"
-          :style="{ animationDelay: `${Math.min(idx, 5) * 30}ms` }"
-          @click="selectFood(item)"
-        >
-          <div class="recipe-add__result-body">
-            <span class="recipe-add__result-name">{{ item.name }}</span>
-            <span v-if="item.brand" class="recipe-add__result-brand">{{ item.brand }}</span>
-          </div>
-          <div class="recipe-add__result-meta">
-            <span class="recipe-add__result-kcal">{{ Math.round(item.calories_per_100g) }}</span>
-            <span class="recipe-add__result-kcal-unit">kcal</span>
-          </div>
-        </li>
-      </ul>
-
-      <!-- OFF search results -->
-      <div v-if="ingSearchQuery.trim()" class="recipe-add__off">
-        <div v-if="isOffLoading" class="recipe-add__off-loading">
-          <span class="loading recipe-add__off-spinner" />
-          <span class="recipe-add__off-loading-text">{{ $t('common.searchOnline') }}</span>
-        </div>
-        <template v-else-if="offResults.length">
-          <p class="recipe-add__off-header">
-            <AppIcon name="public" size="0.875rem" />
-            Open Food Facts
-          </p>
-          <ul class="recipe-add__results" role="list">
-            <li
-              v-for="product in offResults"
-              :key="product.code"
-              class="recipe-add__result-item"
-              @click="addOffProduct(product)"
-            >
-              <div class="recipe-add__result-body">
-                <span class="recipe-add__result-name">{{ product.product_name }}</span>
-                <span v-if="product.brands" class="recipe-add__result-brand">{{ offBrand(product.brands) }}</span>
-              </div>
-              <div class="recipe-add__result-meta">
-                <span class="recipe-add__result-kcal">{{ Math.round(product.nutriments?.['energy-kcal_100g'] ?? 0) }}</span>
-                <span class="recipe-add__result-kcal-unit">kcal</span>
-                <AppIcon name="add" size="1.125rem" class="recipe-add__off-add-icon" />
-              </div>
-            </li>
-          </ul>
-        </template>
-      </div>
-
-      <!-- No search results -->
-      <div
-        v-if="ingSearchQuery.trim() && !foodStore.items.length && !offResults.length && !isOffLoading"
-        class="recipe-add__search-empty"
-      >
-        <AppIcon name="search_off" size="1.5rem" class="recipe-add__search-empty-icon" />
-        <p>{{ $t('recipes.noFoodFound') }}</p>
-      </div>
+      <FoodResults v-if="hasQuery" :search="search" @pick="selectFood" @create="createFood" />
 
       <!-- Ingredient list (when not searching) -->
-      <template v-if="!ingSearchQuery.trim()">
+      <template v-if="!hasQuery">
         <p v-if="liveIngredients.length" class="recipe-add__section-label">{{ $t('recipes.ingredients') }}</p>
 
         <ul v-if="liveIngredients.length" class="recipe-add__ing-list" role="list">
@@ -291,7 +228,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': ingSheetVisible }"
-      :aria-hidden="!ingSheetVisible"
+      :inert="!ingSheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeIngSheet" />
 
@@ -404,18 +341,29 @@
       </div>
     </div>
   </Teleport>
+
+  <ConfirmDialog
+    :open="leaveDialogOpen"
+    tone="danger"
+    icon="delete"
+    :title="$t('recipes.add.leaveTitle')"
+    :confirm-label="$t('recipes.add.leaveConfirm')"
+    @close="closeLeaveDialog(false)"
+    @confirm="closeLeaveDialog(true)"
+  >
+    <p>{{ $t('recipes.add.leaveBody') }}</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
 import type { FoodItem } from '../../../db'
-import type { OFFProduct } from '../../composables/useOpenFoodFacts'
 
 definePageMeta({ title: 'New Recipe' })
 
 const recipesStore = useRecipesStore()
 const foodStore = useFoodStore()
 const router = useRouter()
-const { searchProducts, mapToFoodItem } = useOpenFoodFacts()
+const { takePendingFood } = useFoodCreation()
 
 // ─── Step state ────────────────────────────────────────────────────────────────
 
@@ -469,68 +417,13 @@ const liveNutrition = computed(() => {
 
 // ─── Food search ───────────────────────────────────────────────────────────────
 
-const ingSearchQuery = ref('')
+const search = useFoodSearch(() => foodStore.loadAll())
+const { query, hasQuery } = search
 const ingSearchInput = ref<HTMLInputElement | null>(null)
-let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-const offResults = ref<OFFProduct[]>([])
-const isOffLoading = ref(false)
-let offSearchId = 0
-let offTimer: ReturnType<typeof setTimeout> | null = null
-
-async function runOffSearch(query: string) {
-  const id = ++offSearchId
-  const results = await searchProducts(query)
-  if (id !== offSearchId) return
-  offResults.value = results
-  isOffLoading.value = false
-}
-
-function handleIngSearch() {
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
-
-  const q = ingSearchQuery.value.trim()
-
-  if (!q) {
-    offResults.value = []
-    isOffLoading.value = false
-    return
-  }
-
-  searchTimer = setTimeout(() => foodStore.search(ingSearchQuery.value), 300)
-
-  offResults.value = []
-  isOffLoading.value = true
-  offTimer = setTimeout(() => runOffSearch(q), 700)
-}
-
-function clearIngSearch() {
-  ingSearchQuery.value = ''
-  offResults.value = []
-  isOffLoading.value = false
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
+async function clearSearch() {
+  await search.clear()
   ingSearchInput.value?.focus()
-}
-
-function offBrand(brands: unknown): string {
-  if (Array.isArray(brands)) return String(brands[0] ?? '')
-  if (typeof brands === 'string') return brands.split(',')[0]?.trim() ?? ''
-  return ''
-}
-
-async function addOffProduct(product: OFFProduct) {
-  const existing = product.code ? await foodStore.findByBarcode(product.code) : undefined
-  let id: string
-  if (existing) {
-    id = existing.id
-  } else {
-    id = await foodStore.addItem(mapToFoodItem(product))
-  }
-  const { db } = await import('../../../db')
-  const food = await db.food_items.get(id)
-  if (food) selectFood(food)
 }
 
 // ─── Ingredient bottom sheet ───────────────────────────────────────────────────
@@ -555,7 +448,7 @@ function selectFood(food: FoodItem) {
   ingAmount.value = 100
   ingSheetVisible.value = true
   document.body.style.overflow = 'hidden'
-  ingSearchQuery.value = ''
+  void search.clear()
 }
 
 function closeIngSheet() {
@@ -594,6 +487,38 @@ async function saveRecipe() {
   await navigateTo('/recipes')
 }
 
+// ─── New food from the ingredient search ───────────────────────────────────────
+
+// The draft survives the trip to the food form, so leaving for it needs no question.
+const draft = useState<{ form: typeof form, step: 1 | 2, ingredients: typeof liveIngredients.value } | null>('recipeDraft', () => null)
+let leavingForFood = false
+
+function createFood() {
+  draft.value = { form: { ...form }, step: step.value, ingredients: [...liveIngredients.value] }
+  leavingForFood = true
+  navigateTo({ path: '/food/add', query: { name: query.value.trim(), back: '1' } })
+}
+
+// ─── Unsaved work ──────────────────────────────────────────────────────────────
+
+const leaveDialogOpen = ref(false)
+let answerLeave: ((leave: boolean) => void) | null = null
+
+function closeLeaveDialog(leave: boolean) {
+  leaveDialogOpen.value = false
+  answerLeave?.(leave)
+  answerLeave = null
+}
+
+onBeforeRouteLeave(() => {
+  const hasWork = form.name.trim() !== '' || liveIngredients.value.length > 0
+  if (!hasWork || isSaving.value || leavingForFood) return true
+  // A second attempt (browser back while asking) replaces the first.
+  answerLeave?.(false)
+  leaveDialogOpen.value = true
+  return new Promise<boolean>((resolve) => { answerLeave = resolve })
+})
+
 // ─── Keyboard ──────────────────────────────────────────────────────────────────
 
 function onKeydown(e: KeyboardEvent) {
@@ -603,15 +528,26 @@ function onKeydown(e: KeyboardEvent) {
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
-  await foodStore.loadAll()
   window.addEventListener('keydown', onKeydown)
+  await foodStore.loadAll()
+
+  if (draft.value) {
+    Object.assign(form, draft.value.form)
+    step.value = draft.value.step
+    liveIngredients.value = draft.value.ingredients
+    draft.value = null
+  }
+  const pending = takePendingFood()
+  if (pending) {
+    const { db } = await import('../../../db')
+    const food = await db.food_items.get(pending)
+    if (food) selectFood(food)
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   document.body.style.overflow = ''
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
 })
 </script>
 
@@ -620,18 +556,12 @@ onUnmounted(() => {
 
 // ─── Animations ───────────────────────────────────────────────────────────────
 
-@keyframes itemIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes stepIn {
   from { opacity: 0; transform: translateX(12px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .recipe-add__result-item,
   .recipe-add__step { animation: none !important; }
 }
 
@@ -928,144 +858,7 @@ onUnmounted(() => {
 
 // ─── OFF section ──────────────────────────────────────────────────────────────
 
-.recipe-add__off {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-add__off-header {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  padding: 0 calc(#{$spacing} * 0.25);
-}
-
-.recipe-add__off-loading {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 0.25);
-}
-
-.recipe-add__off-spinner {
-  width: 1rem;
-  height: 1rem;
-  border-width: 2px;
-  flex-shrink: 0;
-}
-
-.recipe-add__off-loading-text {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-}
-
-.recipe-add__off-add-icon {
-  color: var(--app-accent-text);
-}
-
 // ─── Search results ───────────────────────────────────────────────────────────
-
-.recipe-add__results {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.recipe-add__result-item {
-  display: flex;
-  align-items: center;
-  gap: $spacing;
-  padding: calc(#{$spacing} * 0.7) $spacing;
-  background: var(--primary-bg);
-  cursor: pointer;
-  transition: background $duration-fast $ease-standard;
-  animation: itemIn 350ms $ease-out-soft both;
-
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
-
-  &:active { background: var(--hover); }
-
-  @media (hover: hover) {
-    &:hover { background: var(--hover); }
-  }
-}
-
-.recipe-add__result-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.recipe-add__result-name {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--primary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  letter-spacing: -0.01em;
-}
-
-.recipe-add__result-brand {
-  font-size: var(--fs-xs);
-  color: var(--secondary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recipe-add__result-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-
-.recipe-add__result-kcal {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.recipe-add__result-kcal-unit {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  line-height: 1;
-}
-
-.recipe-add__search-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  padding: calc(#{$spacing} * 1.5) 0;
-  color: var(--secondary-text);
-  font-size: var(--fs-base-sm);
-  text-align: center;
-}
-
-.recipe-add__search-empty-icon {
-  opacity: 0.4;
-}
 
 // ─── Section label ────────────────────────────────────────────────────────────
 

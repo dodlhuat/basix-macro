@@ -13,6 +13,17 @@ export interface BodyFatResult {
   category: BodyFatCategory
 }
 
+/** The result for a set of measurements, or `null` if they cannot describe a body. */
+export function calcPlausibleBodyFat(input: BodyFatInput): BodyFatResult | null {
+  const { gender, height_cm, neck_cm, waist_cm, hip_cm = 0 } = input
+  if (!(height_cm > 0 && neck_cm > 0 && waist_cm > 0)) return null
+  if (gender !== 'male' && !(hip_cm > 0)) return null
+  // The formula takes the logarithm of this difference.
+  if ((gender === 'male' ? waist_cm : waist_cm + hip_cm) <= neck_cm) return null
+  const result = useBodyFat().calcBodyFat(input)
+  return result.value >= 0 && result.value <= 80 ? result : null
+}
+
 export function useBodyFat() {
   /**
    * US Navy body fat estimation method.

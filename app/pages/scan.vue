@@ -108,7 +108,7 @@
     <div
       class="scanner-sheet-wrapper"
       :class="{ 'is-visible': sheetMode !== 'hidden' }"
-      :aria-hidden="sheetMode === 'hidden'"
+      :inert="sheetMode === 'hidden'"
     >
       <div class="scanner-sheet-backdrop" @click="dismissSheet" />
 
@@ -116,7 +116,7 @@
         class="scanner-sheet"
         role="dialog"
         :aria-modal="sheetMode !== 'hidden'"
-        :aria-label="sheetMode === 'found' ? $t('scan.foundTitle') : $t('scan.notFoundTitle')"
+        :aria-label="sheetMode === 'found' ? $t('scan.foundTitle') : sheetMode === 'error' ? $t('scan.errorTitle') : sheetMode === 'incomplete' ? $t('scan.missingCalories') : $t('scan.notFoundTitle')"
       >
         <div class="scanner-sheet__handle" aria-hidden="true" />
 
@@ -172,6 +172,53 @@
           </div>
         </template>
 
+        <!-- ─ Found, but without calories ─ -->
+        <template v-if="sheetMode === 'incomplete'">
+          <div class="scanner-sheet__header" role="alert">
+            <AppIcon name="info" size="1.375rem" class="scanner-sheet__not-found-icon" />
+            <div class="scanner-sheet__product-info">
+              <p class="scanner-sheet__product-name">{{ incompleteQuery.name || $t('scan.unnamed') }}</p>
+              <p v-if="incompleteQuery.brand" class="scanner-sheet__product-brand">{{ incompleteQuery.brand }}</p>
+              <p class="scanner-sheet__missing">{{ $t('scan.missingCalories') }}</p>
+            </div>
+          </div>
+
+          <div class="scanner-sheet__footer scanner-sheet__footer--stacked">
+            <button ref="completeButton" type="button" class="button button-primary scanner-sheet__wide" @click="openFoodForm(incompleteQuery)">
+              <AppIcon name="edit" size="1rem" />
+              {{ $t('scan.complete') }}
+            </button>
+            <button type="button" class="button scanner-sheet__wide" @click="rescan">
+              {{ $t('scan.rescan') }}
+            </button>
+          </div>
+        </template>
+
+        <!-- ─ Lookup unreachable ─ -->
+        <template v-if="sheetMode === 'error'">
+          <div class="scanner-sheet__header" role="alert">
+            <AppIcon name="cloud_off" size="1.375rem" class="scanner-sheet__not-found-icon" />
+            <div class="scanner-sheet__product-info">
+              <p class="scanner-sheet__product-name">{{ $t('scan.errorTitle') }}</p>
+              <p class="scanner-sheet__product-brand">{{ $t('scan.errorHint') }} Barcode: {{ scannedBarcode }}</p>
+            </div>
+          </div>
+
+          <div class="scanner-sheet__footer scanner-sheet__footer--stacked">
+            <button ref="retryButton" type="button" class="button button-primary scanner-sheet__wide" @click="retryLookup">
+              <AppIcon name="refresh" size="1rem" />
+              {{ $t('common.retry') }}
+            </button>
+            <button type="button" class="button button-outline scanner-sheet__wide" @click="createManually">
+              <AppIcon name="add" size="1rem" />
+              {{ $t('scan.addManually') }}
+            </button>
+            <button type="button" class="button scanner-sheet__wide" @click="rescan">
+              {{ $t('scan.rescan') }}
+            </button>
+          </div>
+        </template>
+
         <!-- ─ Not found ─ -->
         <template v-if="sheetMode === 'not-found'">
           <div class="scanner-sheet__header">
@@ -188,14 +235,10 @@
             <button class="button scanner-sheet__rescan" @click="rescan">
               {{ $t('scan.rescan') }}
             </button>
-            <NuxtLink
-              :to="`/food/add?barcode=${encodeURIComponent(scannedBarcode)}`"
-              class="button button-outline scanner-sheet__manual-link"
-              @click="stopScanner"
-            >
+            <button type="button" class="button button-outline scanner-sheet__manual-link" @click="createManually">
               <AppIcon name="add" size="1rem" />
               {{ $t('scan.addManually') }}
-            </NuxtLink>
+            </button>
           </div>
         </template>
       </div>
@@ -211,7 +254,9 @@ definePageMeta({ layout: false })
 const route = useRoute()
 const router = useRouter()
 const foodStore = useFoodStore()
-const { lookupBarcode, mapToFoodItem } = useOpenFoodFacts()
+const { pendingFoodId } = useFoodCreation()
+const capturedBarcode = useState<string | null>('capturedBarcode', () => null)
+const { lookupBarcode, mapToFoodItem, isMissingCalories } = useOpenFoodFacts()
 const { findGlobalFoodByBarcode } = useGlobalFoodSearch()
 const {
   state: barcodeState,
@@ -234,8 +279,16 @@ const manualBarcode = ref('')
 
 // ─── Sheet state ──────────────────────────────────────────────────────────────
 
-type SheetMode = 'hidden' | 'found' | 'not-found'
+type SheetMode = 'hidden' | 'found' | 'not-found' | 'error' | 'incomplete'
 const sheetMode = ref<SheetMode>('hidden')
+const retryButton = ref<HTMLButtonElement | null>(null)
+const completeButton = ref<HTMLButtonElement | null>(null)
+watch(sheetMode, mode => nextTick(() => {
+  if (mode === 'error') retryButton.value?.focus()
+  if (mode === 'incomplete') completeButton.value?.focus()
+}))
+/** Food form query for a found product that lacks calories. */
+const incompleteQuery = ref<Record<string, string>>({})
 const isSaving = ref(false)
 
 interface MatchedProduct {
@@ -269,7 +322,10 @@ async function onDetected(barcode: string) {
 
   if (returnTo.value) {
     stopScanner()
-    await navigateTo(`${returnTo.value}?barcode=${encodeURIComponent(barcode)}`)
+    // The form is right behind us; going back keeps the history free of the scanner.
+    capturedBarcode.value = barcode
+    if (window.history.state?.back) router.back()
+    else await navigateTo(returnTo.value, { replace: true })
     return
   }
 
@@ -281,9 +337,7 @@ async function onDetected(barcode: string) {
     const localItem = await foodStore.findByBarcode(barcode)
     if (localItem) {
       stopScanner()
-      await navigateTo(
-        `/diary/add?food_id=${localItem.id}&date=${fromDate.value}&meal=${fromMeal.value}`,
-      )
+      await logFood(localItem.id)
       return
     }
 
@@ -308,7 +362,11 @@ async function onDetected(barcode: string) {
     // 3. Query Open Food Facts
     const result = await lookupBarcode(barcode)
 
-    if (result.found && result.product) {
+    if (result.found && result.product && isMissingCalories(result.product)) {
+      incompleteQuery.value = incompleteProductQuery(result.product, mapToFoodItem(result.product))
+      sheetMode.value = 'incomplete'
+    }
+    else if (result.found && result.product) {
       const mapped = mapToFoodItem(result.product)
       matchedProduct.value = {
         name: mapped.name,
@@ -322,7 +380,8 @@ async function onDetected(barcode: string) {
       sheetMode.value = 'found'
     }
     else {
-      sheetMode.value = 'not-found'
+      // Unreachable is not the same as unknown.
+      sheetMode.value = result.error ? 'error' : 'not-found'
     }
   }
   finally {
@@ -338,13 +397,45 @@ async function saveAndAdd() {
   try {
     const id = await foodStore.addItem(matchedProduct.value.rawMapped)
     stopScanner()
-    await navigateTo(
-      `/diary/add?food_id=${id}&date=${fromDate.value}&meal=${fromMeal.value}`,
-    )
+    await logFood(id)
   }
   finally {
     isSaving.value = false
   }
+}
+
+const cameFromDiary = () => String(window.history.state?.back ?? '').startsWith('/diary/add')
+
+/** Hands the food to the add page; the scanner does not stay in the history. */
+async function logFood(id: string) {
+  if (cameFromDiary()) {
+    pendingFoodId.value = id
+    router.back()
+  }
+  else {
+    await navigateTo(
+      { path: '/diary/add', query: { food_id: id, date: fromDate.value, meal: fromMeal.value } },
+      { replace: true },
+    )
+  }
+}
+
+/** Opens the food form in place of the scanner, keeping the diary context if there is one. */
+async function openFoodForm(prefill: Record<string, string>) {
+  stopScanner()
+  const { date, meal } = route.query
+  await navigateTo({
+    path: '/food/add',
+    query: { ...prefill, date, meal, back: cameFromDiary() ? '1' : undefined },
+  }, { replace: true })
+}
+
+const createManually = () => openFoodForm({ barcode: scannedBarcode.value })
+
+async function retryLookup() {
+  const barcode = scannedBarcode.value
+  sheetMode.value = 'hidden'
+  await onDetected(barcode)
 }
 
 function rescan() {
@@ -362,7 +453,8 @@ function dismissSheet() {
 
 function goBack() {
   stopScanner()
-  router.back()
+  if (window.history.state?.back) router.back()
+  else navigateTo('/')
 }
 
 async function retry() {
@@ -941,6 +1033,27 @@ onUnmounted(() => {
   display: flex;
   gap: calc(#{$spacing} * 0.75);
   padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
+}
+
+.scanner-sheet__footer--stacked {
+  flex-direction: column;
+  gap: calc(#{$spacing} * 0.5);
+}
+
+.scanner-sheet__wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.scanner-sheet__missing {
+  margin-top: 0.35rem;
+  font-size: var(--fs-base-sm);
+  font-weight: 600;
+  color: var(--primary-text);
 }
 
 .scanner-sheet__rescan {

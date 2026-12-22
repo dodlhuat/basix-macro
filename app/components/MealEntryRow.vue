@@ -98,7 +98,7 @@ import type { DiaryEntryWithName } from '~/stores/diary'
  * One diary entry inside a meal section (dashboard + diary/[date]).
  * Tap the row to open an inline edit panel: quantity stepper (grams / servings)
  * or a kcal field for quick-add entries, plus save / cancel / delete. Delete is
- * immediate and recoverable through the shared <MealUndoBar />.
+ * immediate and recoverable through the shared <UndoBar />.
  * The parent only owns *which* entry is open, so only one panel is open at once.
  */
 const props = defineProps<{

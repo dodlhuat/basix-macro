@@ -1,23 +1,20 @@
 export function useDataExport() {
   async function exportJSON(): Promise<void> {
     const { db } = await import('../../db')
-    const [diary, water, weight, food, bodyFat, activity] = await Promise.all([
-      db.diary_entries.toArray(),
-      db.water_entries.toArray(),
-      db.weight_entries.toArray(),
-      db.food_items.toArray(),
-      db.body_fat_entries.toArray(),
-      db.activity_entries.toArray(),
-    ])
+    const active = async <T extends { deleted_at?: string | null }>(table: { toArray: () => PromiseLike<T[]> }) =>
+      excludeDeleted(await table.toArray())
 
     const payload = {
       exported_at: new Date().toISOString(),
-      diary_entries: diary,
-      water_entries: water,
-      weight_entries: weight,
-      food_items: food,
-      body_fat_entries: bodyFat,
-      activity_entries: activity,
+      profile: (await db.users.toCollection().first()) ?? null,
+      diary_entries: await active(db.diary_entries),
+      water_entries: await active(db.water_entries),
+      weight_entries: await active(db.weight_entries),
+      food_items: await active(db.food_items),
+      recipes: await active(db.recipes),
+      recipe_ingredients: await active(db.recipe_ingredients),
+      body_fat_entries: await active(db.body_fat_entries),
+      activity_entries: await active(db.activity_entries),
     }
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })

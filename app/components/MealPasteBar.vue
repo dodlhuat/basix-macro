@@ -1,6 +1,6 @@
 <template>
+  <div v-if="clipboard.hasContent && clipboard.source" class="paste-row">
   <button
-    v-if="clipboard.hasContent && clipboard.source"
     type="button"
     class="paste-bar"
     :disabled="busy"
@@ -11,6 +11,10 @@
     <span class="paste-bar__action">{{ $t('mealClipboard.pasteAction') }}</span>
     <span class="paste-bar__meta">{{ meta }}</span>
   </button>
+    <button type="button" class="paste-row__close" :aria-label="$t('mealClipboard.discard')" @click="discard">
+      <AppIcon name="close" size="1.125rem" />
+    </button>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -20,6 +24,13 @@ const props = defineProps<{ label: string; busy: boolean }>()
 const emit = defineEmits<{ paste: [] }>()
 
 const clipboard = useMealClipboardStore()
+
+// Every paste row goes away with the clipboard: hand focus to this meal's plus button.
+function discard(event: MouseEvent) {
+  const meal = (event.currentTarget as HTMLElement).closest('[data-meal]')
+  clipboard.clear()
+  meal?.querySelector<HTMLElement>('[data-meal-focus]')?.focus()
+}
 const { t } = useI18n()
 
 const params = computed(() => ({
@@ -34,13 +45,43 @@ const ariaLabel = computed(() => t('mealClipboard.pasteAria', { ...params.value,
 <style lang="scss" scoped>
 @use '~/assets/scss/variables' as *;
 
+.paste-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.paste-row__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--secondary-text);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -2px;
+  }
+}
+
 .paste-bar {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 2.75rem;
-  margin-top: 0.5rem;
   padding: 0 0.85rem;
   border: 1.5px dashed var(--accent-color);
   border-radius: var(--radius-lg);

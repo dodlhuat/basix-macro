@@ -8,11 +8,7 @@ export const useBodyFatStore = defineStore('bodyFat', () => {
 
   async function loadEntries(): Promise<void> {
     const { db } = await import('../../db')
-    entries.value = await db.body_fat_entries
-      .orderBy('date')
-      .reverse()
-      .filter(e => !e.deleted_at)
-      .toArray()
+    entries.value = sortNewestFirst(excludeDeleted(await db.body_fat_entries.toArray()))
   }
 
   async function addEntry(input: NewBodyFatEntry): Promise<string> {
@@ -30,13 +26,22 @@ export const useBodyFatStore = defineStore('bodyFat', () => {
     return id
   }
 
+  async function updateEntry(id: string, changes: Partial<NewBodyFatEntry>): Promise<void> {
+    const { db } = await import('../../db')
+    await updateRow(db.body_fat_entries, id, changes)
+    await loadEntries()
+  }
+
   async function deleteEntry(id: string): Promise<void> {
     const { db } = await import('../../db')
-    const entry = await db.body_fat_entries.get(id)
-    if (!entry) return
-    const now = new Date().toISOString()
-    await db.body_fat_entries.put(markDeleted(entry, now))
-    entries.value = entries.value.filter(e => e.id !== id)
+    await softDeleteRow(db.body_fat_entries, id)
+    await loadEntries()
+  }
+
+  async function restoreEntry(id: string): Promise<void> {
+    const { db } = await import('../../db')
+    await restoreRow(db.body_fat_entries, id)
+    await loadEntries()
   }
 
   const latestEntry = computed(() =>
@@ -49,5 +54,5 @@ export const useBodyFatStore = defineStore('bodyFat', () => {
       .slice(-90),
   )
 
-  return { entries, latestEntry, chartData, loadEntries, addEntry, deleteEntry }
+  return { entries, latestEntry, chartData, loadEntries, addEntry, updateEntry, deleteEntry, restoreEntry }
 })

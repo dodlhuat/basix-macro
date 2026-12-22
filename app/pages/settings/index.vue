@@ -398,7 +398,6 @@
         <AppIcon name="download" size="1.125rem" />
         {{ $t('settings.deleteModal.export') }}
       </button>
-      <p class="settings__reset-note">{{ $t('settings.deleteModal.exportNote') }}</p>
     </ConfirmDialog>
   </div>
 </template>
@@ -905,15 +904,6 @@ onMounted(() => userStore.loadUser())
 
 // ─── Reset dialog content ────────────────────────────────────────
 .settings__reset-text,
-.settings__reset-note {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.settings__reset-note {
-  font-size: var(--fs-xs);
-}
-
 .settings__reset-warning {
   width: 100%;
   margin: 0;

@@ -47,7 +47,8 @@
     "waterAdd": "Add {amount} of water",
     "deltaVsPrevious": "Change from previous entry",
     "deleteEntryOn": "Delete entry from {date}",
-    "carbsShort": "Carbs"
+    "carbsShort": "Carbs",
+    "edit": "Edit"
   },
   "meal": {
     "breakfast": "Breakfast",
@@ -123,8 +124,6 @@
       "recipes": "No recipes",
       "recipesHint": "Add some recipes first."
     },
-    "createFood": "Add new food",
-    "quickAddCalories": "Quick add calories",
     "sheet": {
       "meal": "Meal",
       "amount": "Amount",
@@ -176,7 +175,18 @@
       "waterIntake": "Water intake",
       "waterProgress": "Water progress"
     },
-    "recipeList": "Recipe list"
+    "recipeList": "Recipe list",
+    "action": {
+      "scan": "Scan",
+      "create": "New food",
+      "createAria": "Create new food"
+    },
+    "added": "{name} added",
+    "addUndone": "Entry removed again",
+    "summary": {
+      "total": "{n} entry · {kcal} kcal | {n} entries · {kcal} kcal",
+      "done": "Done"
+    }
   },
   "food": {
     "title": "Foods",
@@ -192,12 +202,10 @@
       "recent": "Recent"
     },
     "global": {
-      "header": "Community database",
-      "searching": "Searching database …"
+      "header": "Community database"
     },
     "empty": {
       "noResults": "No results",
-      "noResultsHint": "No food found for «{query}».",
       "favorites": "No favorites",
       "favoritesHint": "Tap {icon} on a food item to save it.",
       "recent": "No activity yet",
@@ -228,7 +236,9 @@
       "macroDeviation": "deviating from {n} kcal (stated)",
       "namePlaceholder": "e.g. Oatmeal",
       "brandPlaceholder": "e.g. Kaufland",
-      "errorDelete": "Delete failed."
+      "errorDelete": "Delete failed.",
+      "missingCalories": "Open Food Facts has no calories for this product. Please add them per 100 g from the package.",
+      "unknown": "unknown"
     },
     "edit": {
       "notFound": "Food not found.",
@@ -236,7 +246,8 @@
       "deleteItem": "Delete food",
       "deleteTitle": "Delete?",
       "deleteBody": "{name} will be permanently removed. This action cannot be undone."
-    }
+    },
+    "created": "“{name}” created"
   },
   "scan": {
     "cameraStarting": "Starting camera …",
@@ -250,7 +261,12 @@
     "saveAndAdd": "Save & add",
     "addManually": "Add manually",
     "scannerLabel": "Barcode scanner",
-    "searchBarcode": "Search barcode"
+    "searchBarcode": "Search barcode",
+    "errorTitle": "Could not look up the product",
+    "errorHint": "Check your connection and try again.",
+    "missingCalories": "This product has no calorie information",
+    "complete": "Add calories",
+    "unnamed": "Unnamed product"
   },
   "weight": {
     "title": "Weight",
@@ -281,7 +297,12 @@
     "weightAria": "Weight in kilograms",
     "dateAria": "Entry date",
     "noteLabel": "Note",
-    "entriesLabel": "Weight entries"
+    "entriesLabel": "Weight entries",
+    "replaced": "Replaced {kg} kg from the same day",
+    "replaceUndone": "Previous value restored",
+    "willReplace": "This day already has {kg} kg. Saving replaces it.",
+    "deleted": "Weight of {date} deleted",
+    "editTitle": "Edit weight"
   },
   "history": {
     "title": "Statistics",
@@ -351,7 +372,9 @@
     "waistAria": "Waist circumference in centimeters",
     "hipAria": "Hip circumference in centimeters",
     "categoriesLabel": "Category reference",
-    "entriesLabel": "Body fat entries"
+    "entriesLabel": "Body fat entries",
+    "deleted": "Measurement of {date} deleted",
+    "editTitle": "Edit measurement"
   },
   "activity": {
     "title": "Activity",
@@ -369,7 +392,11 @@
     "emptyHint": "Log your first activity to add burned calories to your daily goal.",
     "todayBurnedLabel": "Calories burned today",
     "durationAria": "Duration in minutes",
-    "entriesLabel": "Activity entries"
+    "entriesLabel": "Activity entries",
+    "deleted": "“{name}” deleted",
+    "editTitle": "Edit activity",
+    "savedFor": "Saved for {date}",
+    "noFuture": "Activities cannot be logged in advance"
   },
   "settings": {
     "title": "Settings",
@@ -519,7 +546,6 @@
     "addIngredient": "Add ingredient",
     "removeIngredient": "Remove {name}",
     "perServing": "Per serving",
-    "noFoodFound": "No food found.",
     "description": "Description",
     "descriptionPlaceholder": "Short description …",
     "ingredients": "Ingredients",
@@ -529,9 +555,11 @@
       "namePlaceholder": "e.g. Chicken and rice",
       "ingSearchPlaceholder": "Search ingredient …",
       "ingSearchAria": "Search ingredient",
-      "results": "Search results",
       "ingEmptyHint": "Search for ingredients and add them.",
-      "save": "Save recipe"
+      "save": "Save recipe",
+      "leaveTitle": "Discard recipe?",
+      "leaveBody": "The recipe has not been saved yet. Name and ingredients will be lost.",
+      "leaveConfirm": "Discard"
     },
     "edit": {
       "titleFallback": "Recipe",
@@ -713,6 +741,14 @@
         "loadFailed": "Could not load submissions.",
         "saveFailed": "Save failed. Please try again.",
         "deleteFailed": "Delete failed. Please try again."
+      },
+      "correction": {
+        "badge": "Correction",
+        "community": "Replaces the approved version",
+        "original": "Original values",
+        "spoken": "{label}: was {before}, now {after}",
+        "before": "was {value}",
+        "unknown": "unknown"
       }
     }
   },
@@ -766,5 +802,30 @@
     },
     "loginAgain": "Log in again",
     "continueWithout": "Continue without account"
+  },
+  "foodSearch": {
+    "noHits": "No results for “{query}”",
+    "create": "Create food",
+    "offline": "Online search unavailable, only your own foods were searched"
+  },
+  "repeat": {
+    "yesterday": "Same as yesterday",
+    "previousDay": "Same as the day before",
+    "meta": "{n} entry · {kcal} kcal | {n} entries · {kcal} kcal"
+  },
+  "water": {
+    "open": "Water: {total} of {goal} ml, show entries",
+    "total": "{total} of {goal} ml",
+    "added": "{n} ml of water added",
+    "addUndone": "Water removed again",
+    "deleted": "{n} ml deleted",
+    "delete": "Delete {n} ml",
+    "amountAria": "Amount in millilitres",
+    "empty": "No water logged on this day yet"
+  },
+  "quickMenu": {
+    "open": "Quick add",
+    "label": "Quick add",
+    "food": "Food"
   }
 }

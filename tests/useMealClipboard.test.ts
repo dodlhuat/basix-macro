@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref, type Ref } from 'vue'
 import { useMealClipboard } from '../app/composables/useMealClipboard'
+import { useUndo } from '../app/composables/useUndo'
 import { useDiaryStore } from '../app/stores/diary'
 import { useMealClipboardStore } from '../app/stores/mealClipboard'
 
@@ -71,10 +72,10 @@ describe('useMealClipboard', () => {
     await meals.paste('lunch')
     expect(await activeOn('2026-03-11')).toHaveLength(1)
 
-    await meals.runUndo()
+    await useUndo().runUndo()
     expect(await activeOn('2026-03-11')).toHaveLength(0)
     expect(await activeOn(TUESDAY)).toHaveLength(1)
-    expect(meals.undo.value).toBeNull()
+    expect(useUndo().undo.value).toBeNull()
   })
 
   it('pastes once on a double tap', async () => {
@@ -88,13 +89,13 @@ describe('useMealClipboard', () => {
     const meals = useMealClipboard(ref(TUESDAY))
     meals.copy([entry(), entry({ id: 'b', food_item_id: 'gone' })], 'breakfast')
     await meals.paste('lunch')
-    expect(meals.undo.value!.message).toBe('mealClipboard.pastedSkippedToast {"n":1,"skipped":1}')
+    expect(useUndo().undo.value!.message).toBe('mealClipboard.pastedSkippedToast {"n":1,"skipped":1}')
 
-    meals.dismissUndo()
+    useUndo().dismissUndo()
     meals.copy([entry({ food_item_id: 'gone' })], 'breakfast')
     await meals.paste('dinner')
     expect(showToast).toHaveBeenLastCalledWith('mealClipboard.nothingPasted', 'error')
-    expect(meals.undo.value).toBeNull()
+    expect(useUndo().undo.value).toBeNull()
     expect(meals.pastingMeal.value).toBeNull()
   })
 
@@ -104,7 +105,28 @@ describe('useMealClipboard', () => {
     await useMealClipboard(ref(MONDAY)).deleteEntryWithUndo({ id: 'entry-1', food_item_name: 'Haferflocken' })
     expect(await activeOn(MONDAY)).toHaveLength(0)
 
-    await useMealClipboard(ref(TUESDAY)).runUndo()
+    await useDiaryStore().loadForDate(TUESDAY)
+    await useUndo().runUndo()
+    expect(useDiaryStore().activeDate).toBe(TUESDAY)
     expect(await activeOn(MONDAY)).toHaveLength(1)
+  })
+
+  it('repeats a meal of the day before, without touching the clipboard', async () => {
+    await db.diary_entries.bulkAdd([
+      makeEntry({ date: MONDAY }),
+      makeEntry({ id: 'lunch', date: MONDAY, meal_type: 'lunch' }),
+    ])
+    await useDiaryStore().loadForDate(TUESDAY)
+    const meals = useMealClipboard(ref(TUESDAY))
+    expect(meals.previousMeal('breakfast').map(e => e.id)).toEqual(['entry-1'])
+    expect(meals.previousMeal('dinner')).toEqual([])
+
+    await meals.repeatPreviousMeal('breakfast')
+    expect((await activeOn(TUESDAY)).map(e => e.meal_type)).toEqual(['breakfast'])
+    expect(meals.clipboard.hasContent).toBe(false)
+
+    await useUndo().runUndo()
+    expect(await activeOn(TUESDAY)).toHaveLength(0)
+    expect(await activeOn(MONDAY)).toHaveLength(2)
   })
 })

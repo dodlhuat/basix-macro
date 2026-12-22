@@ -74,7 +74,8 @@ export function mergeSearchResults<L extends SearchableFood, G extends Searchabl
 // ─── API call ───────────────────────────────────────────────────────────────
 
 export function useGlobalFoodSearch() {
-  async function searchGlobalFoods(query: string): Promise<GlobalFoodResult[]> {
+  /** `null` if the search could not be reached, as opposed to no hits. */
+  async function searchGlobalFoods(query: string): Promise<GlobalFoodResult[] | null> {
     const authStore = useAuthStore()
     if (!authStore.isAuthenticated || !query.trim()) return []
 
@@ -83,7 +84,7 @@ export function useGlobalFoodSearch() {
       const response = await get<{ data: GlobalFoodResult[] }>('/global-foods', { q: query })
       return (response.data ?? []).filter(item => item.calories_per_100g > 0)
     } catch {
-      return []
+      return null
     }
   }
 

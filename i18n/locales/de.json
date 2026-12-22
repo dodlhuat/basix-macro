@@ -47,7 +47,8 @@
     "waterAdd": "{amount} Wasser hinzufügen",
     "deltaVsPrevious": "Veränderung zum vorherigen Eintrag",
     "deleteEntryOn": "Eintrag vom {date} löschen",
-    "carbsShort": "Kohlenhydr."
+    "carbsShort": "Kohlenhydr.",
+    "edit": "Bearbeiten"
   },
   "meal": {
     "breakfast": "Frühstück",
@@ -123,8 +124,6 @@
       "recipes": "Keine Rezepte",
       "recipesHint": "Leg zuerst Rezepte an."
     },
-    "createFood": "Neues Lebensmittel anlegen",
-    "quickAddCalories": "Kalorien schnell hinzufügen",
     "sheet": {
       "meal": "Mahlzeit",
       "amount": "Menge",
@@ -176,7 +175,18 @@
       "waterIntake": "Wasseraufnahme",
       "waterProgress": "Wasserfortschritt"
     },
-    "recipeList": "Rezeptliste"
+    "recipeList": "Rezeptliste",
+    "action": {
+      "scan": "Scannen",
+      "create": "Neu anlegen",
+      "createAria": "Neues Lebensmittel anlegen"
+    },
+    "added": "{name} hinzugefügt",
+    "addUndone": "Eintrag wieder entfernt",
+    "summary": {
+      "total": "{n} Eintrag · {kcal} kcal | {n} Einträge · {kcal} kcal",
+      "done": "Fertig"
+    }
   },
   "food": {
     "title": "Lebensmittel",
@@ -192,12 +202,10 @@
       "recent": "Zuletzt"
     },
     "global": {
-      "header": "Community-Datenbank",
-      "searching": "Datenbank wird durchsucht …"
+      "header": "Community-Datenbank"
     },
     "empty": {
       "noResults": "Keine Treffer",
-      "noResultsHint": "Kein Lebensmittel gefunden für «{query}».",
       "favorites": "Keine Favoriten",
       "favoritesHint": "Tippe auf {icon} bei einem Lebensmittel, um es zu speichern.",
       "recent": "Noch keine Aktivität",
@@ -228,7 +236,9 @@
       "macroDeviation": "abweichend von {n} kcal (Angabe)",
       "namePlaceholder": "z. B. Haferflocken",
       "brandPlaceholder": "z. B. Kaufland",
-      "errorDelete": "Löschen fehlgeschlagen."
+      "errorDelete": "Löschen fehlgeschlagen.",
+      "missingCalories": "Open Food Facts hat für dieses Produkt keine Kalorien. Bitte je 100 g von der Verpackung ergänzen.",
+      "unknown": "unbekannt"
     },
     "edit": {
       "notFound": "Lebensmittel nicht gefunden.",
@@ -236,7 +246,8 @@
       "deleteItem": "Lebensmittel löschen",
       "deleteTitle": "Löschen?",
       "deleteBody": "{name} wird dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden."
-    }
+    },
+    "created": "„{name}“ angelegt"
   },
   "scan": {
     "cameraStarting": "Kamera wird gestartet …",
@@ -250,7 +261,12 @@
     "saveAndAdd": "Speichern & hinzufügen",
     "addManually": "Manuell anlegen",
     "scannerLabel": "Barcode-Scanner",
-    "searchBarcode": "Barcode suchen"
+    "searchBarcode": "Barcode suchen",
+    "errorTitle": "Produkt konnte nicht gesucht werden",
+    "errorHint": "Prüfe die Verbindung und versuche es erneut.",
+    "missingCalories": "Für dieses Produkt fehlen die Kalorien",
+    "complete": "Ergänzen",
+    "unnamed": "Unbenanntes Produkt"
   },
   "weight": {
     "title": "Gewicht",
@@ -281,7 +297,12 @@
     "weightAria": "Gewicht in Kilogramm",
     "dateAria": "Datum des Eintrags",
     "noteLabel": "Notiz",
-    "entriesLabel": "Gewichtseinträge"
+    "entriesLabel": "Gewichtseinträge",
+    "replaced": "{kg} kg vom selben Tag ersetzt",
+    "replaceUndone": "Vorheriger Wert wiederhergestellt",
+    "willReplace": "Für diesen Tag gibt es schon {kg} kg. Speichern ersetzt den Wert.",
+    "deleted": "Gewicht vom {date} gelöscht",
+    "editTitle": "Gewicht bearbeiten"
   },
   "history": {
     "title": "Verlauf",
@@ -351,7 +372,9 @@
     "waistAria": "Taillenumfang in Zentimeter",
     "hipAria": "Hüftumfang in Zentimeter",
     "categoriesLabel": "Kategorie-Referenz",
-    "entriesLabel": "Körperfett-Einträge"
+    "entriesLabel": "Körperfett-Einträge",
+    "deleted": "Messung vom {date} gelöscht",
+    "editTitle": "Messung bearbeiten"
   },
   "activity": {
     "title": "Aktivität",
@@ -369,7 +392,11 @@
     "emptyHint": "Erfasse deine erste Aktivität, um verbrannte Kalorien zu deinem Tagesziel zu addieren.",
     "todayBurnedLabel": "Heute verbrannte Kalorien",
     "durationAria": "Dauer in Minuten",
-    "entriesLabel": "Aktivitätseinträge"
+    "entriesLabel": "Aktivitätseinträge",
+    "deleted": "„{name}“ gelöscht",
+    "editTitle": "Aktivität bearbeiten",
+    "savedFor": "Für {date} gespeichert",
+    "noFuture": "Aktivitäten lassen sich nicht im Voraus erfassen"
   },
   "settings": {
     "title": "Einstellungen",
@@ -519,7 +546,6 @@
     "addIngredient": "Zutat hinzufügen",
     "removeIngredient": "{name} entfernen",
     "perServing": "Pro Portion",
-    "noFoodFound": "Kein Lebensmittel gefunden.",
     "description": "Beschreibung",
     "descriptionPlaceholder": "Kurze Beschreibung …",
     "ingredients": "Zutaten",
@@ -529,9 +555,11 @@
       "namePlaceholder": "z. B. Hähnchen mit Reis",
       "ingSearchPlaceholder": "Zutat suchen …",
       "ingSearchAria": "Zutat suchen",
-      "results": "Suchergebnisse",
       "ingEmptyHint": "Suche nach Zutaten und füge sie hinzu.",
-      "save": "Rezept speichern"
+      "save": "Rezept speichern",
+      "leaveTitle": "Rezept verwerfen?",
+      "leaveBody": "Das Rezept ist noch nicht gespeichert. Name und Zutaten gehen verloren.",
+      "leaveConfirm": "Verwerfen"
     },
     "edit": {
       "titleFallback": "Rezept",
@@ -713,6 +741,14 @@
         "loadFailed": "Einreichungen konnten nicht geladen werden.",
         "saveFailed": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
         "deleteFailed": "Löschen fehlgeschlagen. Bitte versuche es erneut."
+      },
+      "correction": {
+        "badge": "Korrektur",
+        "community": "Ersetzt die freigegebene Version",
+        "original": "Ursprüngliche Werte",
+        "spoken": "{label}: vorher {before}, jetzt {after}",
+        "before": "vorher {value}",
+        "unknown": "unbekannt"
       }
     }
   },
@@ -766,5 +802,30 @@
     },
     "loginAgain": "Neu anmelden",
     "continueWithout": "Ohne Konto weiter"
+  },
+  "foodSearch": {
+    "noHits": "Keine Treffer für „{query}“",
+    "create": "Lebensmittel anlegen",
+    "offline": "Online-Suche nicht erreichbar, nur eigene Lebensmittel durchsucht"
+  },
+  "repeat": {
+    "yesterday": "Wie gestern",
+    "previousDay": "Wie am Vortag",
+    "meta": "{n} Eintrag · {kcal} kcal | {n} Einträge · {kcal} kcal"
+  },
+  "water": {
+    "open": "Wasser: {total} von {goal} ml, Einträge anzeigen",
+    "total": "{total} von {goal} ml",
+    "added": "{n} ml Wasser hinzugefügt",
+    "addUndone": "Wasser wieder entfernt",
+    "deleted": "{n} ml gelöscht",
+    "delete": "{n} ml löschen",
+    "amountAria": "Menge in Millilitern",
+    "empty": "Noch kein Wasser an diesem Tag"
+  },
+  "quickMenu": {
+    "open": "Schnell erfassen",
+    "label": "Schnell erfassen",
+    "food": "Lebensmittel"
   }
 }

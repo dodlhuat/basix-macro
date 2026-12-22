@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia'
 import type { FoodItem } from '../../db'
 
+const NUTRIENTS = [
+  'calories_per_100g', 'protein_per_100g', 'carbs_per_100g', 'fat_per_100g', 'fiber_per_100g', 'sugar_per_100g',
+] as const
+
 export const useFoodStore = defineStore('food', () => {
   const items = ref<FoodItem[]>([])
   const searchQuery = ref('')
@@ -83,8 +87,17 @@ export const useFoodStore = defineStore('food', () => {
     return id
   }
 
-  async function updateItem(id: string, data: Partial<FoodItem>): Promise<void> {
+  /**
+   * Correcting the nutrition of a food from Open Food Facts or the community makes it the
+   * user's own ('manual'), which is also what submits it to the community for review.
+   */
+  async function updateItem(id: string, changes: Partial<FoodItem>): Promise<void> {
     const { db } = await import('../../db')
+    const item = await db.food_items.get(id)
+    if (!item) return
+    const isCorrection = item.source !== 'quick_add'
+      && NUTRIENTS.some(key => key in changes && (changes[key] ?? null) !== (item[key] ?? null))
+    const data: Partial<FoodItem> = isCorrection ? { ...changes, source: 'manual' } : changes
     const now = new Date().toISOString()
     await db.food_items.update(id, { ...data, updated_at: now, sync_status: 'dirty' })
     const idx = items.value.findIndex(f => f.id === id)

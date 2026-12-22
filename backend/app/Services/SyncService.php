@@ -112,40 +112,51 @@ class SyncService
     }
 
     /**
-     * Queues newly-pushed, manually-entered food items for admin review in the global database.
-     * Only fires once per local food item (deduped via `source_food_item_id`) and never for
-     * items sourced from Open Food Facts, a barcode link, or the global database itself.
+     * The food items as stored before a push, to tell a correction from e.g. a new `last_used_at`.
+     *
+     * @param  array<int, mixed>  $rows
+     * @return array<string, FoodItem>
+     */
+    public function storedFoodItems(int $userId, array $rows): array
+    {
+        return FoodItem::query()
+            ->where('user_id', $userId)
+            ->whereIn('id', array_filter(array_column($rows, 'id')))
+            ->get()
+            ->keyBy('id')
+            ->all();
+    }
+
+    /**
+     * Queues manually entered or corrected food items for admin review in the global database.
+     * The app marks a food from another source as 'manual' once its nutrition is corrected.
+     *
+     * A food is submitted once. Correcting its nutrition later updates the submission while it is
+     * still pending, and creates a new one after it has been reviewed.
      *
      * @param  array<int, array<string, mixed>>  $rows  The raw request rows for the food_items table
      * @param  array<int, array{id: ?string, status: string}>  $results  This table's push results
+     * @param  array<string, FoodItem>  $before  The stored items before the push, by id
      */
-    public function submitManualFoodItemsToGlobalDatabase(int $userId, array $rows, array $results): void
+    public function submitManualFoodItemsToGlobalDatabase(int $userId, array $rows, array $results, array $before): void
     {
         $appliedIds = collect($results)
             ->where('status', 'applied')
             ->pluck('id')
             ->filter()
+            ->unique()
             ->all();
-
-        if (empty($appliedIds)) {
-            return;
-        }
 
         $rowsById = collect($rows)->keyBy('id');
 
         foreach ($appliedIds as $id) {
             $row = $rowsById->get($id);
-            if (! $row || ($row['source'] ?? null) !== 'manual') {
+            if (! $row || ($row['source'] ?? null) !== 'manual' || ! empty($row['deleted_at'])) {
                 continue;
             }
 
-            $alreadySubmitted = GlobalFoodItem::query()->where('source_food_item_id', $id)->exists();
-            if ($alreadySubmitted) {
-                continue;
-            }
-
-            GlobalFoodItem::query()->create([
-                'id' => (string) Str::uuid(),
+            $submissions = GlobalFoodItem::query()->where('source_food_item_id', $id);
+            $values = [
                 'name' => $row['name'] ?? '',
                 'brand' => $row['brand'] ?? null,
                 'barcode' => $row['barcode'] ?? null,
@@ -155,11 +166,51 @@ class SyncService
                 'fat_per_100g' => $row['fat_per_100g'] ?? 0,
                 'fiber_per_100g' => $row['fiber_per_100g'] ?? null,
                 'sugar_per_100g' => $row['sugar_per_100g'] ?? null,
+            ];
+
+            $stored = $before[$id] ?? null;
+            $isCorrection = $stored && $this->nutritionDiffers($stored, $values);
+
+            if ((clone $submissions)->exists()) {
+                if (! $isCorrection) {
+                    continue;
+                }
+
+                $pending = (clone $submissions)->where('status', 'pending')->first();
+                if ($pending) {
+                    $pending->update($values);
+
+                    continue;
+                }
+            }
+
+            GlobalFoodItem::query()->create([
+                ...$values,
+                'id' => (string) Str::uuid(),
                 'status' => 'pending',
                 'submitted_by' => $userId,
                 'source_food_item_id' => $id,
+                'corrected_from' => $isCorrection ? $stored->only(GlobalFoodItem::NUTRIENTS) : null,
             ]);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function nutritionDiffers(FoodItem $stored, array $values): bool
+    {
+        foreach (GlobalFoodItem::NUTRIENTS as $nutrient) {
+            $old = $stored->getAttribute($nutrient);
+            $new = $values[$nutrient];
+
+            // The columns are single-precision floats, so compare with a tolerance.
+            if (($old === null) !== ($new === null) || abs((float) $old - (float) $new) > 0.005) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

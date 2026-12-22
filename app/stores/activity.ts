@@ -6,11 +6,7 @@ export const useActivityStore = defineStore('activity', () => {
 
   async function loadEntries(): Promise<void> {
     const { db } = await import('../../db')
-    entries.value = await db.activity_entries
-      .orderBy('date')
-      .reverse()
-      .filter(a => !a.deleted_at)
-      .toArray()
+    entries.value = sortNewestFirst(excludeDeleted(await db.activity_entries.toArray()))
   }
 
   async function addEntry(name: string, calories_burned: number, date: string, duration_min?: number): Promise<string> {
@@ -31,13 +27,22 @@ export const useActivityStore = defineStore('activity', () => {
     return id
   }
 
+  async function updateEntry(id: string, changes: Partial<Pick<ActivityEntry, 'name' | 'calories_burned' | 'date' | 'duration_min'>>): Promise<void> {
+    const { db } = await import('../../db')
+    await updateRow(db.activity_entries, id, changes)
+    await loadEntries()
+  }
+
   async function deleteEntry(id: string): Promise<void> {
     const { db } = await import('../../db')
-    const entry = await db.activity_entries.get(id)
-    if (!entry) return
-    const now = new Date().toISOString()
-    await db.activity_entries.put(markDeleted(entry, now))
-    entries.value = entries.value.filter(e => e.id !== id)
+    await softDeleteRow(db.activity_entries, id)
+    await loadEntries()
+  }
+
+  async function restoreEntry(id: string): Promise<void> {
+    const { db } = await import('../../db')
+    await restoreRow(db.activity_entries, id)
+    await loadEntries()
   }
 
   const latestEntry = computed(() =>
@@ -51,5 +56,5 @@ export const useActivityStore = defineStore('activity', () => {
       .reduce((sum, e) => sum + e.calories_burned, 0)
   }
 
-  return { entries, latestEntry, loadEntries, addEntry, deleteEntry, totalBurnedForDate }
+  return { entries, latestEntry, loadEntries, addEntry, updateEntry, deleteEntry, restoreEntry, totalBurnedForDate }
 })

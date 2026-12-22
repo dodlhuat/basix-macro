@@ -179,20 +179,34 @@
           />
         </ul>
 
+        <MealRepeat
+          v-else-if="previousMeal(meal.type).length"
+          :entries="previousMeal(meal.type)"
+          :is-today="isToday"
+          :busy="pastingMeal !== null"
+          @repeat="repeat(meal.type)"
+        />
         <p v-else class="diary__meal-empty">{{ $t('diary.diaryPage.emptyEntry') }}</p>
       </div>
     </section>
 
     <!-- Water tracker -->
     <section class="diary__water card card-bordered" :aria-label="$t('diary.diaryPage.waterIntake')">
-      <div class="diary__water-header">
+      <button
+        type="button"
+        class="diary__water-header diary__water-open"
+        :aria-label="$t('water.open', { total: totalWater, goal: waterGoal })"
+        aria-haspopup="dialog"
+        @click="waterSheetOpen = true"
+      >
         <AppIcon name="water_drop" class="diary__water-icon" size="1.25rem" />
         <span class="diary__water-title">{{ $t('dashboard.water') }}</span>
         <span class="diary__water-amount">
           {{ totalWater }}<span class="diary__water-unit">ml</span>
         </span>
         <span class="diary__water-goal">/ {{ waterGoal }} ml</span>
-      </div>
+        <AppIcon name="chevron_right" size="1.125rem" class="diary__water-chevron" />
+      </button>
 
       <div class="progress diary__water-progress">
         <div
@@ -231,7 +245,8 @@
 
   </div>
 
-  <MealUndoBar :date="date" />
+
+  <WaterSheet :open="waterSheetOpen" :date="date" :goal="waterGoal" @close="waterSheetOpen = false" />
 
   <!-- Save-meal-as-recipe bottom sheet -->
   <Teleport to="body">
@@ -545,9 +560,9 @@ const waterPercent = computed(() =>
   )
 )
 
-async function addWaterAmount(amount: number): Promise<void> {
-  await diaryStore.addWater(amount, date.value)
-}
+const { addWater } = useWaterLog()
+const addWaterAmount = (amount: number) => addWater(amount, date.value)
+const waterSheetOpen = ref(false)
 
 // ─── Meal sections ────────────────────────────────────────────────────────────
 
@@ -576,7 +591,14 @@ const mealSections = computed<MealSection[]>(() =>
 )
 
 // ─── Meal clipboard (copy / paste / undo) ───────────────────────────────────────
-const { clipboard, pastedMeal, pastingMeal, isSource, copy, paste } = useMealClipboard(date)
+const { clipboard, pastedMeal, pastingMeal, isSource, copy, paste, previousMeal, repeatPreviousMeal } = useMealClipboard(date)
+
+// The button disappears with the first pasted entry: keep focus in this meal.
+async function repeat(type: MealType) {
+  const meal = document.activeElement?.closest('[data-meal]')
+  await repeatPreviousMeal(type)
+  meal?.querySelector<HTMLElement>('[data-meal-focus]')?.focus()
+}
 
 function addEntry(mealType: MealType): void {
   navigateTo(`/diary/add?date=${date.value}&meal=${mealType}`)
@@ -1264,4 +1286,26 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
   pointer-events: none;
   user-select: none;
 }
+.diary__water-open {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.diary__water-chevron { color: var(--secondary-text); }
 </style>

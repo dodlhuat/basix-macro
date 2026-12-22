@@ -27,6 +27,7 @@ class GlobalFoodItemResource extends JsonResource
             'fat_per_100g' => $this->fat_per_100g,
             'fiber_per_100g' => $this->fiber_per_100g,
             'sugar_per_100g' => $this->sugar_per_100g,
+            'previous' => $this->previousValues(),
             'status' => $this->status,
             'submitted_by' => $this->submitted_by,
             'reviewed_by' => $this->reviewed_by,

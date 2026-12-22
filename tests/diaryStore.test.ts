@@ -139,7 +139,7 @@ describe('pasting a meal', () => {
     expect(skipped).toBe(2)
     expect(store.entries[0]).toMatchObject({ date: '2026-03-12', meal_type: 'snack', calories_total: 123, sync_status: 'local' })
 
-    await store.undoPaste(ids, '2026-03-12')
+    await store.removeEntries(ids, '2026-03-12')
     expect(store.entries).toHaveLength(0)
   })
 
@@ -163,5 +163,64 @@ describe('getLastAmountForFood', () => {
     const store = useDiaryStore()
     expect(await store.getLastAmountForFood('food-1')).toBe(80)
     expect(await store.getLastAmountForFood('never')).toBeNull()
+  })
+})
+
+describe('adding returns the entry id', () => {
+  it('so that it can be undone', async () => {
+    const store = useDiaryStore()
+    const food = makeFood()
+    await db.food_items.add(food)
+    await db.recipes.add(recipe)
+    const ids = [
+      await store.addEntry({ date: DAY, meal_type: 'lunch', food_item_id: food.id, amount_g: 50, food }),
+      await store.addQuickEntry({ date: DAY, meal_type: 'lunch', calories: 100 }),
+      await store.addRecipeEntry({ date: DAY, meal_type: 'lunch', recipe_id: 'recipe-1', servings: 1, calories_per_serving: 1, protein_per_serving_g: 1, carbs_per_serving_g: 1, fat_per_serving_g: 1 }),
+    ]
+    expect(store.entries.map(e => e.id).sort()).toEqual([...ids].sort())
+    await store.removeEntries(ids, DAY)
+    expect(store.entries).toHaveLength(0)
+  })
+
+  it('and undoing does not switch the day on screen', async () => {
+    const store = useDiaryStore()
+    const id = await store.addQuickEntry({ date: DAY, meal_type: 'lunch', calories: 100 })
+    await store.loadForDate('2026-03-15')
+    await store.removeEntries([id], DAY)
+    expect(store.activeDate).toBe('2026-03-15')
+    expect((await db.diary_entries.get(id))!.deleted_at).toBeTruthy()
+  })
+})
+
+describe('correcting water', () => {
+  it('changes, deletes and restores an entry', async () => {
+    const store = useDiaryStore()
+    await store.loadForDate(DAY)
+    const id = await store.addWater(1000, DAY)
+    await store.updateWater(id, 250)
+    expect(store.totalWater).toBe(250)
+    await store.updateWater(id, 0)
+    expect(store.totalWater).toBe(250)
+    await store.deleteWater(id)
+    expect(store.totalWater).toBe(0)
+    await store.restoreWater(id)
+    expect(store.totalWater).toBe(250)
+    expect((await db.water_entries.get(id))!.sync_status).toBe('dirty')
+  })
+})
+
+describe('entries of the previous day', () => {
+  it('contains only what can be logged again', async () => {
+    await db.food_items.bulkAdd([makeFood(), makeFood({ id: 'gone', deleted_at: DAY }), makeFood({ id: 'quick', name: 'Pizza', source: 'quick_add' })])
+    await db.diary_entries.bulkAdd([
+      makeEntry({ id: 'ok', date: '2026-02-28' }),
+      makeEntry({ id: 'quick', date: '2026-02-28', food_item_id: 'quick' }),
+      makeEntry({ id: 'food-deleted', date: '2026-02-28', food_item_id: 'gone' }),
+      makeEntry({ id: 'entry-deleted', date: '2026-02-28', deleted_at: DAY }),
+      makeEntry({ id: 'older', date: '2026-02-27' }),
+    ])
+    const store = useDiaryStore()
+    await store.loadForDate('2026-03-01')
+    expect(store.previousDayEntries.map(e => [e.id, e.is_quick_add]).sort()).toEqual([['ok', false], ['quick', true]])
   })
 })

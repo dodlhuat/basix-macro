@@ -167,6 +167,10 @@
           >
         </div>
       </div>
+      <p v-if="willReplace" class="weight__replace-hint" role="status">
+        <AppIcon name="info" size="0.9rem" />
+        {{ willReplace }}
+      </p>
       <button
         class="button button-primary weight__form-submit"
         :disabled="isSaving || !isWeightValid"
@@ -196,26 +200,25 @@
           class="weight__item"
           :style="{ animationDelay: `${Math.min(idx, 14) * 30}ms` }"
         >
-          <div class="weight__item-body">
-            <span class="weight__item-date">{{ formatDate(entry.date) }}</span>
-            <span v-if="entry.note" class="weight__item-note">{{ entry.note }}</span>
-          </div>
-          <div class="weight__item-meta">
+          <button type="button" class="weight__item-open" aria-haspopup="dialog" @click="openEdit(entry)">
+            <span class="weight__item-body">
+              <span class="weight__item-date">{{ formatDate(entry.date) }}</span>
+              <span v-if="entry.note" class="weight__item-note">{{ entry.note }}</span>
+            </span>
             <span class="weight__item-weight">
               {{ entry.weight_kg.toFixed(1) }}<span class="weight__item-unit"> kg</span>
             </span>
-            <span
-              v-if="entryDelta(idx) !== null"
-              class="badge"
-              :class="entryDeltaBadgeClass(idx)"
-              :aria-label="$t('common.deltaVsPrevious')"
-            >
+            <span v-if="entryDelta(idx) !== null" class="badge" :class="entryDeltaBadgeClass(idx)">
+              <span class="weight__sr">{{ $t('common.deltaVsPrevious') }}</span>
               {{ entryDeltaDisplay(idx) }}
             </span>
+            <span class="weight__sr">{{ $t('common.edit') }}</span>
+          </button>
+          <div class="weight__item-meta">
             <button
               class="button button-icon weight__item-delete"
               :aria-label="$t('common.deleteEntryOn', { date: formatDate(entry.date) })"
-              @click="handleDelete(entry.id)"
+              @click="handleDelete(entry)"
             >
               <AppIcon name="delete" size="1.125rem" />
             </button>
@@ -229,11 +232,46 @@
       </div>
     </section>
 
+    <AppSheet :open="!!editing" :title="$t('weight.editTitle')" initial-focus="#weight-edit-value" @close="editing = null">
+      <form id="weight-edit" class="weight__edit" @submit.prevent="saveEdit">
+        <div class="weight__form-row">
+          <div class="form-group weight__form-group">
+            <label class="weight__field-label" for="weight-edit-value">{{ $t('weight.weightLabel') }}</label>
+            <div class="input-group">
+              <input id="weight-edit-value" v-model="editForm.weight" type="number" inputmode="decimal" step="0.1" min="20" max="300" class="weight__weight-input">
+              <span class="weight__input-unit">kg</span>
+            </div>
+          </div>
+          <div class="form-group weight__form-group">
+            <label class="weight__field-label" for="weight-edit-date">{{ $t('weight.dateLabel') }}</label>
+            <div class="input-group">
+              <input id="weight-edit-date" v-model="editForm.date" type="date" :max="todayStr">
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="weight__field-label" for="weight-edit-note">{{ $t('weight.noteLabel') }}</label>
+          <div class="input-group">
+            <input id="weight-edit-note" v-model="editForm.note" type="text" maxlength="200" enterkeyhint="done">
+          </div>
+        </div>
+        <p v-if="editWillReplace" class="weight__replace-hint" role="status">
+          <AppIcon name="info" size="0.9rem" />
+          {{ editWillReplace }}
+        </p>
+      </form>
+      <template #footer>
+        <button type="button" class="button" @click="editing = null">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="weight-edit" class="button button-primary" :disabled="!isEditValid">{{ $t('common.save') }}</button>
+      </template>
+    </AppSheet>
+
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ChartSeries } from '@dodlhuat/basix/js/chart.js'
+import type { WeightEntry } from '../../../db'
 
 definePageMeta({ title: 'Weight' })
 
@@ -427,26 +465,44 @@ const weeklyTrendBadgeClass = computed(() => {
 
 const todayStr: string = toLocalDateStr(new Date())
 const newWeightStr = ref('')
-const newDate = ref(todayStr)
+// The dashboard's quick menu asks for the day it was showing.
+const route = useRoute()
+const queryDate = String(route.query.date ?? '')
+const newDate = ref(/^\d{4}-\d{2}-\d{2}$/.test(queryDate) && queryDate <= todayStr ? queryDate : todayStr)
 const dateInputRef = ref<HTMLInputElement | null>(null)
 useBasixDatepicker(dateInputRef, newDate)
 const newNote = ref('')
 const isSaving = ref(false)
 
-const isWeightValid = computed(() => {
-  const v = parseFloat(newWeightStr.value)
-  return !isNaN(v) && v >= 20 && v <= 300
-})
+const inRange = (value: string | number) => Number(value) >= 20 && Number(value) <= 300
+const isWeightValid = computed(() => inRange(newWeightStr.value))
+
+const formatKg = (kg: number) =>
+  kg.toLocaleString(locale.value === 'en' ? 'en-US' : 'de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+// One weight per day: say so before saving replaces one.
+function replaceHint(date: string, ownId?: string): string {
+  const other = entries.value.find(e => e.date === date && e.id !== ownId)
+  return other ? t('weight.willReplace', { kg: formatKg(other.weight_kg) }) : ''
+}
+const willReplace = computed(() => replaceHint(newDate.value))
+
+const { offerUndo } = useUndo()
+
+async function saveWeight(input: { id?: string, weight_kg: number, date: string, note?: string }) {
+  const { replaced, undo } = await weightStore.saveEntry(input)
+  if (replaced[0]) offerUndo(t('weight.replaced', { kg: formatKg(replaced[0].weight_kg) }), t('weight.replaceUndone'), undo)
+}
 
 async function handleSave() {
   if (!isWeightValid.value || isSaving.value) return
   isSaving.value = true
   try {
-    await weightStore.addEntry(
-      parseFloat(newWeightStr.value),
-      newDate.value,
-      newNote.value.trim() || undefined,
-    )
+    await saveWeight({
+      weight_kg: Number(newWeightStr.value),
+      date: newDate.value,
+      note: newNote.value.trim() || undefined,
+    })
     newWeightStr.value = ''
     newNote.value = ''
     newDate.value = todayStr
@@ -454,6 +510,27 @@ async function handleSave() {
   finally {
     isSaving.value = false
   }
+}
+
+// ─── Editing an entry ─────────────────────────────────────────────────────────
+
+const editing = ref<string | null>(null)
+const editForm = reactive({ weight: '' as string | number, date: todayStr, note: '' })
+const isEditValid = computed(() => inRange(editForm.weight) && !!editForm.date && editForm.date <= todayStr)
+const editWillReplace = computed(() => editing.value ? replaceHint(editForm.date, editing.value) : '')
+
+function openEdit(entry: WeightEntry) {
+  editForm.weight = entry.weight_kg
+  editForm.date = entry.date
+  editForm.note = entry.note ?? ''
+  editing.value = entry.id
+}
+
+async function saveEdit() {
+  const id = editing.value
+  if (!id || !isEditValid.value) return
+  editing.value = null
+  await saveWeight({ id, weight_kg: Number(editForm.weight), date: editForm.date, note: editForm.note.trim() || undefined })
 }
 
 // ─── History list ─────────────────────────────────────────────────────────────
@@ -481,8 +558,9 @@ function entryDeltaBadgeClass(idx: number): string {
   return d < 0 ? 'badge-success' : 'badge-error'
 }
 
-async function handleDelete(id: string) {
-  await weightStore.deleteEntry(id)
+async function handleDelete(entry: WeightEntry) {
+  await weightStore.deleteEntry(entry.id)
+  offerUndo(t('weight.deleted', { date: formatDate(entry.date) }), t('entry.restored'), () => weightStore.restoreEntry(entry.id))
 }
 
 // ─── Formatting ───────────────────────────────────────────────────────────────
@@ -500,6 +578,12 @@ function formatDate(dateStr: string): string {
 
 onMounted(async () => {
   await Promise.all([userStore.loadUser(), weightStore.loadEntries()])
+  if (route.query.log) {
+    await nextTick()
+    const input = document.getElementById('weight-input')
+    input?.scrollIntoView({ block: 'center' })
+    input?.focus({ preventScroll: true })
+  }
 })
 </script>
 
@@ -889,6 +973,51 @@ onMounted(async () => {
   &:focus-visible {
     color: var(--error);
   }
+}
+
+.weight__item-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(#{$spacing} * 0.375);
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.weight__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.weight__replace-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: calc(#{$spacing} * 0.5) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--secondary-text);
 }
 
 // ─── Empty state ──────────────────────────────────────────────────────────────

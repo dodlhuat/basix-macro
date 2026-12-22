@@ -347,3 +347,23 @@ body:has(.app-fab) .toast {
 body:has(.undo-bar) .toast {
   bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
 }
+
+// The add page's summary bar (diary/add) takes the bottom edge: everything else moves up.
+// Touch devices hide it while typing, so it never fights with the keyboard.
+body:has(.add-summary) .undo-bar {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+body:has(.add-summary) .toast {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+body:has(.add-summary):has(.undo-bar) .toast {
+  bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (pointer: coarse) {
+  body:has(.diary-add__search-input:focus) .add-summary {
+    visibility: hidden;
+  }
+}

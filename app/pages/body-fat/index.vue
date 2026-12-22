@@ -260,26 +260,25 @@
             class="body-fat__item"
             :style="{ animationDelay: `${Math.min(idx, 14) * 30}ms` }"
           >
-            <div class="body-fat__item-body">
-              <span class="body-fat__item-date">{{ formatDate(entry.date) }}</span>
-              <span class="body-fat__item-cat">{{ categoryLabelForEntry(entry) }}</span>
-            </div>
-            <div class="body-fat__item-meta">
+            <button type="button" class="body-fat__item-open" aria-haspopup="dialog" @click="openEdit(entry)">
+              <span class="body-fat__item-body">
+                <span class="body-fat__item-date">{{ formatDate(entry.date) }}</span>
+                <span class="body-fat__item-cat">{{ categoryLabelForEntry(entry) }}</span>
+              </span>
               <span class="body-fat__item-value">
                 {{ entry.body_fat_percent.toFixed(1) }}<span class="body-fat__item-unit"> %</span>
               </span>
-              <span
-                v-if="entryDelta(idx) !== null"
-                class="badge"
-                :class="entryDeltaBadgeClass(idx)"
-                :aria-label="$t('common.deltaVsPrevious')"
-              >
+              <span v-if="entryDelta(idx) !== null" class="badge" :class="entryDeltaBadgeClass(idx)">
+                <span class="body-fat__sr">{{ $t('common.deltaVsPrevious') }}</span>
                 {{ entryDeltaDisplay(idx) }}
               </span>
+              <span class="body-fat__sr">{{ $t('common.edit') }}</span>
+            </button>
+            <div class="body-fat__item-meta">
               <button
                 class="button button-icon body-fat__item-delete"
                 :aria-label="$t('common.deleteEntryOn', { date: formatDate(entry.date) })"
-                @click="handleDelete(entry.id)"
+                @click="handleDelete(entry)"
               >
                 <AppIcon name="delete" size="1.125rem" />
               </button>
@@ -295,11 +294,43 @@
 
     </template>
 
+    <AppSheet :open="!!editing" :title="$t('bodyFat.editTitle')" initial-focus="#bf-edit-waist" @close="editing = null">
+      <form id="bf-edit" class="body-fat__edit" @submit.prevent="saveEdit">
+        <div class="body-fat__form-row">
+          <div v-for="field in editFields" :key="field.key" class="form-group body-fat__form-group">
+            <label class="body-fat__field-label" :for="`bf-edit-${field.key}`">{{ field.label }}</label>
+            <div class="input-group">
+              <input :id="`bf-edit-${field.key}`" v-model="editForm[field.key]" type="number" inputmode="decimal" step="0.1" class="body-fat__num-input">
+              <span class="body-fat__input-unit" aria-hidden="true">cm</span>
+            </div>
+          </div>
+          <div class="form-group body-fat__form-group">
+            <label class="body-fat__field-label" for="bf-edit-date">{{ $t('weight.dateLabel') }}</label>
+            <div class="input-group">
+              <input id="bf-edit-date" v-model="editForm.date" type="date" :max="todayStr">
+            </div>
+          </div>
+        </div>
+        <p class="body-fat__edit-result" role="status">
+          <template v-if="editResult">
+            <strong>{{ editResult.value.toFixed(1) }} %</strong> {{ editCategory }}
+          </template>
+          <template v-else>{{ $t('bodyFat.errorInput') }}</template>
+        </p>
+      </form>
+      <template #footer>
+        <button type="button" class="button" @click="editing = null">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="bf-edit" class="button button-primary" :disabled="!editResult || !editForm.date || editForm.date > todayStr">
+          {{ $t('common.save') }}
+        </button>
+      </template>
+    </AppSheet>
+
   </div>
 </template>
 
 <script setup lang="ts">
-import type { BodyFatCategory } from '~/composables/useBodyFat'
+import { calcPlausibleBodyFat, type BodyFatCategory } from '~/composables/useBodyFat'
 import type { BodyFatEntry } from '../../../db'
 
 definePageMeta({ title: 'Body Fat' })
@@ -620,8 +651,59 @@ function entryDeltaBadgeClass(idx: number): string {
   return d < 0 ? 'badge-success' : 'badge-error'
 }
 
-async function handleDelete(id: string) {
-  await bodyFatStore.deleteEntry(id)
+const { offerUndo } = useUndo()
+
+async function handleDelete(entry: BodyFatEntry) {
+  await bodyFatStore.deleteEntry(entry.id)
+  offerUndo(t('bodyFat.deleted', { date: formatDate(entry.date) }), t('entry.restored'), () => bodyFatStore.restoreEntry(entry.id))
+}
+
+// ─── Editing an entry ───────────────────────────────────────────────────────────
+// Gender and height are those of the measurement, not today's profile.
+
+const editing = ref<BodyFatEntry | null>(null)
+const editForm = reactive({ neck: '' as string | number, waist: '' as string | number, hip: '' as string | number, date: todayStr })
+
+const editFields = computed(() => [
+  { key: 'neck' as const, label: t('bodyFat.neck') },
+  { key: 'waist' as const, label: t('bodyFat.waist') },
+  ...(editing.value?.gender === 'male' ? [] : [{ key: 'hip' as const, label: t('bodyFat.hip') }]),
+])
+
+const editResult = computed(() => editing.value && calcPlausibleBodyFat({
+  gender: editing.value.gender,
+  height_cm: editing.value.height_cm,
+  neck_cm: Number(editForm.neck),
+  waist_cm: Number(editForm.waist),
+  hip_cm: editing.value.gender === 'male' ? undefined : Number(editForm.hip),
+}))
+
+const editCategory = computed(() => {
+  const table = editing.value?.gender === 'male' ? maleCategoryTable.value : femaleCategoryTable.value
+  return table.find(row => row.category === editResult.value?.category)?.label ?? ''
+})
+
+function openEdit(entry: BodyFatEntry) {
+  editForm.neck = entry.neck_cm
+  editForm.waist = entry.waist_cm
+  editForm.hip = entry.hip_cm ?? ''
+  editForm.date = entry.date
+  editing.value = entry
+}
+
+async function saveEdit() {
+  const entry = editing.value
+  const next = editResult.value
+  if (!entry || !next || !editForm.date || editForm.date > todayStr) return
+  editing.value = null
+  await bodyFatStore.updateEntry(entry.id, {
+    date: editForm.date,
+    neck_cm: Number(editForm.neck),
+    waist_cm: Number(editForm.waist),
+    hip_cm: entry.gender === 'male' ? undefined : Number(editForm.hip),
+    body_fat_percent: next.value,
+    category: next.category,
+  })
 }
 
 // ─── Formatting ─────────────────────────────────────────────────────────────────
@@ -1193,6 +1275,53 @@ onMounted(async () => {
   &:hover,
   &:focus-visible {
     color: var(--error);
+  }
+}
+
+.body-fat__item-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(#{$spacing} * 0.375);
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.body-fat__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.body-fat__edit-result {
+  margin: calc(#{$spacing} * 0.5) 0 0;
+  font-size: var(--fs-base-sm);
+  color: var(--secondary-text);
+
+  strong {
+    font-size: var(--fs-xl);
+    color: var(--primary-text);
   }
 }
 

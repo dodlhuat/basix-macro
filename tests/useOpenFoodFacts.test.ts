@@ -10,7 +10,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key: string) => key, locale: { value: 'de' } }),
 }))
 
-const { lookupBarcode, mapToFoodItem, hasCalories } = useOpenFoodFacts()
+const { lookupBarcode, mapToFoodItem, hasCalories, isMissingCalories } = useOpenFoodFacts()
 
 // ─── mapToFoodItem ────────────────────────────────────────────────────────────
 
@@ -149,6 +149,19 @@ describe('hasCalories', () => {
 
   it('is false via energy-kcal_serving without serving_quantity', () => {
     expect(hasCalories({ code: '1', product_name: 'A', nutriments: { 'energy-kcal_serving': 120 } })).toBe(false)
+  })
+})
+
+describe('isMissingCalories', () => {
+  it.each([
+    ['no nutriments', {}, true],
+    ['only macros', { nutriments: { proteins_100g: 10 } }, true],
+    ['a serving of unknown size', { nutriments: { 'energy-kcal_serving': 120 } }, true],
+    ['a real 0, e.g. water', { nutriments: { 'energy-kcal_100g': 0 } }, false],
+    ['calories', { nutriments: { 'energy-kcal_100g': 50 } }, false],
+    ['calories per serving', { serving_quantity: 30, nutriments: { 'energy-kcal_serving': 120 } }, false],
+  ])('%s', (_, product, expected) => {
+    expect(isMissingCalories({ code: '1', product_name: 'A', ...product })).toBe(expected)
   })
 })
 

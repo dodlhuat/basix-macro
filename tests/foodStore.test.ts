@@ -55,3 +55,18 @@ describe('food store', () => {
     expect((await db.food_items.get('apple'))!.deleted_at).toBeTruthy()
   })
 })
+
+describe('correcting a food from another source', () => {
+  it.each(['openfoodfacts', 'global'] as const)('makes a food from %s the user\'s own', async (source) => {
+    await db.food_items.add(makeFood({ id: 'f', source, calories_per_100g: 0 }))
+    await useFoodStore().updateItem('f', { calories_per_100g: 250 })
+    expect(await db.food_items.get('f')).toMatchObject({ source: 'manual', calories_per_100g: 250, sync_status: 'dirty' })
+  })
+
+  it('leaves the source alone when only the name changes', async () => {
+    const food = makeFood({ id: 'f', source: 'openfoodfacts' })
+    await db.food_items.add(food)
+    await useFoodStore().updateItem('f', { name: 'Mein Müsli', calories_per_100g: food.calories_per_100g, fiber_per_100g: food.fiber_per_100g })
+    expect(await db.food_items.get('f')).toMatchObject({ source: 'openfoodfacts', name: 'Mein Müsli' })
+  })
+})

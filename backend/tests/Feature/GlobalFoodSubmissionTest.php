@@ -123,4 +123,77 @@ class GlobalFoodSubmissionTest extends TestCase
         $response->assertOk();
         $this->assertEmpty($response->json('data'));
     }
+
+    private function push(User $user, array $row): void
+    {
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/sync', ['tables' => ['food_items' => [$row]]])
+            ->assertOk();
+    }
+
+    public function test_correcting_a_food_from_openfoodfacts_submits_it(): void
+    {
+        $user = User::factory()->create();
+        $row = $this->foodItemPayload(['source' => 'openfoodfacts', 'barcode' => '1111111111111', 'calories_per_100g' => 0]);
+        $this->push($user, $row);
+        $this->assertDatabaseCount('global_food_items', 0);
+
+        $this->push($user, [...$row, 'source' => 'manual', 'calories_per_100g' => 52, 'updated_at' => '2026-01-02T00:00:00.000Z']);
+
+        $this->assertDatabaseCount('global_food_items', 1);
+        $this->assertDatabaseHas('global_food_items', [
+            'source_food_item_id' => $row['id'], 'barcode' => '1111111111111', 'calories_per_100g' => 52, 'status' => 'pending',
+        ]);
+    }
+
+    public function test_a_further_correction_updates_the_pending_submission(): void
+    {
+        $user = User::factory()->create();
+        $row = $this->foodItemPayload();
+        $this->push($user, $row);
+        $this->push($user, [...$row, 'calories_per_100g' => 60, 'updated_at' => '2026-01-02T00:00:00.000Z']);
+
+        $this->assertDatabaseCount('global_food_items', 1);
+        $this->assertDatabaseHas('global_food_items', ['source_food_item_id' => $row['id'], 'calories_per_100g' => 60]);
+    }
+
+    public function test_a_correction_after_the_review_is_submitted_again_but_mere_use_is_not(): void
+    {
+        $user = User::factory()->create();
+        $row = $this->foodItemPayload();
+        $this->push($user, $row);
+        // The admin adjusted the value while approving.
+        GlobalFoodItem::query()->update(['status' => 'approved', 'calories_per_100g' => 55]);
+
+        $this->push($user, [...$row, 'last_used_at' => '2026-01-02T00:00:00.000Z', 'updated_at' => '2026-01-02T00:00:00.000Z']);
+        $this->assertDatabaseCount('global_food_items', 1);
+
+        $this->push($user, [...$row, 'calories_per_100g' => 60, 'updated_at' => '2026-01-03T00:00:00.000Z']);
+        $this->assertDatabaseCount('global_food_items', 2);
+        $this->assertDatabaseHas('global_food_items', ['status' => 'approved', 'calories_per_100g' => 55]);
+        $this->assertDatabaseHas('global_food_items', ['status' => 'pending', 'calories_per_100g' => 60]);
+    }
+
+    public function test_a_deleted_food_is_not_submitted(): void
+    {
+        $this->push(User::factory()->create(), $this->foodItemPayload(['deleted_at' => '2026-01-01T00:00:00.000Z']));
+
+        $this->assertDatabaseCount('global_food_items', 0);
+    }
+
+    public function test_an_approved_correction_replaces_the_earlier_version(): void
+    {
+        $approved = ['status' => 'approved', 'name' => 'Joghurt', 'barcode' => '1111111111111'];
+        GlobalFoodItem::factory()->create([...$approved, 'calories_per_100g' => 10, 'reviewed_at' => '2026-01-01 10:00:00']);
+        GlobalFoodItem::factory()->create([...$approved, 'calories_per_100g' => 60, 'reviewed_at' => '2026-02-01 10:00:00']);
+        GlobalFoodItem::factory()->create([...$approved, 'calories_per_100g' => 99, 'status' => 'pending']);
+        GlobalFoodItem::factory()->create([...$approved, 'calories_per_100g' => 70, 'barcode' => null, 'reviewed_at' => '2026-01-01 10:00:00']);
+        $this->actingAs(User::factory()->create(), 'sanctum');
+
+        $byBarcode = $this->getJson('/api/global-foods?barcode=1111111111111')->assertOk();
+        $this->assertEquals([60], array_column($byBarcode->json('data'), 'calories_per_100g'));
+
+        $byName = $this->getJson('/api/global-foods?q=Joghurt')->assertOk();
+        $this->assertEqualsCanonicalizing([60, 70], array_column($byName->json('data'), 'calories_per_100g'));
+    }
 }

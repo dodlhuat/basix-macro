@@ -1,18 +1,9 @@
 import type { DiaryEntryWithName } from '~/stores/diary'
-import type { MealType } from '../utils/mealClipboard'
-
-interface UndoState {
-  ids: string[]
-  date: string
-  message: string
-  /** 'paste' undoes a meal paste, 'delete' restores a single deleted entry. */
-  kind: 'paste' | 'delete'
-}
+import { toClipboardItem, type ClipboardItem, type MealType } from '../utils/mealClipboard'
 
 /**
  * Shared copy / paste / undo actions for meal sections (dashboard + diary/[date]).
- * Undo and "just pasted" state live in `useState`, so a single <MealUndoBar />
- * per page reflects whatever either page triggered.
+ * The "just pasted" state lives in `useState`, so it is the same on both pages.
  */
 export function useMealClipboard(date: Ref<string>) {
   const clipboard = useMealClipboardStore()
@@ -20,7 +11,8 @@ export function useMealClipboard(date: Ref<string>) {
   const { t } = useI18n()
   const { showToast } = useToast()
 
-  const undo = useState<UndoState | null>('mealUndo', () => null)
+  const { offerUndo } = useUndo()
+
   const pastedMeal = useState<MealType | null>('mealPasted', () => null)
   const pastingMeal = ref<MealType | null>(null)
   let pulseTimer: ReturnType<typeof setTimeout> | undefined
@@ -37,11 +29,12 @@ export function useMealClipboard(date: Ref<string>) {
     showToast(t('mealClipboard.copiedToast', { meal: mealLabel(type), n: entries.length }))
   }
 
-  async function paste(type: MealType): Promise<void> {
-    if (pastingMeal.value || !clipboard.hasContent) return
+  async function insert(items: ClipboardItem[], type: MealType): Promise<void> {
+    if (pastingMeal.value || !items.length) return
     pastingMeal.value = type
+    const target = date.value
     try {
-      const { ids, skipped } = await diaryStore.pasteEntries(clipboard.items, date.value, type)
+      const { ids, skipped } = await diaryStore.pasteEntries(items, target, type)
       if (ids.length === 0) {
         showToast(t('mealClipboard.nothingPasted'), 'error')
         return
@@ -49,7 +42,7 @@ export function useMealClipboard(date: Ref<string>) {
       const message = skipped > 0
         ? t('mealClipboard.pastedSkippedToast', { n: ids.length, skipped })
         : t('mealClipboard.pastedToast', { n: ids.length })
-      undo.value = { ids, date: date.value, message, kind: 'paste' }
+      offerUndo(message, t('mealClipboard.undone'), () => diaryStore.removeEntries(ids, target))
 
       pastedMeal.value = type
       clearTimeout(pulseTimer)
@@ -59,36 +52,24 @@ export function useMealClipboard(date: Ref<string>) {
     }
   }
 
-  async function runUndo(): Promise<void> {
-    const state = undo.value
-    if (!state) return
-    undo.value = null
-    if (state.kind === 'delete') {
-      for (const id of state.ids) await diaryStore.restoreEntry(id, state.date)
-      showToast(t('entry.restored'), 'info', 2000)
-      return
-    }
-    await diaryStore.undoPaste(state.ids, state.date)
-    showToast(t('mealClipboard.undone'), 'info', 2000)
+  const paste = (type: MealType) => insert(clipboard.items, type)
+
+  /** What was logged for this meal the day before, e.g. to offer "same as yesterday". */
+  function previousMeal(type: MealType): DiaryEntryWithName[] {
+    return diaryStore.previousDayEntries.filter(e => e.meal_type === type)
   }
+
+  const repeatPreviousMeal = (type: MealType) => insert(previousMeal(type).map(toClipboardItem), type)
 
   /** Deletes a diary entry immediately and offers undo via the shared undo bar. */
   async function deleteEntryWithUndo(entry: { id: string; food_item_name: string }): Promise<void> {
+    const target = date.value
     await diaryStore.deleteEntry(entry.id)
-    undo.value = {
-      ids: [entry.id],
-      date: date.value,
-      message: t('entry.deleted', { name: entry.food_item_name }),
-      kind: 'delete',
-    }
-  }
-
-  function dismissUndo(): void {
-    undo.value = null
+    offerUndo(t('entry.deleted', { name: entry.food_item_name }), t('entry.restored'), () => diaryStore.restoreEntry(entry.id, target))
   }
 
   return {
-    clipboard, undo, pastedMeal, pastingMeal,
-    isSource, copy, paste, runUndo, dismissUndo, deleteEntryWithUndo,
+    clipboard, pastedMeal, pastingMeal,
+    isSource, copy, paste, previousMeal, repeatPreviousMeal, deleteEntryWithUndo,
   }
 }

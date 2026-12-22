@@ -238,7 +238,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': ingSheetVisible }"
-      :aria-hidden="!ingSheetVisible"
+      :inert="!ingSheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeIngSheet" />
 
@@ -265,86 +265,31 @@
                 <AppIcon name="search" size="1.25rem" class="recipe-edit-sheet__search-icon" />
                 <input
                   ref="sheetSearchInput"
-                  v-model="ingSearchQuery"
+                  v-model="query"
                   type="search"
                   enterkeyhint="search"
                   class="recipe-edit-sheet__search-input"
                   :placeholder="$t('diary.searchFood')"
                   :aria-label="$t('diary.searchFood')"
-                  @input="handleIngSearch"
-                  @search="handleIngSearch"
+                  @input="search.search()"
+                  @search="search.search()"
                 >
                 <button
-                  v-if="ingSearchQuery"
+                  v-if="query"
+                  type="button"
                   class="button button-icon recipe-edit-sheet__search-clear"
                   :aria-label="$t('diary.clearSearch')"
-                  @click="clearIngSearch"
+                  @click="clearSearch"
                 >
                   <AppIcon name="close" size="1rem" />
                 </button>
               </div>
             </div>
-            <!-- Results -->
-            <ul
-              v-if="foodStore.items.length"
-              class="recipe-edit-sheet__results"
-              role="list"
-            >
-              <li
-                v-for="(item, idx) in foodStore.items"
-                :key="item.id"
-                class="recipe-edit-sheet__result-item"
-                :style="{ animationDelay: `${Math.min(idx, 5) * 30}ms` }"
-                @click="selectFoodFromSheet(item)"
-              >
-                <div class="recipe-edit-sheet__result-body">
-                  <span class="recipe-edit-sheet__result-name">{{ item.name }}</span>
-                  <span v-if="item.brand" class="recipe-edit-sheet__result-brand">{{ item.brand }}</span>
-                </div>
-                <div class="recipe-edit-sheet__result-meta">
-                  <span class="recipe-edit-sheet__result-kcal">{{ Math.round(item.calories_per_100g) }}</span>
-                  <span class="recipe-edit-sheet__result-kcal-unit">kcal</span>
-                </div>
-              </li>
-            </ul>
-
-            <!-- OFF search results -->
-            <div v-if="ingSearchQuery.trim()" class="recipe-edit-sheet__off">
-              <div v-if="isOffLoading" class="recipe-edit-sheet__off-loading">
-                <span class="loading recipe-edit-sheet__off-spinner" />
-                <span class="recipe-edit-sheet__off-loading-text">{{ $t('common.searchOnline') }}</span>
-              </div>
-              <template v-else-if="offResults.length">
-                <p class="recipe-edit-sheet__off-header">
-                  <AppIcon name="public" size="0.875rem" />
-                  Open Food Facts
-                </p>
-                <ul class="recipe-edit-sheet__results" role="list">
-                  <li
-                    v-for="product in offResults"
-                    :key="product.code"
-                    class="recipe-edit-sheet__result-item"
-                    @click="addOffProduct(product)"
-                  >
-                    <div class="recipe-edit-sheet__result-body">
-                      <span class="recipe-edit-sheet__result-name">{{ product.product_name }}</span>
-                      <span v-if="product.brands" class="recipe-edit-sheet__result-brand">{{ offBrand(product.brands) }}</span>
-                    </div>
-                    <div class="recipe-edit-sheet__result-meta">
-                      <span class="recipe-edit-sheet__result-kcal">{{ Math.round(product.nutriments?.['energy-kcal_100g'] ?? 0) }}</span>
-                      <span class="recipe-edit-sheet__result-kcal-unit">kcal</span>
-                      <AppIcon name="add" size="1.125rem" class="recipe-edit-sheet__off-add-icon" />
-                    </div>
-                  </li>
-                </ul>
+            <FoodResults :search="search" @pick="selectFoodFromSheet" @create="createFood">
+              <template #empty>
+                <p class="recipe-edit-sheet__empty">{{ $t('recipes.edit.searchHint') }}</p>
               </template>
-            </div>
-            <div v-else-if="ingSearchQuery && !offResults.length && !isOffLoading" class="recipe-edit-sheet__empty">
-              <p>{{ $t('recipes.noFoodFound') }}</p>
-            </div>
-            <div v-else class="recipe-edit-sheet__empty">
-              <p>{{ $t('recipes.edit.searchHint') }}</p>
-            </div>
+            </FoodResults>
           </div>
         </template>
 
@@ -450,7 +395,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': logSheetVisible }"
-      :aria-hidden="!logSheetVisible"
+      :inert="!logSheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeLogSheet" />
       <div class="bottom-sheet" role="dialog" aria-modal="true" :aria-label="$t('recipes.edit.logAsEntry')">
@@ -579,7 +524,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': deleteSheetVisible }"
-      :aria-hidden="!deleteSheetVisible"
+      :inert="!deleteSheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeDeleteSheet" />
       <div class="bottom-sheet" role="dialog" aria-modal="true" :aria-label="$t('recipes.edit.delete')">
@@ -619,7 +564,6 @@
 
 <script setup lang="ts">
 import type { FoodItem } from '../../../../db'
-import type { OFFProduct } from '../../../composables/useOpenFoodFacts'
 
 definePageMeta({ title: 'Edit Recipe' })
 
@@ -627,7 +571,7 @@ const { t } = useI18n()
 const route = useRoute()
 const recipesStore = useRecipesStore()
 const foodStore = useFoodStore()
-const { searchProducts, mapToFoodItem } = useOpenFoodFacts()
+const { takePendingFood } = useFoodCreation()
 const diaryStore = useDiaryStore()
 
 // ─── Recipe data ───────────────────────────────────────────────────────────────
@@ -688,22 +632,10 @@ const editingIngredientId  = ref<string | null>(null)
 const selectedFood         = ref<FoodItem | null>(null)
 const ingAmount            = ref(100)
 const isIngLoading         = ref(false)
-const ingSearchQuery       = ref('')
 const sheetSearchInput     = ref<HTMLInputElement | null>(null)
-let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-const offResults = ref<OFFProduct[]>([])
-const isOffLoading = ref(false)
-let offSearchId = 0
-let offTimer: ReturnType<typeof setTimeout> | null = null
-
-async function runOffSearch(query: string) {
-  const id = ++offSearchId
-  const results = await searchProducts(query)
-  if (id !== offSearchId) return
-  offResults.value = results
-  isOffLoading.value = false
-}
+const search = useFoodSearch(() => foodStore.loadRecent())
+const { query } = search
 
 const ingSheetNutrition = computed(() => {
   if (!selectedFood.value || ingAmount.value <= 0) return null
@@ -720,9 +652,7 @@ function openIngSheet() {
   ingSheetPhase.value       = 'search'
   editingIngredientId.value = null
   selectedFood.value        = null
-  ingSearchQuery.value      = ''
-  offResults.value          = []
-  isOffLoading.value        = false
+  void search.clear()
   ingAmount.value           = 100
   ingSheetVisible.value     = true
   document.body.style.overflow = 'hidden'
@@ -742,70 +672,27 @@ function openEditIngSheet(ing: { id: string; amount_g: number; food: FoodItem })
 function closeIngSheet() {
   ingSheetVisible.value = false
   document.body.style.overflow = ''
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
   setTimeout(() => {
     ingSheetPhase.value       = 'search'
     editingIngredientId.value = null
     selectedFood.value        = null
-    ingSearchQuery.value      = ''
-    offResults.value          = []
-    isOffLoading.value        = false
+    void search.clear()
   }, 420)
 }
 
-function handleIngSearch() {
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
-
-  const q = ingSearchQuery.value.trim()
-
-  if (!q) {
-    offResults.value = []
-    isOffLoading.value = false
-    return
-  }
-
-  searchTimer = setTimeout(() => foodStore.search(ingSearchQuery.value), 300)
-
-  offResults.value = []
-  isOffLoading.value = true
-  offTimer = setTimeout(() => runOffSearch(q), 700)
-}
-
-function clearIngSearch() {
-  ingSearchQuery.value = ''
-  offResults.value = []
-  isOffLoading.value = false
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
+async function clearSearch() {
+  await search.clear()
   sheetSearchInput.value?.focus()
 }
 
-function offBrand(brands: unknown): string {
-  if (Array.isArray(brands)) return String(brands[0] ?? '')
-  if (typeof brands === 'string') return brands.split(',')[0]?.trim() ?? ''
-  return ''
-}
-
-async function addOffProduct(product: OFFProduct) {
-  const existing = product.code ? await foodStore.findByBarcode(product.code) : undefined
-  let id: string
-  if (existing) {
-    id = existing.id
-  } else {
-    id = await foodStore.addItem(mapToFoodItem(product))
-  }
-  const { db } = await import('../../../../db')
-  const food = await db.food_items.get(id)
-  if (food) selectFoodFromSheet(food)
+function createFood() {
+  navigateTo({ path: '/food/add', query: { name: query.value.trim(), back: '1' } })
 }
 
 function selectFoodFromSheet(food: FoodItem) {
   selectedFood.value  = food
   ingAmount.value     = 100
   ingSheetPhase.value = 'amount'
-  ingSearchQuery.value = ''
 }
 
 async function handleConfirmIngredient() {
@@ -926,32 +813,30 @@ function onKeydown(e: KeyboardEvent) {
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
-  await recipesStore.loadRecipe(recipeId.value)
-  await foodStore.loadAll()
   window.addEventListener('keydown', onKeydown)
+  await recipesStore.loadRecipe(recipeId.value)
+  await foodStore.loadRecent()
+
+  // Back from creating a food for this recipe.
+  const pending = takePendingFood()
+  if (pending) {
+    const { db } = await import('../../../../db')
+    const food = await db.food_items.get(pending)
+    if (food) {
+      openIngSheet()
+      selectFoodFromSheet(food)
+    }
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   document.body.style.overflow = ''
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
 })
 </script>
 
 <style lang="scss" scoped>
 @use "~/assets/scss/variables" as *;
-
-// ─── Animations ───────────────────────────────────────────────────────────────
-
-@keyframes itemIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .recipe-edit-sheet__result-item { animation: none !important; }
-}
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
 
@@ -1353,129 +1238,6 @@ onUnmounted(() => {
 }
 
 // ─── OFF section ──────────────────────────────────────────────────────────────
-
-.recipe-edit-sheet__off {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-edit-sheet__off-header {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  padding: 0 calc(#{$spacing} * 0.25);
-}
-
-.recipe-edit-sheet__off-loading {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 0.25);
-}
-
-.recipe-edit-sheet__off-spinner {
-  width: 1rem;
-  height: 1rem;
-  border-width: 2px;
-  flex-shrink: 0;
-}
-
-.recipe-edit-sheet__off-loading-text {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-}
-
-.recipe-edit-sheet__off-add-icon {
-  color: var(--app-accent-text);
-}
-
-.recipe-edit-sheet__results {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  max-height: 50vh;
-  overflow-y: auto;
-}
-
-.recipe-edit-sheet__result-item {
-  display: flex;
-  align-items: center;
-  gap: $spacing;
-  padding: calc(#{$spacing} * 0.7) $spacing;
-  background: var(--primary-bg);
-  cursor: pointer;
-  transition: background $duration-fast $ease-standard;
-  animation: itemIn 350ms $ease-out-soft both;
-
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
-
-  &:active { background: var(--hover); }
-
-  @media (hover: hover) {
-    &:hover { background: var(--hover); }
-  }
-}
-
-.recipe-edit-sheet__result-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.recipe-edit-sheet__result-name {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--primary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recipe-edit-sheet__result-brand {
-  font-size: var(--fs-xs);
-  color: var(--secondary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recipe-edit-sheet__result-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-
-.recipe-edit-sheet__result-kcal {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.recipe-edit-sheet__result-kcal-unit {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  line-height: 1;
-}
 
 .recipe-edit-sheet__empty {
   padding: $spacing 0;

@@ -33,11 +33,12 @@ class SyncController extends Controller
 
         foreach ($this->syncService->tables() as $table) {
             $rows = $request->validated("tables.{$table->key}") ?? [];
+            $foodsBefore = $table->key === 'food_items' ? $this->syncService->storedFoodItems($userId, $rows) : [];
             $pushResults[$table->key] = $this->syncService->pushRows($table, $userId, $rows);
             $changes[$table->key] = $this->syncService->pullRows($table, $userId, $since);
 
             if ($table->key === 'food_items') {
-                $this->syncService->submitManualFoodItemsToGlobalDatabase($userId, $rows, $pushResults[$table->key]);
+                $this->syncService->submitManualFoodItemsToGlobalDatabase($userId, $rows, $pushResults[$table->key], $foodsBefore);
             }
         }
 

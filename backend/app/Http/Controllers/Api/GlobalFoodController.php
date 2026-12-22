@@ -12,7 +12,7 @@ class GlobalFoodController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = GlobalFoodItem::query()->where('status', 'approved');
+        $query = GlobalFoodItem::query()->current();
 
         if ($barcode = $request->string('barcode')->trim()->toString()) {
             $query->where('barcode', $barcode);

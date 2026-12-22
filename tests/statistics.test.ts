@@ -1,4 +1,4 @@
-import { db, makeEntry, resetState } from './helpers/db'
+import { db, makeEntry, makeUser, resetState } from './helpers/db'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { useDataExport } from '../app/composables/useDataExport'
@@ -80,5 +80,24 @@ describe('CSV export', () => {
       '2026-03-01,breakfast,370.0,13.0,60.0,7.0,100',
       '2026-03-02,breakfast,100.3,13.0,60.0,7.0,100',
     ].join('\n'))
+  })
+})
+
+describe('JSON export', () => {
+  it('contains the profile and every table, without deleted rows', async () => {
+    await db.users.add(makeUser({ name: 'Ich' }))
+    await db.diary_entries.bulkAdd([makeEntry(), makeEntry({ id: 'deleted', deleted_at: '2026-03-10' })])
+    await db.recipes.add({ id: 'r', name: 'Porridge', servings: 2, created_at: '', updated_at: '', sync_status: 'synced' })
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    await useDataExport().exportJSON()
+
+    const data = JSON.parse(await (createObjectURL.mock.calls[0]![0] as Blob).text())
+    expect(data.profile.name).toBe('Ich')
+    expect(data.diary_entries.map((e: { id: string }) => e.id)).toEqual(['entry-1'])
+    expect(data.recipes).toHaveLength(1)
+    // A new table must be added to the export too.
+    expect(Object.keys(data).filter(k => !['exported_at', 'profile'].includes(k)).sort())
+      .toEqual(db.tables.map(t => t.name).filter(n => n !== 'users').sort())
   })
 })

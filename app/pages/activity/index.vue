@@ -94,6 +94,20 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="activity__field-label" for="activity-date">{{ $t('weight.dateLabel') }}</label>
+        <div class="input-group">
+          <input
+            id="activity-date"
+            ref="dateInputRef"
+            type="text"
+            readonly
+            aria-haspopup="dialog"
+            class="activity__date-input"
+          >
+        </div>
+      </div>
+
       <button
         class="button button-primary activity__form-submit"
         :disabled="isSaving || !isFormValid"
@@ -123,20 +137,23 @@
           class="activity__item"
           :style="{ animationDelay: `${Math.min(idx, 14) * 30}ms` }"
         >
-          <div class="activity__item-body">
-            <span class="activity__item-name">{{ entry.name }}</span>
-            <span class="activity__item-meta-text">
-              {{ formatDate(entry.date) }}<template v-if="entry.duration_min"> · {{ entry.duration_min }} min</template>
+          <button type="button" class="activity__item-open" aria-haspopup="dialog" @click="openEdit(entry)">
+            <span class="activity__item-body">
+              <span class="activity__item-name">{{ entry.name }}</span>
+              <span class="activity__item-meta-text">
+                {{ formatDate(entry.date) }}<template v-if="entry.duration_min"> · {{ entry.duration_min }} min</template>
+              </span>
             </span>
-          </div>
-          <div class="activity__item-meta">
             <span class="activity__item-kcal">
               {{ Math.round(entry.calories_burned) }}<span class="activity__item-unit"> kcal</span>
             </span>
+            <span class="activity__sr">{{ $t('common.edit') }}</span>
+          </button>
+          <div class="activity__item-meta">
             <button
               class="button button-icon activity__item-delete"
               :aria-label="$t('entry.delete', { name: entry.name })"
-              @click="handleDelete(entry.id)"
+              @click="handleDelete(entry)"
             >
               <AppIcon name="delete" size="1.125rem" />
             </button>
@@ -150,14 +167,55 @@
       </div>
     </section>
 
+    <AppSheet :open="!!editing" :title="$t('activity.editTitle')" initial-focus="#activity-edit-calories" @close="editing = null">
+      <form id="activity-edit" class="activity__edit" @submit.prevent="saveEdit">
+        <div class="form-group">
+          <label class="activity__field-label" for="activity-edit-name">{{ $t('activity.nameLabel') }}</label>
+          <div class="input-group">
+            <input id="activity-edit-name" v-model="editForm.name" type="text" maxlength="60">
+          </div>
+        </div>
+        <div class="activity__form-row">
+          <div class="form-group activity__form-group">
+            <label class="activity__field-label" for="activity-edit-calories">{{ $t('activity.caloriesLabel') }}</label>
+            <div class="input-group">
+              <input id="activity-edit-calories" v-model="editForm.calories" type="number" inputmode="numeric" min="1" step="1" class="activity__num-input">
+              <span class="activity__input-unit">kcal</span>
+            </div>
+          </div>
+          <div class="form-group activity__form-group">
+            <label class="activity__field-label" for="activity-edit-duration">{{ $t('activity.durationLabel') }}</label>
+            <div class="input-group">
+              <input id="activity-edit-duration" v-model="editForm.duration" type="number" inputmode="numeric" min="0" step="1" class="activity__num-input">
+              <span class="activity__input-unit">min</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="activity__field-label" for="activity-edit-date">{{ $t('weight.dateLabel') }}</label>
+          <div class="input-group">
+            <input id="activity-edit-date" v-model="editForm.date" type="date" :max="todayStr">
+          </div>
+        </div>
+      </form>
+      <template #footer>
+        <button type="button" class="button" @click="editing = null">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="activity-edit" class="button button-primary" :disabled="!isEditValid">{{ $t('common.save') }}</button>
+      </template>
+    </AppSheet>
+
   </div>
 </template>
 
 <script setup lang="ts">
+import type { ActivityEntry } from '../../../db'
+
 definePageMeta({ title: 'Activity' })
 
 const activityStore = useActivityStore()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+const { showToast } = useToast()
+const { offerUndo } = useUndo()
 
 const { entries, latestEntry } = storeToRefs(activityStore)
 
@@ -169,14 +227,25 @@ const todayBurned = computed(() => Math.round(activityStore.totalBurnedForDate(t
 const todayCount = computed(() => entries.value.filter(e => e.date === todayStr).length)
 
 // ─── Form state ───────────────────────────────────────────────────────────────
-// No date field by design (mirrors the body-fat page's rationale): logging a
-// burned-calorie activity is a "just did this" action, not something users
-// routinely backfill — so it silently defaults to today.
+// Defaults to today; yesterday's run can still be added.
 
 const newName = ref('')
 const newCaloriesStr = ref('')
 const newDurationStr = ref('')
 const isSaving = ref(false)
+const newDate = ref(todayStr)
+const dateInputRef = ref<HTMLInputElement | null>(null)
+useBasixDatepicker(dateInputRef, newDate)
+
+// The picker allows any day, but nothing has been burned tomorrow. Deferred so the
+// picker takes over the corrected value.
+watch(newDate, (date) => {
+  if (date <= todayStr) return
+  setTimeout(() => {
+    newDate.value = todayStr
+    showToast(t('activity.noFuture'), 'warning')
+  })
+})
 
 const isFormValid = computed(() => {
   const cal = parseFloat(newCaloriesStr.value)
@@ -191,12 +260,15 @@ async function handleSave() {
     await activityStore.addEntry(
       newName.value.trim(),
       parseFloat(newCaloriesStr.value),
-      todayStr,
+      newDate.value,
       !isNaN(duration) && duration > 0 ? duration : undefined,
     )
+    // Another day does not show in the figure at the top: say where it went.
+    if (newDate.value !== todayStr) showToast(t('activity.savedFor', { date: formatDate(newDate.value) }))
     newName.value = ''
     newCaloriesStr.value = ''
     newDurationStr.value = ''
+    newDate.value = todayStr
   }
   finally {
     isSaving.value = false
@@ -207,8 +279,38 @@ async function handleSave() {
 
 const recentEntries = computed(() => entries.value.slice(0, 30))
 
-async function handleDelete(id: string) {
-  await activityStore.deleteEntry(id)
+async function handleDelete(entry: ActivityEntry) {
+  await activityStore.deleteEntry(entry.id)
+  offerUndo(t('activity.deleted', { name: entry.name }), t('entry.restored'), () => activityStore.restoreEntry(entry.id))
+}
+
+// ─── Editing an entry ─────────────────────────────────────────────────────────
+
+const editing = ref<string | null>(null)
+const editForm = reactive({ name: '', calories: '' as string | number, duration: '' as string | number, date: todayStr })
+const isEditValid = computed(() =>
+  editForm.name.trim().length > 0 && Number(editForm.calories) > 0 && !!editForm.date && editForm.date <= todayStr,
+)
+
+function openEdit(entry: ActivityEntry) {
+  editForm.name = entry.name
+  editForm.calories = Math.round(entry.calories_burned)
+  editForm.duration = entry.duration_min ?? ''
+  editForm.date = entry.date
+  editing.value = entry.id
+}
+
+async function saveEdit() {
+  const id = editing.value
+  if (!id || !isEditValid.value) return
+  editing.value = null
+  const duration = Number(editForm.duration)
+  await activityStore.updateEntry(id, {
+    name: editForm.name.trim(),
+    calories_burned: Number(editForm.calories),
+    duration_min: duration > 0 ? duration : undefined,
+    date: editForm.date,
+  })
 }
 
 // ─── Formatting ───────────────────────────────────────────────────────────────
@@ -545,6 +647,44 @@ onMounted(async () => {
   &:focus-visible {
     color: var(--error);
   }
+}
+
+.activity__item-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(#{$spacing} * 0.375);
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--hover); }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.activity__date-input { cursor: pointer; }
+
+.activity__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 // ─── Empty state ──────────────────────────────────────────────────────────────

@@ -7,17 +7,18 @@
         <AppIcon name="search" size="1.25rem" class="food__search-icon" />
         <input
           ref="searchInput"
-          v-model="localQuery"
+          v-model="query"
           type="search"
           enterkeyhint="search"
           class="food__search-input"
           :placeholder="$t('food.searchPlaceholder')"
           :aria-label="$t('food.searchPlaceholder')"
-          @input="handleSearch"
-          @search="handleSearch"
+          @input="search.search()"
+          @search="search.search()"
         >
         <button
-          v-if="localQuery"
+          v-if="query"
+          type="button"
           class="button button-icon food__search-clear"
           :aria-label="$t('food.clearSearch')"
           @click="clearSearch"
@@ -34,169 +35,67 @@
         :key="f.key"
         role="tab"
         class="chip clickable"
-        :class="{ selected: foodStore.activeFilter === f.key }"
-        :aria-selected="foodStore.activeFilter === f.key"
+        :class="{ selected: !hasQuery && foodStore.activeFilter === f.key }"
+        :aria-selected="!hasQuery && foodStore.activeFilter === f.key"
         @click="setFilter(f.key)"
       >
         {{ f.label }}
       </button>
     </div>
 
-    <!-- Food list -->
-    <ul
-      v-if="foodStore.items.length"
-      class="food__list"
-      role="list"
-      :aria-label="$t('food.listLabel')"
-    >
-      <li
-        v-for="(item, idx) in foodStore.items"
-        :key="item.id"
-        class="food__item"
-        :style="{ animationDelay: `${Math.min(idx, 9) * 35}ms` }"
-        @click="openSheet(item)"
-      >
-        <div class="food__item-body">
-          <span class="food__item-name">{{ item.name }}</span>
-          <span v-if="item.brand" class="food__item-brand">{{ item.brand }}</span>
-        </div>
-
-        <div class="food__item-meta">
-          <div class="food__item-kcal-wrap">
-            <span class="food__item-kcal">{{ Math.round(item.calories_per_100g) }}</span>
-            <span class="food__item-kcal-unit">kcal</span>
-          </div>
-
-          <button
-            class="food__item-star"
-            :class="{ 'food__item-star--active': item.is_favorite }"
-            :aria-label="item.is_favorite ? $t('food.star.remove') : $t('food.star.add')"
-            :aria-pressed="item.is_favorite"
-            @click.stop="foodStore.toggleFavorite(item.id)"
-          >
-            <AppIcon
-              name="star"
-              size="1.125rem"
-            />
-          </button>
-
-          <button
-            class="food__item-edit button button-icon"
-            :aria-label="`${item.name} ${$t('food.editItem')}`"
-            @click.stop="navigateTo(`/food/${item.id}/edit`)"
-          >
-            <AppIcon name="chevron_right" size="1.125rem" />
-          </button>
-        </div>
-      </li>
-    </ul>
-
-    <!-- Global/community search results -->
-    <div v-if="showGlobalSection" class="food__global">
-      <div v-if="isGlobalLoading" class="food__global-loading">
-        <span class="loading food__global-spinner" />
-        <span class="food__global-loading-text">{{ $t('food.global.searching') }}</span>
-      </div>
-      <template v-else-if="mergedResults.global.length">
-        <p class="food__global-header">
-          <AppIcon name="verified" size="0.875rem" />
-          {{ $t('food.global.header') }}
-        </p>
-        <ul class="food__list" role="list">
-          <li
-            v-for="item in mergedResults.global"
-            :key="item.id"
-            class="food__item food__global-item"
-            @click="addGlobalFoodItem(item)"
-          >
-            <div class="food__item-body">
-              <span class="food__item-name">{{ item.name }}</span>
-              <span v-if="item.brand" class="food__item-brand">{{ item.brand }}</span>
-            </div>
-            <div class="food__item-meta">
-              <div class="food__item-kcal-wrap">
-                <span class="food__item-kcal">{{ Math.round(item.calories_per_100g) }}</span>
-                <span class="food__item-kcal-unit">kcal</span>
-              </div>
-              <AppIcon name="add" size="1.125rem" class="food__global-add-icon" />
-            </div>
-          </li>
-        </ul>
-      </template>
-    </div>
-
-    <!-- OFF search results -->
-    <div v-if="showOffSection" class="food__off">
-      <div v-if="isOffLoading" class="food__off-loading">
-        <span class="loading food__off-spinner" />
-        <span class="food__off-loading-text">{{ $t('common.searchOnline') }}</span>
-      </div>
-      <template v-else-if="mergedResults.off.length">
-        <p class="food__off-header">
-          <AppIcon name="public" size="0.875rem" />
-          Open Food Facts
-        </p>
-        <ul class="food__list" role="list">
-          <li
-            v-for="entry in mergedResults.off"
-            :key="entry.product.code"
-            class="food__item food__off-item"
-            @click="addOffProduct(entry.product)"
-          >
-            <div class="food__item-body">
-              <span class="food__item-name">{{ entry.product.product_name }}</span>
-              <span v-if="entry.product.brands" class="food__item-brand">{{ offBrand(entry.product.brands) }}</span>
-            </div>
-            <div class="food__item-meta">
-              <div class="food__item-kcal-wrap">
-                <span class="food__item-kcal">{{ Math.round(entry.product.nutriments?.['energy-kcal_100g'] ?? 0) }}</span>
-                <span class="food__item-kcal-unit">kcal</span>
-              </div>
-              <AppIcon name="add" size="1.125rem" class="food__off-add-icon" />
-            </div>
-          </li>
-        </ul>
-      </template>
-    </div>
-
-    <!-- Empty states -->
-    <div v-if="showEmptyState" class="food__empty">
-      <template v-if="localQuery">
-        <AppIcon name="search_off" size="2.5rem" class="food__empty-icon" />
-        <p class="food__empty-title">{{ $t('food.empty.noResults') }}</p>
-        <p class="food__empty-hint">{{ $t('food.empty.noResultsHint', { query: localQuery }) }}</p>
-        <button class="button button-outline food__empty-action" @click="navigateTo('/food/add')">
-          <AppIcon name="add" size="1rem" />
-          {{ $t('food.empty.addNew') }}
+    <!-- Food list and search results -->
+    <FoodResults :search="search" @pick="openSheet" @create="createFood">
+      <template #actions="{ item }">
+        <button
+          type="button"
+          class="food__item-star"
+          :class="{ 'food__item-star--active': item.is_favorite }"
+          :aria-label="item.is_favorite ? $t('food.star.remove') : $t('food.star.add')"
+          :aria-pressed="item.is_favorite"
+          @click="foodStore.toggleFavorite(item.id)"
+        >
+          <AppIcon name="star" size="1.125rem" />
+        </button>
+        <button
+          type="button"
+          class="food__item-edit button button-icon"
+          :aria-label="`${item.name} ${$t('food.editItem')}`"
+          @click="navigateTo(`/food/${item.id}/edit`)"
+        >
+          <AppIcon name="edit" size="1.125rem" />
         </button>
       </template>
 
-      <template v-else-if="foodStore.activeFilter === 'favorites'">
-        <AppIcon name="star" size="2.5rem" class="food__empty-icon" />
-        <p class="food__empty-title">{{ $t('food.empty.favorites') }}</p>
-        <i18n-t keypath="food.empty.favoritesHint" tag="p" class="food__empty-hint">
-          <template #icon>
-            <AppIcon name="star" size="0.9rem" class="food__empty-hint-icon" />
+      <template #empty>
+        <div class="food__empty">
+          <template v-if="foodStore.activeFilter === 'favorites'">
+            <AppIcon name="star" size="2.5rem" class="food__empty-icon" />
+            <p class="food__empty-title">{{ $t('food.empty.favorites') }}</p>
+            <i18n-t keypath="food.empty.favoritesHint" tag="p" class="food__empty-hint">
+              <template #icon>
+                <AppIcon name="star" size="0.9rem" class="food__empty-hint-icon" />
+              </template>
+            </i18n-t>
           </template>
-        </i18n-t>
-      </template>
 
-      <template v-else-if="foodStore.activeFilter === 'recent'">
-        <AppIcon name="history" size="2.5rem" class="food__empty-icon" />
-        <p class="food__empty-title">{{ $t('food.empty.recent') }}</p>
-        <p class="food__empty-hint">{{ $t('food.empty.recentHint') }}</p>
-      </template>
+          <template v-else-if="foodStore.activeFilter === 'recent'">
+            <AppIcon name="history" size="2.5rem" class="food__empty-icon" />
+            <p class="food__empty-title">{{ $t('food.empty.recent') }}</p>
+            <p class="food__empty-hint">{{ $t('food.empty.recentHint') }}</p>
+          </template>
 
-      <template v-else>
-        <AppIcon name="restaurant" size="2.5rem" class="food__empty-icon" />
-        <p class="food__empty-title">{{ $t('food.empty.food') }}</p>
-        <p class="food__empty-hint">{{ $t('food.empty.foodHint') }}</p>
-        <button class="button button-primary food__empty-action" @click="navigateTo('/food/add')">
-          <AppIcon name="add" size="1rem" />
-          {{ $t('food.empty.addNew') }}
-        </button>
+          <template v-else>
+            <AppIcon name="restaurant" size="2.5rem" class="food__empty-icon" />
+            <p class="food__empty-title">{{ $t('food.empty.food') }}</p>
+            <p class="food__empty-hint">{{ $t('food.empty.foodHint') }}</p>
+            <button type="button" class="button button-primary food__empty-action" @click="navigateTo('/food/add')">
+              <AppIcon name="add" size="1rem" />
+              {{ $t('food.empty.addNew') }}
+            </button>
+          </template>
+        </div>
       </template>
-    </div>
+    </FoodResults>
 
   </div>
 
@@ -204,7 +103,7 @@
   <Teleport to="body">
     <button
       class="food__fab app-fab"
-      :aria-label="$t('diary.createFood')"
+      :aria-label="$t('food.empty.addNew')"
       @click="navigateTo('/food/add')"
     >
       <AppIcon name="add" size="1.5rem" />
@@ -216,7 +115,7 @@
     <div
       class="bottom-sheet-wrapper"
       :class="{ 'is-visible': sheetVisible }"
-      :aria-hidden="!sheetVisible"
+      :inert="!sheetVisible"
     >
       <div class="bottom-sheet-backdrop" @click="closeSheet" />
 
@@ -354,15 +253,10 @@
 
 <script setup lang="ts">
 import type { FoodItem } from '../../../db'
-import type { OFFProduct } from '../../composables/useOpenFoodFacts'
-import type { GlobalFoodResult } from '../../composables/useGlobalFoodSearch'
 
 definePageMeta({ title: 'Foods' })
 
 const foodStore = useFoodStore()
-const { searchProducts, mapToFoodItem } = useOpenFoodFacts()
-const { searchGlobalFoods } = useGlobalFoodSearch()
-const authStore = useAuthStore()
 const diaryStore = useDiaryStore()
 const route = useRoute()
 const router = useRouter()
@@ -385,134 +279,31 @@ const MEALS = computed(() => [
 
 // ─── Search ────────────────────────────────────────────────────────────────────
 
-const localQuery = ref('')
+async function loadFiltered() {
+  if (foodStore.activeFilter === 'favorites') await foodStore.loadFavorites()
+  else if (foodStore.activeFilter === 'recent') await foodStore.loadRecent()
+  else await foodStore.loadAll()
+}
+
+const search = useFoodSearch(loadFiltered)
+const { query, hasQuery } = search
 const searchInput = ref<HTMLInputElement | null>(null)
-let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-// ─── OFF state ────────────────────────────────────────────────────────────────
-
-const offResults = ref<OFFProduct[]>([])
-const isOffLoading = ref(false)
-let offSearchId = 0
-let offTimer: ReturnType<typeof setTimeout> | null = null
-
-async function runOffSearch(query: string) {
-  const id = ++offSearchId
-  const results = await searchProducts(query)
-  if (id !== offSearchId) return
-  offResults.value = results
-  isOffLoading.value = false
-}
-
-// ─── Global/community food state ───────────────────────────────────────────────
-
-const globalResults = ref<GlobalFoodResult[]>([])
-const isGlobalLoading = ref(false)
-let globalSearchId = 0
-let globalTimer: ReturnType<typeof setTimeout> | null = null
-
-async function runGlobalSearch(query: string) {
-  const id = ++globalSearchId
-  const results = await searchGlobalFoods(query)
-  if (id !== globalSearchId) return
-  globalResults.value = results
-  isGlobalLoading.value = false
-}
-
-// OFFProduct uses different field names (code/product_name/brands) than the shared
-// { name, brand, barcode } shape mergeSearchResults() dedupes on — adapt it, keeping
-// the original product attached so the template/handlers can still use it directly.
-const offAdapted = computed(() => offResults.value.map(product => ({
-  name:    product.product_name,
-  brand:   offBrand(product.brands),
-  barcode: product.code,
-  product,
-})))
-
-// Local, global and OFF results deduped in priority order local > global > off.
-// Logged-out users never get a global search, so OFF results must render exactly as
-// before (undeduped) for them — only dedupe OFF once there's actually a global list to dedupe against.
-const mergedResults = computed(() => {
-  if (!authStore.isAuthenticated) {
-    return { local: foodStore.items, global: [] as GlobalFoodResult[], off: offAdapted.value }
-  }
-  return mergeSearchResults(foodStore.items, globalResults.value, offAdapted.value)
-})
-
-const showGlobalSection = computed(() =>
-  authStore.isAuthenticated
-  && !!localQuery.value
-  && (isGlobalLoading.value || mergedResults.value.global.length > 0),
-)
-
-const showOffSection = computed(() =>
-  !!localQuery.value && (isOffLoading.value || mergedResults.value.off.length > 0),
-)
-
-const showEmptyState = computed(() => {
-  if (localQuery.value) {
-    return !foodStore.items.length
-      && !isGlobalLoading.value && !mergedResults.value.global.length
-      && !isOffLoading.value && !mergedResults.value.off.length
-  }
-  return !foodStore.items.length
-})
-
-function handleSearch() {
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
-  if (globalTimer) clearTimeout(globalTimer)
-
-  const q = localQuery.value.trim()
-
-  if (!q) {
-    offResults.value = []
-    isOffLoading.value = false
-    globalResults.value = []
-    isGlobalLoading.value = false
-    searchTimer = setTimeout(() => foodStore.search(''), 300)
-    return
-  }
-
-  searchTimer = setTimeout(() => foodStore.search(localQuery.value), 300)
-
-  offResults.value = []
-  isOffLoading.value = true
-  offTimer = setTimeout(() => runOffSearch(q), 700)
-
-  if (authStore.isAuthenticated) {
-    globalResults.value = []
-    isGlobalLoading.value = true
-    globalTimer = setTimeout(() => runGlobalSearch(q), 400)
-  }
-}
-
-function clearSearch() {
-  localQuery.value = ''
-  offResults.value = []
-  isOffLoading.value = false
-  globalResults.value = []
-  isGlobalLoading.value = false
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
-  if (globalTimer) clearTimeout(globalTimer)
-  foodStore.search('')
+async function clearSearch() {
+  await search.clear()
   searchInput.value?.focus()
+}
+
+function createFood() {
+  navigateTo({ path: '/food/add', query: { name: query.value.trim() || undefined } })
 }
 
 // ─── Filter switching ──────────────────────────────────────────────────────────
 
 async function setFilter(key: 'all' | 'favorites' | 'recent') {
   foodStore.activeFilter = key
-  localQuery.value = ''
-  offResults.value = []
-  isOffLoading.value = false
-  globalResults.value = []
-  isGlobalLoading.value = false
   foodStore.searchQuery = ''
-  if (key === 'favorites') await foodStore.loadFavorites()
-  else if (key === 'recent') await foodStore.loadRecent()
-  else await foodStore.loadAll()
+  await search.clear()
 }
 
 // ─── Quick-add bottom sheet ────────────────────────────────────────────────────
@@ -594,42 +385,6 @@ async function handleAdd() {
   }
 }
 
-// ─── OFF helpers ──────────────────────────────────────────────────────────────
-
-function offBrand(brands: unknown): string {
-  if (Array.isArray(brands)) return String(brands[0] ?? '')
-  if (typeof brands === 'string') return brands.split(',')[0]?.trim() ?? ''
-  return ''
-}
-
-async function addOffProduct(product: OFFProduct) {
-  const existing = product.code ? await foodStore.findByBarcode(product.code) : undefined
-  let id: string
-  if (existing) {
-    id = existing.id
-  } else {
-    id = await foodStore.addItem(mapToFoodItem(product))
-  }
-  const { db } = await import('../../../db')
-  const food = await db.food_items.get(id)
-  if (food) openSheet(food)
-}
-
-// ─── Global/community food helpers ─────────────────────────────────────────────
-
-async function addGlobalFoodItem(item: GlobalFoodResult) {
-  const existing = item.barcode ? await foodStore.findByBarcode(item.barcode) : undefined
-  let id: string
-  if (existing) {
-    id = existing.id
-  } else {
-    id = await foodStore.addItem(mapGlobalFoodToFoodItem(item))
-  }
-  const { db } = await import('../../../db')
-  const food = await db.food_items.get(id)
-  if (food) openSheet(food)
-}
-
 // ─── Keyboard handler ──────────────────────────────────────────────────────────
 
 function onKeydown(e: KeyboardEvent) {
@@ -646,9 +401,6 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   document.body.style.overflow = ''
-  if (searchTimer) clearTimeout(searchTimer)
-  if (offTimer) clearTimeout(offTimer)
-  if (globalTimer) clearTimeout(globalTimer)
 })
 </script>
 
@@ -657,17 +409,6 @@ onUnmounted(() => {
 
 // ─── Animations ───────────────────────────────────────────────────────────────
 
-@keyframes itemIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes fabPop {
   0%   { opacity: 0; transform: scale(0.6); }
   70%  { transform: scale(1.08); }
@@ -675,7 +416,6 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .food__item,
   .food__fab {
     animation: none !important;
   }
@@ -771,101 +511,6 @@ onUnmounted(() => {
 
 // ─── Food list ────────────────────────────────────────────────────────────────
 
-.food__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.food__item {
-  display: flex;
-  align-items: center;
-  gap: $spacing;
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
-  background: var(--primary-bg);
-  cursor: pointer;
-  transition: background $duration-fast $ease-standard;
-  animation: itemIn 400ms $ease-out-soft both;
-
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
-
-  &:active {
-    background: var(--hover);
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      background: var(--hover);
-    }
-  }
-}
-
-.food__item-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.food__item-name {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--primary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  letter-spacing: -0.01em;
-}
-
-.food__item-brand {
-  font-size: var(--fs-xs);
-  color: var(--secondary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.food__item-meta {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.35);
-  flex-shrink: 0;
-}
-
-.food__item-kcal-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0;
-  min-width: 3rem;
-  text-align: right;
-}
-
-.food__item-kcal {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.food__item-kcal-unit {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  letter-spacing: 0.03em;
-  line-height: 1;
-}
-
 .food__item-star {
   @include tap-target;
   display: flex;
@@ -897,9 +542,12 @@ onUnmounted(() => {
 
 .food__item-edit {
   color: var(--secondary-text);
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
   padding: 0;
+  border: 0;
+  background: transparent;
   transition: color $duration-fast $ease-standard;
 
   &:hover,
@@ -1105,99 +753,7 @@ onUnmounted(() => {
 
 // ─── Global/community section ─────────────────────────────────────────────────
 
-.food__global {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.food__global-header {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--app-accent-text);
-  padding: 0 calc(#{$spacing} * 0.25);
-}
-
-.food__global-loading {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 0.25);
-}
-
-.food__global-spinner {
-  width: 1rem;
-  height: 1rem;
-  border-width: 2px;
-  flex-shrink: 0;
-}
-
-.food__global-loading-text {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-}
-
-.food__global-add-icon {
-  color: var(--app-accent-text);
-  flex-shrink: 0;
-}
-
-.food__global-item {
-  cursor: pointer;
-}
-
 // ─── OFF section ──────────────────────────────────────────────────────────────
-
-.food__off {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.food__off-header {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-  padding: 0 calc(#{$spacing} * 0.25);
-}
-
-.food__off-loading {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-  padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 0.25);
-}
-
-.food__off-spinner {
-  width: 1rem;
-  height: 1rem;
-  border-width: 2px;
-  flex-shrink: 0;
-}
-
-.food__off-loading-text {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-}
-
-.food__off-add-icon {
-  color: var(--app-accent-text);
-  flex-shrink: 0;
-}
-
-.food__off-item {
-  cursor: pointer;
-}
 
 // ─── Desktop: connected list → card grid ───────────────────────────────────
 // The single-column "connected list" (hairline dividers, shared rounded
@@ -1206,26 +762,22 @@ onUnmounted(() => {
 // becomes its own independent rounded card in a responsive grid instead —
 // the divider/seam background and first/last-child corner-rounding rules
 // stay untouched (and unused) below $breakpoint-desktop.
-// Placed at the end of the stylesheet (not right after `.food`) so it wins
-// the cascade over the unconditional `.food__list`/`.food__item` rules above,
-// which come later in source order than a media query placed near the top.
 @media (min-width: $breakpoint-desktop) {
   .food {
     max-width: 1080px;
   }
 
-  .food__list {
+  .food :deep(.food-results__list) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: calc(#{$spacing} * 0.75);
+    overflow: visible;
     background: transparent;
   }
 
-  .food__item,
-  .food__item:first-child,
-  .food__item:last-child,
-  .food__item:only-child {
+  .food :deep(.food-results__item) {
     border-radius: var(--radius-lg);
+    overflow: hidden;
     box-shadow: $shadow;
   }
 }

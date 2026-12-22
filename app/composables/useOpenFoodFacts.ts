@@ -100,16 +100,22 @@ export function useOpenFoodFacts() {
     return (n['energy-kcal_serving'] ?? 0) > 0 && !!sq && sq > 0
   }
 
-  async function searchProducts(query: string): Promise<OFFProduct[]> {
+  /** No calorie value at all, as opposed to a real 0 (e.g. water). */
+  function isMissingCalories(product: OFFProduct): boolean {
+    return product.nutriments?.['energy-kcal_100g'] == null && !hasCalories(product)
+  }
+
+  /** `null` if the search could not be reached, as opposed to no hits. */
+  async function searchProducts(query: string): Promise<OFFProduct[] | null> {
     try {
       const { get } = useApi()
       const data = await get<{ hits?: OFFProduct[] }>('/food-search', { q: query, langs: lc.value })
       return (data.hits ?? []).filter(p => p.product_name?.trim() && hasCalories(p))
     }
     catch {
-      return []
+      return null
     }
   }
 
-  return { lookupBarcode, searchProducts, mapToFoodItem, hasCalories }
+  return { lookupBarcode, searchProducts, mapToFoodItem, hasCalories, isMissingCalories }
 }
