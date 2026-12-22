@@ -247,13 +247,13 @@ onBeforeUnmount(() => clearTimeout(doneTimer))
     border-radius: 0.5rem;
     // Inverse of the header surface: high contrast in light and dark, neutral hue.
     background: var(--primary-text);
-    color: var(--secondary-background);
+    color: var(--app-card-bg);
     font-size: var(--fs-xs);
     font-weight: 700;
     line-height: 1rem;
     text-align: center;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 2px var(--secondary-background);
+    box-shadow: 0 0 0 2px var(--app-card-bg);
     pointer-events: none;
   }
 }

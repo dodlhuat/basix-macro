@@ -31,7 +31,7 @@
     </section>
 
     <!-- ─── Hero: days on target, average, streak ───────────────────────────── -->
-    <section class="history__hero" :aria-label="$t('history.keyStats')">
+    <section class="history__hero app-card" :aria-label="$t('history.keyStats')">
       <div class="history__target">
         <p v-if="adherence.total" class="history__target-line">
           <span class="history__target-count">{{ $t('history.onTargetCount', { on: adherence.onTarget, total: adherence.total }) }}</span>
@@ -393,8 +393,6 @@ onMounted(async () => {
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
 .history__hero {
-  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--accent-color-tint) 100%);
-  border-radius: var(--radius-xl);
   padding: calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25) $spacing;
   animation: fadeSlideUp 500ms $ease-out-soft 60ms both;
 

@@ -58,7 +58,7 @@
     </div>
   </div>
 
-  <HeaderAction class="admin-users__fab" icon="person_add" :aria-label="$t('admin.users.add.cta')" aria-haspopup="dialog" @click="focusTrigger($event); openAddSheet()" />
+  <FloatingAction class="admin-users__fab" icon="person_add" :aria-label="$t('admin.users.add.cta')" aria-haspopup="dialog" @click="focusTrigger($event); openAddSheet()" />
 
   <!-- Add/edit sheet -->
   <AppSheet
@@ -419,19 +419,12 @@ onMounted(() => {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes adminFabPop {
-  0%   { opacity: 0; transform: scale(0.6); }
-  70%  { transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 .admin-users {
   display: flex;
   flex-direction: column;
   gap: calc(#{$spacing} * 0.875);
-  padding-bottom: calc(#{$spacing} * 4 + 3.5rem);
 
   h1 {
     margin-bottom: 0;

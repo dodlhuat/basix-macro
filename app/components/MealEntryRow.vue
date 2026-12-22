@@ -17,8 +17,8 @@
         <span class="meal-entry__name">{{ name }}</span>
         <span v-if="amountLabel" class="meal-entry__amount">{{ amountLabel }}</span>
       </span>
-      <span class="meal-entry__kcal">{{ kcal }} kcal</span>
-      <AppIcon name="chevron_right" size="1.1rem" class="meal-entry__chevron" />
+      <span class="meal-entry__kcal">{{ formatUnit(kcal, 'kcal', locale) }}</span>
+      <AppIcon v-if="editing" name="expand_more" size="1.1rem" class="meal-entry__chevron" />
     </button>
 
     <form
@@ -112,7 +112,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const diaryStore = useDiaryStore()
 const dateRef = computed(() => props.date)
 const { deleteEntryWithUndo } = useMealClipboard(dateRef)
@@ -130,8 +130,8 @@ const kcal = computed(() => Math.round(props.entry.calories_total))
 const amountLabel = computed(() => {
   if (isQuick.value) return ''
   return isRecipe.value
-    ? `${props.entry.servings} ${t('diary.sheet.portion')}`
-    : `${props.entry.amount_g} g`
+    ? formatUnit(props.entry.servings, t('diary.sheet.portion'), locale.value)
+    : formatUnit(props.entry.amount_g, 'g', locale.value)
 })
 
 const rowLabel = computed(() =>
@@ -258,8 +258,8 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
   align-items: center;
   gap: $spacing;
   width: 100%;
-  min-height: 3.25rem; // 52px
-  padding: 0.5rem $bleed;
+  min-height: 2.75rem;
+  padding: 0.375rem $bleed;
   margin: 0;
   border: 0;
   border-radius: $border-radius;
@@ -272,18 +272,13 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
   -webkit-tap-highlight-color: transparent;
   transition: background-color $duration-fast $ease-standard;
 
-  // Text-colour tints rather than Basix --hover (4-5% black/white): on the
-  // accent-washed "current meal" section that token was nearly invisible.
-  //
-  // Meta text (amount, chevron) darkens 50% toward --primary-text while the
-  // tint is shown, so it keeps >= 4.5:1 on the tinted surface. A parent can
-  // raise the resting colour via --entry-meta-rest (the dashboard's accent-
-  // washed "current meal" does, see index.vue).
-  --entry-meta: var(--entry-meta-rest, var(--secondary-text));
+  // Meta text (amount, kcal) darkens 50% toward --primary-text while a tint is shown, so
+  // it keeps >= 4.5:1 on the tinted surface.
+  --entry-meta: var(--secondary-text);
 
   &:hover,
   &:active {
-    --entry-meta: color-mix(in srgb, var(--entry-meta-rest, var(--secondary-text)) 50%, var(--primary-text));
+    --entry-meta: color-mix(in srgb, var(--secondary-text) 50%, var(--primary-text));
   }
 
   &:hover { background: color-mix(in srgb, var(--primary-text) 8%, transparent); }
@@ -314,7 +309,7 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
   line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: var(--fs-base);
+  font-size: var(--fs-base-sm);
   font-weight: 500;
   line-height: 1.3;
   color: var(--primary-text);
@@ -331,35 +326,14 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--primary-text);
-}
-
-// Affordance only: on hover-capable devices it fades in on hover/focus; while
-// the panel is open it points down on every device.
-.meal-entry__chevron {
-  display: none;
-  flex-shrink: 0;
-  margin-inline-start: -0.35rem;
   color: var(--entry-meta, var(--secondary-text));
-  transition: transform $duration-fast $ease-standard, opacity $duration-fast $ease-standard;
 }
 
-@media (hover: hover) {
-  .meal-entry__chevron {
-    display: block;
-    opacity: 0;
-  }
-
-  .meal-entry__row:hover .meal-entry__chevron,
-  .meal-entry__row:focus-visible .meal-entry__chevron {
-    opacity: 1;
-  }
-}
-
-.meal-entry--editing .meal-entry__chevron {
-  display: block;
-  opacity: 1;
-  transform: rotate(90deg);
+// While the panel is open.
+.meal-entry__chevron {
+  flex-shrink: 0;
+  margin-inline-start: -0.5rem;
+  color: var(--entry-meta, var(--secondary-text));
 }
 
 // ─── Inline edit panel ────────────────────────────────────────────────────────
@@ -467,7 +441,6 @@ $bleed: 0.5rem; // row tint extends past the text column by this much
 @media (prefers-reduced-motion: reduce) {
   .meal-entry,
   .meal-entry__row,
-  .meal-entry__chevron,
   .meal-entry__delete {
     transition: none;
   }

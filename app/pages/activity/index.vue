@@ -1,7 +1,7 @@
 <template>
   <div class="activity page-content">
     <!-- ─── Hero: today's burned calories ────────────────────────────────────── -->
-    <section class="activity__hero" :aria-label="$t('activity.todayBurnedLabel')">
+    <section class="activity__hero app-card" :aria-label="$t('activity.todayBurnedLabel')">
       <template v-if="entries.length">
         <div class="activity__hero-body">
           <div class="activity__value-group">
@@ -384,8 +384,6 @@ onMounted(async () => {
 // "energy" rather than a status judgement.
 
 .activity__hero {
-  border-radius: var(--radius-xl);
-  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--warning-tint) 100%);
   padding: calc(#{$spacing} * 1.5) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft both;
 }

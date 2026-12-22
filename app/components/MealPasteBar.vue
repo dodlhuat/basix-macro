@@ -84,7 +84,7 @@ const ariaLabel = computed(() => t('mealClipboard.pasteAria', { ...params.value,
   min-height: 2.75rem;
   padding: 0 0.85rem;
   border: 1.5px dashed var(--accent-color);
-  border-radius: var(--radius-lg);
+  border-radius: var(--app-control-radius);
   background: transparent;
   color: var(--app-accent-text);
   font: inherit;

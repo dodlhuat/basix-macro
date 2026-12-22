@@ -34,7 +34,7 @@ const kcal = computed(() => Math.round(props.entries.reduce((sum, e) => sum + e.
   margin: 0.375rem 0 0;
   padding: 0.5rem 0.85rem;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--app-control-radius);
   background: var(--fill-neutral);
   color: var(--primary-text);
   font: inherit;

@@ -1,7 +1,7 @@
 <!-- Calories of a day: what is left (or over), activity, and the bar with today's pace zone. -->
 <template>
   <section
-    class="calorie-hero"
+    class="calorie-hero app-card"
     :class="{ 'calorie-hero--over': isOver, 'calorie-hero--future': isFuture }"
     :aria-label="$t('day.calorieSummary')"
     :aria-busy="loading"
@@ -34,7 +34,7 @@
       <div class="calorie-hero__body">
         <p class="calorie-hero__remaining">
           <span class="calorie-hero__remaining-number" :class="{ 'calorie-hero__remaining-number--over': isOver }">
-            {{ Math.abs(remaining) }}
+            {{ formatNumber(Math.abs(remaining), locale) }}
           </span>
           <span class="calorie-hero__remaining-label">{{ remainingLabel }}</span>
         </p>
@@ -51,7 +51,7 @@
             @click="!isFuture && emit('add-activity')"
           >
             <span class="calorie-hero__activity-value-row">
-              <span class="calorie-hero__activity-value">{{ burnedRounded }}</span>
+              <span class="calorie-hero__activity-value">{{ formatNumber(burnedRounded, locale) }}</span>
               <AppIcon v-if="!isFuture" name="add" size="1rem" />
             </span>
             <span class="calorie-hero__stat-label">{{ $t('dashboard.consumed') }}</span>
@@ -107,7 +107,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'add-activity': [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const today = computed(() => toLocalDateStr(new Date()))
 const isToday = computed(() => props.date === today.value)
@@ -174,27 +174,12 @@ const valueText = computed(() => {
 // ─── Hero section ─────────────────────────────────────────────────────────────
 
 .calorie-hero {
-  background: linear-gradient(
-    135deg,
-    var(--primary-bg) 0%,
-    var(--accent-color-tint) 100%
-  );
-  border-radius: var(--radius-xl);
-  padding: calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.5);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft both;
 
   // Planned, not eaten yet.
   &--future {
-    outline: 1.5px dashed color-mix(in srgb, var(--accent-color) 55%, transparent);
-    outline-offset: -1.5px;
-  }
-
-  &--over {
-    background: linear-gradient(
-      135deg,
-      var(--primary-bg) 0%,
-      var(--error-tint) 100%
-    );
+    border: 1.5px dashed var(--app-accent-text);
   }
 }
 
@@ -305,11 +290,11 @@ const valueText = computed(() => {
 
 // ─── Calorie bar ──────────────────────────────────────────────────────────────
 
-.calorie-hero__progress {
+.calorie-hero .calorie-hero__progress {
   position: relative; // anchors zone and edge; Basix `.progress` already clips
   height: 0.75rem;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--primary-text) 6%, var(--primary-bg));
+  background: color-mix(in srgb, var(--primary-text) 10%, var(--app-card-bg));
 }
 
 // Neutral and hatched on purpose: it must never read as "already eaten", which
@@ -317,8 +302,8 @@ const valueText = computed(() => {
 @mixin pace-hatch {
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--primary-text) 20%, var(--primary-bg)) 0 2px,
-    color-mix(in srgb, var(--primary-text) 10%, var(--primary-bg)) 2px 4px
+    color-mix(in srgb, var(--primary-text) 20%, var(--app-card-bg)) 0 2px,
+    color-mix(in srgb, var(--primary-text) 10%, var(--app-card-bg)) 2px 4px
   );
 }
 
@@ -353,10 +338,10 @@ const valueText = computed(() => {
   left: var(--pace);
   width: 2px;
   margin-left: -2px;
-  background: color-mix(in srgb, var(--primary-text) 60%, var(--primary-bg));
+  background: color-mix(in srgb, var(--primary-text) 60%, var(--app-card-bg));
 
   &--covered {
-    background: var(--primary-bg);
+    background: var(--app-card-bg);
   }
 }
 
@@ -399,7 +384,7 @@ const valueText = computed(() => {
   flex-shrink: 0;
   width: 1rem;
   height: 0.625rem;
-  border-right: 2px solid color-mix(in srgb, var(--primary-text) 60%, var(--primary-bg));
+  border-right: 2px solid color-mix(in srgb, var(--primary-text) 60%, var(--app-card-bg));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,14 +2,13 @@
   <div class="weight page-content">
     <!-- ─── Hero: current weight ─────────────────────────────────────────────── -->
     <section
-      class="weight__hero"
-      :class="heroBMIClass"
+      class="weight__hero app-card"
       :aria-label="$t('weight.currentLabel')"
     >
       <template v-if="latestEntry">
         <div class="weight__hero-body">
           <div class="weight__current">
-            <span class="weight__current-value">{{ latestEntry.weight_kg.toFixed(1) }}</span>
+            <span class="weight__current-value">{{ formatNumber(latestEntry.weight_kg, locale, 1) }}</span>
             <span class="weight__current-unit">kg</span>
           </div>
           <div class="weight__hero-meta">
@@ -17,9 +16,9 @@
               v-if="bmi"
               class="badge"
               :class="bmiBadgeClass"
-              :aria-label="$t('weight.bmiAria', { value: bmi.value, label: bmiLabel })"
+              :aria-label="$t('weight.bmiAria', { value: formatNumber(bmi.value, locale, 1), label: bmiLabel })"
             >
-              BMI {{ bmi.value }} · {{ bmiLabel }}
+              BMI {{ formatNumber(bmi.value, locale, 1) }} · {{ bmiLabel }}
             </span>
             <WeightDelta v-if="heroDelta !== null" :delta-kg="heroDelta" :text="deltaDisplay" />
           </div>
@@ -57,7 +56,7 @@
               min="20"
               max="300"
               inputmode="decimal"
-              placeholder="82.5"
+              :placeholder="formatNumber(82.5, locale)"
               :aria-label="$t('weight.weightAria')"
               class="weight__weight-input"
             >
@@ -81,14 +80,15 @@
           </div>
         </div>
       </div>
-      <div class="form-group">
+      <div class="form-group weight__form-group">
+        <label for="weight-note">{{ $t('weight.noteLabel') }}</label>
         <div class="input-group">
           <input
+            id="weight-note"
             v-model="newNote"
             type="text"
             enterkeyhint="done"
             :placeholder="$t('weight.notePlaceholder')"
-            :aria-label="$t('weight.noteLabel')"
             maxlength="200"
           >
         </div>
@@ -132,7 +132,7 @@
               <span v-if="entry.note" class="weight__item-note">{{ entry.note }}</span>
             </span>
             <span class="weight__item-weight">
-              {{ entry.weight_kg.toFixed(1) }}<span class="weight__item-unit"> kg</span>
+              {{ formatNumber(entry.weight_kg, locale, 1) }}<span class="weight__item-unit">&nbsp;kg</span>
             </span>
             <WeightDelta
               v-if="entryDelta(idx) !== null"
@@ -224,15 +224,6 @@ const bmiBadgeClass = computed(() => {
   }
 })
 
-const heroBMIClass = computed(() => {
-  if (!bmi.value) return ''
-  switch (bmi.value.category) {
-    case 'normal':     return 'weight__hero--normal'
-    case 'overweight': return 'weight__hero--overweight'
-    default:           return 'weight__hero--critical'
-  }
-})
-
 // ─── Hero delta ───────────────────────────────────────────────────────────────
 
 const heroDelta = computed<number | null>(() => {
@@ -240,13 +231,9 @@ const heroDelta = computed<number | null>(() => {
   return +(entries.value[0]!.weight_kg - entries.value[1]!.weight_kg).toFixed(1)
 })
 
-const deltaDisplay = computed(() => {
-  const d = heroDelta.value
-  if (d === null) return ''
-  if (d === 0)    return '±0.0 kg'
-  const sign = d > 0 ? '+' : '−'
-  return `${sign}${Math.abs(d).toFixed(1)} kg`
-})
+const deltaDisplay = computed(() => heroDelta.value === null ? '' : formatKgDelta(heroDelta.value))
+
+const formatKgDelta = (kg: number) => `${formatDelta(kg, locale.value)}\u00a0kg`
 
 // ─── Weekly trend indicator ─────────────────────────────────────────────────────
 
@@ -259,12 +246,8 @@ const weeklyTrendDelta = computed<{ kg: number; percent: number | null } | null>
 const weeklyTrendDisplay = computed(() => {
   const d = weeklyTrendDelta.value
   if (!d) return ''
-  if (d.kg === 0) return '±0.0 kg'
-  const sign = d.kg > 0 ? '+' : '−'
-  const pctStr = d.percent !== null
-    ? ` (${d.percent > 0 ? '+' : d.percent < 0 ? '−' : '±'}${Math.abs(d.percent).toFixed(1)}%)`
-    : ''
-  return `${sign}${Math.abs(d.kg).toFixed(1)} kg${pctStr}`
+  const percent = d.kg !== 0 && d.percent !== null ? ` (${formatDelta(d.percent, locale.value)}\u00a0%)` : ''
+  return `${formatKgDelta(d.kg)}${percent}`
 })
 
 // ─── Form state ───────────────────────────────────────────────────────────────
@@ -294,8 +277,7 @@ const isSaving = ref(false)
 const inRange = (value: string | number) => Number(value) >= 20 && Number(value) <= 300
 const isWeightValid = computed(() => inRange(newWeightStr.value))
 
-const formatKg = (kg: number) =>
-  kg.toLocaleString(locale.value === 'en' ? 'en-US' : 'de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const formatKg = (kg: number) => formatNumber(kg, locale.value, 1)
 
 // One weight per day: say so before saving replaces one.
 function replaceHint(date: string, ownId?: string): string {
@@ -370,10 +352,7 @@ function entryDelta(idx: number): number | null {
 
 function entryDeltaDisplay(idx: number): string {
   const d = entryDelta(idx)
-  if (d === null) return ''
-  if (d === 0)    return '±0'
-  const sign = d > 0 ? '+' : '−'
-  return `${sign}${Math.abs(d).toFixed(1)}`
+  return d === null ? '' : formatDelta(d, locale.value)
 }
 
 async function handleDelete(entry: WeightEntry) {
@@ -447,28 +426,15 @@ onMounted(async () => {
 .weight {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-card-gap);
   padding-bottom: calc(#{$spacing} * 3);
 }
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
 .weight__hero {
-  border-radius: var(--radius-xl);
-  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--accent-color-tint) 100%);
-  padding: calc(#{$spacing} * 1.5) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft both;
-
-  // BMI-driven gradient tints
-  &--normal {
-    background: linear-gradient(135deg, var(--primary-bg) 0%, var(--success-tint) 100%);
-  }
-  &--overweight {
-    background: linear-gradient(135deg, var(--primary-bg) 0%, var(--warning-tint) 100%);
-  }
-  &--critical {
-    background: linear-gradient(135deg, var(--primary-bg) 0%, var(--error-tint) 100%);
-  }
 }
 
 // BMI and change drop below the weight when both do not fit beside it.
@@ -544,20 +510,34 @@ onMounted(async () => {
 
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
+// One rhythm from the heading to the button.
 .weight__form {
-  padding: calc(#{$spacing} * 1.25);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
+
+  > .section-title {
+    margin: 0;
+  }
 }
 
 .weight__form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: calc(#{$spacing} * 0.75);
-  margin-bottom: calc(#{$spacing} * 0.75);
+  align-items: end;
+  gap: 0.75rem;
+}
+
+// In the edit sheet, which has no flex column of its own.
+.weight__edit .weight__form-row,
+.weight__edit > .form-group {
+  margin-bottom: 0.75rem;
 }
 
 .weight__form-group {
-  margin-bottom: 0;
+  margin: 0;
   min-width: 0;
 }
 
@@ -590,7 +570,7 @@ onMounted(async () => {
 
 .weight__form-submit {
   width: 100%;
-  margin-top: calc(#{$spacing} * 0.875);
+  margin: 0;
   justify-content: center;
   gap: 0.4rem;
   min-height: 2.75rem;
@@ -632,6 +612,7 @@ onMounted(async () => {
 }
 
 .weight__item-weight {
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-base);
   font-weight: 700;
   color: var(--primary-text);
@@ -686,7 +667,7 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   gap: 0.35rem;
-  margin: calc(#{$spacing} * 0.5) 0 0;
+  margin: 0;
   font-size: var(--fs-sm);
   color: var(--secondary-text);
 }

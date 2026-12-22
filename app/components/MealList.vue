@@ -2,7 +2,7 @@
 <template>
   <section class="meal-list" :aria-label="$t('day.mealsLabel')" :aria-busy="loading">
     <template v-if="loading">
-      <div v-for="n in 4" :key="n" class="meal-list__meal">
+      <div v-for="n in 4" :key="n" class="meal-list__meal app-card">
         <span class="skeleton-text meal-list__skel-label" />
         <div class="skeleton meal-list__skel-entry" />
       </div>
@@ -12,24 +12,26 @@
         <div
           v-for="meal in mealSections"
           :key="meal.type"
-          class="meal-list__meal"
+          class="meal-list__meal app-card"
           data-meal
           :class="[
             `meal-list__meal--${meal.type}`,
-            { 'meal-list__meal--current': meal.type === currentMealType },
             { 'meal-list__meal--pasted': pastedMeal === meal.type },
           ]"
         >
           <div class="meal-list__meal-header">
-            <span class="meal-list__meal-name">{{ meal.label }}</span>
-            <span v-if="meal.type === currentMealType" class="meal-list__meal-now">
-              {{ $t('dashboard.now') }}
+            <span class="meal-list__meal-dot" aria-hidden="true" />
+            <span class="meal-list__meal-title">
+              <span class="meal-list__meal-name">{{ meal.label }}</span>
+              <span v-if="meal.type === currentMealType" class="meal-list__meal-now">
+                {{ $t('dashboard.now') }}
+              </span>
             </span>
             <span
               v-if="meal.entries.length"
               class="meal-list__meal-kcal"
             >
-              {{ Math.round(meal.totalKcal) }} kcal
+              {{ formatUnit(Math.round(meal.totalKcal), 'kcal', locale) }}
             </span>
             <MealMenu
               :label="meal.label"
@@ -231,88 +233,79 @@ async function handleSaveAsRecipe(): Promise<void> {
 // ─── Meal sections ────────────────────────────────────────────────────────────
 
 .meal-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--divider);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-card-gap);
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
+
+  // Desktop: two by two; the cards of a row share its height.
+  @media (min-width: $breakpoint-desktop) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .meal-list__meal {
-  background: var(--secondary-background);
-  padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 1.125);
-  transition: background-color $duration-base $ease-standard;
+  padding: calc(var(--app-card-pad) * 0.75) var(--app-card-pad);
 
-  // Meal type accent — left border strip
-  border-left: 3px solid transparent;
-
-  &--breakfast { border-left-color: var(--meal-breakfast); }
-  &--lunch     { border-left-color: var(--meal-lunch); }
-  &--dinner    { border-left-color: var(--meal-dinner); }
-  &--snack     { border-left-color: var(--meal-snack); }
-
-  // Today's active meal (by time-of-day, see `currentMealType`) — a subtle
-  // accent wash rather than a loud badge, so it reads at a glance without
-  // competing with the entries themselves.
-  &--current {
-    background: var(--accent-color-tint);
-    // The wash is drawn over the (divider-coloured) list container, which puts
-    // plain --secondary-text at only 3.7:1 (light). Darken the secondary text
-    // inside this section 50% toward --primary-text: 6.3:1 light / 6.7:1 dark
-    // at rest. MealEntryRow reads --entry-meta-rest for its amount/chevron.
-    --entry-meta-rest: color-mix(in srgb, var(--secondary-text) 50%, var(--primary-text));
-
-    .meal-list__meal-name {
-      color: var(--entry-meta-rest);
-    }
-  }
-}
-
-// Narrowest phones: "Mittagessen", "Jetzt", kcal and two buttons share one line.
-@media (max-width: 359px) {
-  .meal-list__meal {
-    padding-inline: calc(#{$spacing} * 0.625);
-  }
+  &--breakfast { --meal-color: var(--meal-breakfast); }
+  &--lunch     { --meal-color: var(--meal-lunch); }
+  &--dinner    { --meal-color: var(--meal-dinner); }
+  &--snack     { --meal-color: var(--meal-snack); }
 }
 
 .meal-list__meal-header {
   display: flex;
   align-items: center;
-  gap: $spacing * 0.25;
+  gap: calc(#{$spacing} * 0.375);
   min-height: 2rem;
 }
 
-.meal-list__meal-name {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--secondary-text);
+.meal-list__meal-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--meal-color);
+}
+
+// Takes what is left, so total and buttons end on the card's right edge. On the narrowest
+// phones the badge moves below the name instead of cutting it off.
+.meal-list__meal-title {
   flex: 1;
-  // Header row is crowded (name + "Jetzt" chip + kcal + menu + add): the name
-  // gives way (ellipsis) so kcal and chip never wrap onto two lines.
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  min-width: 0;
+}
+
+.meal-list__meal-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--primary-text);
 }
 
+// Marks the meal of this time of day.
 .meal-list__meal-now {
   flex-shrink: 0;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-color-tint);
+  color: var(--app-accent-text);
   font-size: var(--fs-xs);
   font-weight: 700;
-  color: var(--app-accent-text);
-  background: var(--primary-bg);
-  border: 1px solid var(--accent-color);
-  border-radius: var(--radius-full);
-  padding: 0.1rem 0.4rem;
 }
 
 .meal-list__meal-kcal {
   flex-shrink: 0;
   white-space: nowrap;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base-sm);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--primary-text);
 }
 
@@ -330,11 +323,12 @@ async function handleSaveAsRecipe(): Promise<void> {
   .meal-list__meal--pasted { animation: none; }
 }
 
+// The 44px button reaches into the card's padding, so that its plus sits on the right edge.
 .meal-list__meal-add {
   color: var(--app-accent-text);
   width: 2.75rem;
   height: 2.75rem;
-  margin: -0.5rem -0.35rem -0.5rem 0;
+  margin: -0.5rem -0.875rem -0.5rem 0;
   flex-shrink: 0;
   transition: transform $duration-base $ease-standard;
 

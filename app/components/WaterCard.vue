@@ -16,8 +16,9 @@
       >
         <AppIcon name="water_drop" class="water-card__icon" />
         <span class="water-card__title">{{ $t('dashboard.water') }}</span>
-        <span class="water-card__amount">{{ total }}<span class="water-card__unit">ml</span></span>
-        <span class="water-card__goal">/ {{ goal }} ml</span>
+        <span class="water-card__amount">
+          {{ formatNumber(total, locale) }}<span class="water-card__goal">{{ amountRest }}</span>
+        </span>
         <AppIcon name="chevron_right" size="1.125rem" class="water-card__chevron" />
       </button>
 
@@ -28,7 +29,7 @@
         aria-valuemin="0"
         :aria-valuemax="goal"
         :aria-valuenow="Math.min(total, goal)"
-        :aria-valuetext="`${total} / ${goal} ml`"
+        :aria-valuetext="valueText"
       >
         <div class="progress-bar accent" :style="{ '--fill': Math.min(100, (total / goal) * 100) + '%' }" />
       </div>
@@ -39,10 +40,10 @@
           :key="amount"
           type="button"
           class="water-card__add"
-          :aria-label="$t('common.waterAdd', { amount: `${amount} ml` })"
+          :aria-label="$t('common.waterAdd', { amount: formatUnit(amount, 'ml', locale) })"
           @click="addWater(amount, date)"
         >
-          +{{ amount }}<span class="water-card__add-unit">ml</span>
+          +{{ formatNumber(amount, locale) }}
         </button>
       </div>
     </template>
@@ -58,9 +59,14 @@ const diaryStore = useDiaryStore()
 const userStore = useUserStore()
 const { addWater } = useWaterLog()
 
+const { locale } = useI18n()
+
 const total = computed(() => diaryStore.totalWater)
 const goal = computed(() => userStore.user?.water_goal_ml || 2000)
 const sheetOpen = ref(false)
+const valueText = computed(() => formatOfGoal(total.value, goal.value, 'ml', locale.value))
+// " / 2500 ml": the unit stands here once, for the card and its quick amounts.
+const amountRest = computed(() => valueText.value.slice(formatNumber(total.value, locale.value).length))
 
 defineExpose({ open: () => { sheetOpen.value = true } })
 </script>
@@ -69,7 +75,7 @@ defineExpose({ open: () => { sheetOpen.value = true } })
 @use "~/assets/scss/variables" as *;
 
 .water-card {
-  padding: $spacing calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 160ms both;
 }
 
@@ -122,15 +128,8 @@ defineExpose({ open: () => { sheetOpen.value = true } })
   font-variant-numeric: tabular-nums;
 }
 
-.water-card__unit {
-  margin-left: 1px;
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-}
-
 .water-card__goal {
-  font-size: var(--fs-xs);
+  font-weight: 400;
   color: var(--secondary-text);
 }
 
@@ -156,23 +155,18 @@ defineExpose({ open: () => { sheetOpen.value = true } })
 }
 
 .water-card__add {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   min-width: 0;
   min-height: 2.75rem;
   margin: 0;
-  padding: 0.25rem 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--app-control-radius);
   background: var(--fill-neutral);
   color: var(--primary-text);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background-color $duration-fast $ease-standard, transform $duration-fast $ease-standard;
@@ -184,12 +178,6 @@ defineExpose({ open: () => { sheetOpen.value = true } })
     outline: 2px solid var(--app-accent-text);
     outline-offset: 2px;
   }
-}
-
-.water-card__add-unit {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
 }
 
 .water-card__skel-title {

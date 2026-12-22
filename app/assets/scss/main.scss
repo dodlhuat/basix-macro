@@ -41,6 +41,14 @@
 // --radius-full has no $radius-* equivalent (basix's own .button-pill now just
 // uses $radius-xl) — 9999px keeps its original meaning of "fully round
 // regardless of element size", which a fixed rem value can't guarantee.
+// The floating plus button (FloatingAction.vue): size, distance from the bottom edge and
+// the strip it takes there, which content, toasts and the undo bar keep clear.
+:root {
+  --app-fab-size: 3.5rem;
+  --app-fab-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  --app-fab-space: calc(var(--app-fab-bottom) + var(--app-fab-size) + 0.75rem);
+}
+
 // Height of the fixed header including the notch / status bar inset. Used as
 // content offset and as `top` for everything that sticks below the header.
 :root {
@@ -134,6 +142,18 @@ $text-token-keep: (
 
 :root {
   @include app-text-tokens;
+  // ─── Surfaces ──────────────────────────────────────────────────────────
+  // White cards on a slightly grey page, set apart by a hairline instead of a shadow.
+  // Own tokens: overriding Basix --background/--secondary-background would also change
+  // inputs, sheets, the calendar and every inset area.
+  --app-page-bg: color-mix(in srgb, var(--secondary-background) 55%, var(--background));
+  --app-card-bg: var(--on-dark);
+  --app-card-border: color-mix(in srgb, var(--primary-text) 10%, transparent);
+  --app-card-radius: 1rem;
+  --app-card-pad: 1rem;
+  --app-card-gap: 0.75rem;
+  // Inside a card; the same curve as Basix inputs.
+  --app-control-radius: 0.625rem;
   // Accent as text/small icon. Light: 80% accent -> >=5:1 even on the accent
   // tint over a card (86% gave only 4.62:1). Dark: Basix --link-color (5.08:1 on --background) lifted
   // 6% toward white so it also holds 4.5:1 on the accent tint over a card.
@@ -156,21 +176,30 @@ $text-token-keep: (
   --app-placeholder: color-mix(in srgb, var(--secondary-text) 90%, var(--background));
 }
 
+// Dark: the page stays as it is, cards are a step lighter.
+@mixin app-dark-surfaces {
+  --app-page-bg: var(--background);
+  --app-card-bg: color-mix(in srgb, var(--primary-text) 6%, var(--background));
+  --app-card-border: color-mix(in srgb, var(--primary-text) 11%, transparent);
+}
+
 [data-theme='dark'] {
+  @include app-dark-surfaces;
   @include app-text-tokens(true);
   --app-accent-text: color-mix(in srgb, var(--link-color) 94%, white);
   --app-star: #{$star-color};
-  --app-input-border: color-mix(in srgb, var(--secondary-text) 55%, var(--background));
+  --app-input-border: color-mix(in srgb, var(--secondary-text) 62%, var(--background));
   --app-focus-ring: color-mix(in srgb, var(--link-color) 60%, white);
   --app-placeholder: color-mix(in srgb, var(--secondary-text) 70%, var(--background));
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    @include app-dark-surfaces;
     @include app-text-tokens(true);
     --app-accent-text: color-mix(in srgb, var(--link-color) 94%, white);
     --app-star: #{$star-color};
-    --app-input-border: color-mix(in srgb, var(--secondary-text) 55%, var(--background));
+    --app-input-border: color-mix(in srgb, var(--secondary-text) 62%, var(--background));
     --app-focus-ring: color-mix(in srgb, var(--link-color) 60%, white);
     --app-placeholder: color-mix(in srgb, var(--secondary-text) 70%, var(--background));
   }
@@ -270,7 +299,7 @@ textarea::placeholder {
 
 body {
   font-family: 'Outfit', system-ui, sans-serif;
-  background: var(--background);
+  background: var(--app-page-bg);
   color: var(--primary-text);
   -webkit-font-smoothing: antialiased;
   // Basix gives <body> `overflow: auto`, which makes it a scroll container of its
@@ -344,8 +373,18 @@ body {
 // The one surface for every section. `.app-list` is the same card made of rows
 // with hairlines between them.
 .app-card {
-  background: var(--secondary-background);
-  border-radius: var(--radius-xl);
+  background: var(--app-card-bg);
+  border: 1px solid var(--app-card-border);
+  border-radius: var(--app-card-radius);
+
+  .button:not(.button-icon, .button-pill) {
+    border-radius: var(--app-control-radius);
+  }
+
+  // Basix' 7% track hardly shows on white.
+  .progress {
+    background: var(--fill-neutral-strong);
+  }
 }
 
 .app-list {
@@ -355,13 +394,14 @@ body {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--app-card-border);
+  border-radius: var(--app-card-radius);
   overflow: hidden;
   background: var(--divider);
 
   > li {
     list-style: none;
-    background: var(--secondary-background);
+    background: var(--app-card-bg);
   }
 }
 
@@ -413,11 +453,35 @@ body {
 }
 
 // ─── Bottom-edge stacking ──────────────────────────────────────────────────
-// The undo bar (z 8) sits below the menu backdrop (9) and menu (10), so an open menu
-// covers it; bottom sheets (999) and dialogs cover everything. Toasts move up so
-// they do not hide it.
+// The plus button (z 7) and the undo bar (z 8) sit below the menu backdrop (9) and menu
+// (10), so an open menu covers them; bottom sheets (999) and dialogs cover everything.
+// From the bottom up: button, undo bar, toast.
 body:has(.undo-bar) .toast {
   bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+// The last row scrolls clear of the button, and so does whatever takes the focus.
+body:has(.app-fab) .page-content {
+  padding-bottom: var(--app-fab-space);
+}
+
+html:has(.app-fab) {
+  scroll-padding-bottom: var(--app-fab-space);
+}
+
+body:has(.app-fab) :is(.undo-bar, .toast) {
+  bottom: var(--app-fab-space);
+}
+
+body:has(.app-fab):has(.undo-bar) .toast {
+  bottom: calc(var(--app-fab-space) + 4rem);
+}
+
+// The on-screen keyboard takes the bottom edge: no button floating over the search results.
+@media (pointer: coarse) {
+  body:has(.push-content :is(input:not([type='checkbox'], [type='radio']), textarea):focus) .app-fab {
+    visibility: hidden;
+  }
 }
 
 // The add page's summary bar (diary/add) takes the bottom edge: everything else moves up.

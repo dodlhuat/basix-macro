@@ -768,7 +768,7 @@ async function finish() {
     justify-content: flex-end;
     position: sticky;
     bottom: 0;
-    background: var(--background);
+    background: var(--app-page-bg);
     padding: calc($spacing * 0.75) 0 calc($spacing * 1.5);
     border-top: 1px solid var(--divider);
 

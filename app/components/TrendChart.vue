@@ -184,7 +184,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 // ─── Scales ─────────────────────────────────────────────────────────────────
 
-const number = (value: number) => value.toLocaleString(locale.value === 'en' ? 'en-US' : 'de-DE', { useGrouping: false })
+const number = (value: number) => formatNumber(value, locale.value)
 
 const values = computed(() => {
   const all = props.points.flatMap(p => p.value === null ? [] : [p.value])
@@ -519,7 +519,7 @@ const legend = computed(() => {
   text-anchor: end;
   fill: var(--primary-text);
   // Halo in the card colour keeps the label readable over bars.
-  stroke: var(--secondary-background);
+  stroke: var(--app-card-bg);
   stroke-width: 4;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -548,7 +548,7 @@ const legend = computed(() => {
 }
 
 .trend-chart__marker {
-  fill: var(--secondary-background);
+  fill: var(--app-card-bg);
   stroke: var(--app-accent-text);
   stroke-width: 3;
 }

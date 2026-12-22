@@ -2,8 +2,7 @@
   <div class="body-fat page-content">
     <!-- ─── Hero: result or empty state ───────────────────────────────────────── -->
     <section
-      class="body-fat__hero"
-      :class="heroClass"
+      class="body-fat__hero app-card"
       :aria-label="$t('bodyFat.resultLabel')"
     >
       <template v-if="displayResult">
@@ -420,19 +419,6 @@ onBeforeUnmount(() => clearTimeout(savedNoteTimer))
 
 // ─── Hero gradient + badge ────────────────────────────────────────────────────
 
-const heroClass = computed(() => {
-  if (!displayResult.value) return ''
-  switch (displayResult.value.category) {
-    case 'athlete':
-    case 'fitness':
-      return 'body-fat__hero--good'
-    case 'average':
-      return 'body-fat__hero--warning'
-    default:
-      return 'body-fat__hero--critical'
-  }
-})
-
 const badgeClass = computed(() => {
   if (!displayResult.value) return ''
   switch (displayResult.value.category) {
@@ -687,22 +673,8 @@ onMounted(async () => {
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
 .body-fat__hero {
-  border-radius: var(--radius-xl);
-  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--accent-color-tint) 100%);
   padding: calc(#{$spacing} * 1.5) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
   animation: fadeSlideUp 500ms $ease-out-soft both;
-
-  &--good {
-    background: linear-gradient(135deg, var(--primary-bg) 0%, var(--success-tint) 100%);
-  }
-
-  &--warning {
-    background: linear-gradient(135deg, var(--primary-bg) 0%, var(--warning-tint) 100%);
-  }
-
-  &--critical {
-    background: linear-gradient(135deg, var(--primary-bg) 0%, var(--error-tint) 100%);
-  }
 }
 
 .body-fat__hero-body {

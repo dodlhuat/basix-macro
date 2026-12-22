@@ -592,7 +592,7 @@ onMounted(async () => {
   top: var(--app-header-height);
   z-index: 10;
   padding: calc(#{$spacing} * 0.25) 0;
-  background: var(--background);
+  background: var(--app-page-bg);
 }
 
 .recipe-add__search-field {
@@ -600,7 +600,7 @@ onMounted(async () => {
   align-items: center;
   border-radius: var(--radius-full) !important;
   overflow: hidden;
-  background: var(--primary-bg);
+  background: var(--app-card-bg);
   border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);

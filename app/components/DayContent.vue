@@ -58,7 +58,7 @@ defineExpose({ openWater: () => water.value?.open() })
 .day-content {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-card-gap);
 }
 
 // Desktop: the day at a glance side by side, the meals below in full width.

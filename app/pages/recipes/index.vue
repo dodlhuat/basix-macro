@@ -74,7 +74,7 @@
 
   </div>
 
-  <HeaderAction class="recipe-list__fab" :aria-label="$t('recipes.create')" @click="navigateTo('/recipes/add')" />
+  <FloatingAction class="recipe-list__fab" :aria-label="$t('recipes.create')" @click="navigateTo('/recipes/add')" />
 </template>
 
 <script setup lang="ts">
@@ -130,7 +130,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: calc(#{$spacing} * 0.875);
-  padding-bottom: calc(#{$spacing} * 4 + 3.5rem);
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
@@ -140,7 +139,7 @@ onMounted(async () => {
   top: var(--app-header-height);
   z-index: 10;
   padding: calc(#{$spacing} * 0.5) 0 calc(#{$spacing} * 0.25);
-  background: var(--background);
+  background: var(--app-page-bg);
 }
 
 .recipe-list__search-field {
@@ -149,7 +148,7 @@ onMounted(async () => {
   align-items: center;
   border-radius: var(--radius-full) !important;
   overflow: hidden;
-  background: var(--primary-bg);
+  background: var(--app-card-bg);
   border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);
@@ -330,11 +329,13 @@ onMounted(async () => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: calc(#{$spacing} * 0.75);
+    border: 0;
     background: transparent;
   }
 
   .recipe-list__item {
-    border-radius: var(--radius-xl);
+    border: 1px solid var(--app-card-border);
+    border-radius: var(--app-card-radius);
   }
 }
 </style>

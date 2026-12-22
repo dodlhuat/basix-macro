@@ -22,8 +22,6 @@
     </div>
     <div class="last">
       <SyncStatusIndicator />
-      <!-- Filled by <HeaderAction> of the current page -->
-      <div id="header-actions" class="header-actions" />
     </div>
   </header>
 </template>
@@ -83,9 +81,10 @@ const titleKey = computed(() => route.meta.layout === false ? '' : route.meta.ti
 
 // The header is a fixed sibling of .push-content (see app.vue). Below the
 // notch / status bar it keeps its Basix height and adds the inset on top.
-// Menu, title, actions. The title takes what is left and is cut there, so it never runs
-// into the menu or the buttons on the right.
+// Menu, title, sync status. The title takes what is left and is cut there, so it never runs
+// into the menu or the status on the right.
 .main-header {
+  background: var(--app-card-bg);
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   gap: calc($spacing * 0.5);
@@ -102,16 +101,7 @@ const titleKey = computed(() => route.meta.layout === false ? '' : route.meta.ti
   }
 
   > .last {
-    gap: calc($spacing * 0.75);
     padding-right: calc($spacing * 0.625);
-  }
-}
-
-.header-actions {
-  display: flex;
-
-  &:empty {
-    display: none;
   }
 }
 

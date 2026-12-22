@@ -65,8 +65,8 @@
   "entry": {
     "deleted": "„{name}“ gelöscht",
     "restored": "Eintrag wiederhergestellt",
-    "rowLabel": "{name}, {amount}, {kcal} kcal, bearbeiten",
-    "rowLabelQuick": "{name}, {kcal} kcal, bearbeiten",
+    "rowLabel": "{name}, {amount}, {kcal} kcal, bearbeiten",
+    "rowLabelQuick": "{name}, {kcal} kcal, bearbeiten",
     "delete": "{name} löschen",
     "addTo": "{meal} – Eintrag hinzufügen",
     "unknownFood": "Unbekanntes Lebensmittel"
@@ -75,7 +75,7 @@
     "menu": "{meal} – weitere Aktionen",
     "copyAction": "Mahlzeit kopieren",
     "pasteAction": "Einfügen",
-    "pasteMeta": "{meal} · {n} Einträge · {kcal} kcal",
+    "pasteMeta": "{meal} · {n} Einträge · {kcal} kcal",
     "pasteAria": "{meal} einfügen: {n} Einträge, {kcal} kcal, in {target}",
     "copiedToast": "{meal} kopiert ({n})",
     "pastedToast": "{n} eingefügt",
@@ -102,7 +102,7 @@
     "progressValue": "{eaten} von {max} kcal gegessen, Ziel {goal} kcal",
     "progressValueActivity": "{eaten} von {max} kcal gegessen, Ziel {goal} kcal plus {activity} kcal Aktivität",
     "activityButton": "Aktivität: {n} kcal, Aktivität hinzufügen",
-    "paceTypical": "Üblich bis jetzt: ca. {n} kcal",
+    "paceTypical": "Üblich bis jetzt: ca. {n} kcal",
     "streak": "{n} Tag in Folge | {n} Tage in Folge"
   },
   "diary": {
@@ -852,7 +852,7 @@
   "repeat": {
     "yesterday": "Wie gestern",
     "previousDay": "Wie am Vortag",
-    "meta": "{n} Eintrag · {kcal} kcal | {n} Einträge · {kcal} kcal"
+    "meta": "{n} Eintrag · {kcal} kcal | {n} Einträge · {kcal} kcal"
   },
   "water": {
     "open": "Wasser: {total} von {goal} ml, Einträge anzeigen",
@@ -885,7 +885,7 @@
     "planned": "{n} geplant",
     "calorieSummary": "Kalorien",
     "macrosLabel": "Makronährstoffe",
-    "macroOver": "{n} g über Ziel",
+    "macroOver": "{n} g über Ziel",
     "mealsLabel": "Mahlzeiten",
     "waterLabel": "Wasseraufnahme",
     "waterProgress": "Wasserfortschritt"

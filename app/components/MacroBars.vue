@@ -14,8 +14,7 @@
           <span class="macro-bars__dot" :class="`macro-bars__dot--${macro.key}`" aria-hidden="true" />
           <span class="macro-bars__label">{{ macro.label }}</span>
           <span class="macro-bars__value">
-            {{ macro.current }}<span class="macro-bars__unit">g</span>
-            <span class="macro-bars__goal">/ {{ macro.goal }}g</span>
+            {{ macro.value }}<span class="macro-bars__goal">{{ macro.rest }}</span>
           </span>
         </div>
         <div
@@ -42,7 +41,7 @@ defineProps<{ loading: boolean }>()
 
 const diaryStore = useDiaryStore()
 const userStore = useUserStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const macros = computed(() => [
   { key: 'protein', current: diaryStore.totalProtein, goal: userStore.user?.protein_goal_g ?? 150 },
@@ -52,10 +51,14 @@ const macros = computed(() => [
   const current = Math.round(macro.current)
   const scale = Math.max(macro.goal, current) || 1
   const over = current - macro.goal
-  const text = `${current} / ${macro.goal} g`
+  const text = formatOfGoal(current, macro.goal, 'g', locale.value)
+  // The eaten amount stands out; goal and unit follow it quietly.
+  const value = formatNumber(current, locale.value)
   return {
     ...macro,
     current,
+    value,
+    rest: text.slice(value.length),
     over,
     label: t(`common.${macro.key}`),
     percent: (current / scale) * 100,
@@ -73,7 +76,7 @@ const macros = computed(() => [
   flex-direction: column;
   justify-content: center;
   gap: calc(#{$spacing} * 0.9);
-  padding: $spacing calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 80ms both;
 }
 
@@ -121,13 +124,7 @@ const macros = computed(() => [
   color: var(--primary-text);
 }
 
-.macro-bars__unit {
-  font-weight: 500;
-  color: var(--secondary-text);
-}
-
 .macro-bars__goal {
-  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--secondary-text);
 }
@@ -158,7 +155,7 @@ const macros = computed(() => [
   width: 2px;
   margin-left: -1px;
   background: var(--primary-text);
-  box-shadow: 0 0 0 2px var(--secondary-background);
+  box-shadow: 0 0 0 2px var(--app-card-bg);
 }
 
 .macro-bars__over {

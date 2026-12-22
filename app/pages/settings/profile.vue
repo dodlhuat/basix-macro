@@ -327,7 +327,7 @@ watch(user, (u) => {
       z-index: 1;
       margin-inline: -#{$spacing};
       padding: calc($spacing * 0.75) $spacing calc($spacing * 0.75 + env(safe-area-inset-bottom, 0px));
-      background: var(--background);
+      background: var(--app-page-bg);
       border-top: 1px solid var(--divider);
     }
   }

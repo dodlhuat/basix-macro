@@ -66,8 +66,7 @@ const from = computed(() => period.value
   : sorted.value[0]?.date ?? today)
 const shown = computed(() => sorted.value.filter(e => e.date >= from.value && e.date <= today))
 
-const value = (v: number) =>
-  `${v.toLocaleString(locale.value === 'en' ? 'en-US' : 'de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${props.unit}`
+const value = (v: number) => formatUnit(v, props.unit, locale.value, 1)
 const day = (date: string) => formatDay(date, locale.value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const shortDay = (date: string) => formatDay(date, locale.value, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -127,7 +126,8 @@ const table = computed(() => props.weekly && shown.value.length > TABLE_LIMIT
 @use "~/assets/scss/variables" as *;
 
 .body-trend {
-  padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 0.625) calc(#{$spacing} * 0.75);
+  // Less at the sides: the chart and the period chips need the width.
+  padding: var(--app-card-pad) calc(var(--app-card-pad) * 0.625);
 }
 
 .body-trend__periods {
