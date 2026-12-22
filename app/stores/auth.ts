@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { SyncOutcome } from '~/composables/useSyncEngine'
 
 export interface AuthUser {
   id: number
@@ -45,7 +46,11 @@ export const useAuthStore = defineStore('auth', () => {
     persist()
   }
 
-  async function login(email: string, password: string, options: { awaitSync?: boolean } = {}): Promise<void> {
+  /**
+   * Resolves with the outcome of the initial sync if `awaitSync` is set, otherwise with
+   * `null`. A failed sync does not reject: the login itself succeeded at that point.
+   */
+  async function login(email: string, password: string, options: { awaitSync?: boolean } = {}): Promise<SyncOutcome | null> {
     const { post } = useApi()
     const response = await post<{ token: string, user: AuthUser }>('/auth/login', { email, password })
     token.value = response.token
@@ -58,11 +63,9 @@ export const useAuthStore = defineStore('auth', () => {
     // to know whether a profile came down before deciding where to navigate, so it awaits.
     const syncStore = useSyncStore()
     const syncPromise = syncStore.syncNow({ full: true })
-    if (options.awaitSync) {
-      await syncPromise
-    } else {
-      void syncPromise
-    }
+    if (options.awaitSync) return await syncPromise
+    void syncPromise
+    return null
   }
 
   async function logout(): Promise<void> {

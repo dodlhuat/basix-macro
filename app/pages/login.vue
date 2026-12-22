@@ -1,6 +1,6 @@
 <template>
   <div class="login">
-    <NuxtLink to="/onboarding" class="button button-icon login__back" :aria-label="$t('common.back')">
+    <NuxtLink to="/onboarding" class="button button-icon login__back" :aria-label="$t('common.back')" @click="handleBack">
       <AppIcon name="arrow_back" size="1.25rem" />
     </NuxtLink>
 
@@ -14,7 +14,7 @@
           <p class="login__subtitle">{{ $t('auth.login.subtitle') }}</p>
         </div>
 
-        <form class="login__form" novalidate @submit.prevent="handleLogin">
+        <form class="login__form" novalidate @submit.prevent="handleSubmit">
           <div class="form-group">
             <label for="login-email">{{ $t('auth.email') }}</label>
             <div class="input-group">
@@ -56,6 +56,9 @@
           <div v-if="loginError" class="alert alert-error" role="alert">
             {{ loginError }}
           </div>
+          <div v-if="syncFailed && !loggingIn" class="alert alert-warning" role="alert">
+            {{ $t('auth.syncError') }}
+          </div>
 
           <button
             type="submit"
@@ -63,7 +66,7 @@
             :class="{ 'is-loading': loggingIn }"
             :disabled="loggingIn"
           >
-            {{ $t('auth.loginButton') }}
+            {{ syncFailed ? $t('auth.syncRetry') : $t('auth.loginButton') }}
           </button>
 
           <Transition name="login-hint">
@@ -83,12 +86,16 @@ definePageMeta({ layout: false })
 
 const authStore = useAuthStore()
 const userStore = useUserStore()
+const syncStore = useSyncStore()
 const { t } = useI18n()
 
 const loginEmail = ref('')
 const loginPassword = ref('')
 const loginError = ref<string | null>(null)
 const loggingIn = ref(false)
+// Logged in, but the first sync failed, so we don't know whether the account already has a
+// profile. Going to onboarding now could make an existing user create a second one.
+const syncFailed = ref(false)
 
 onMounted(() => {
   if (authStore.isAuthenticated && userStore.isOnboarded) {
@@ -96,18 +103,37 @@ onMounted(() => {
   }
 })
 
-async function handleLogin() {
+// Edited credentials mean a fresh login, not a retry of the sync.
+watch([loginEmail, loginPassword], () => { syncFailed.value = false })
+
+async function handleSubmit() {
   loginError.value = null
   loggingIn.value = true
   try {
-    await authStore.login(loginEmail.value, loginPassword.value, { awaitSync: true })
-    await navigateTo(userStore.isOnboarded ? '/' : '/onboarding')
+    // A 401 during sync ends the session (see useApi), so retrying needs a new login then.
+    const outcome = syncFailed.value && authStore.isAuthenticated
+      ? await syncStore.syncNow({ full: true })
+      : await authStore.login(loginEmail.value, loginPassword.value, { awaitSync: true })
+
+    if (userStore.isOnboarded) {
+      await navigateTo('/')
+    } else if (outcome?.ok) {
+      await navigateTo('/onboarding')
+    } else {
+      syncFailed.value = true
+    }
   } catch (error) {
+    syncFailed.value = false
     const err = error as { status: number | null, message: string }
     loginError.value = err.status === null ? t('auth.offlineError') : (err.message || t('auth.loginError'))
   } finally {
     loggingIn.value = false
   }
+}
+
+/** Leaving after a failed sync means continuing as a guest, so end the half-finished session. */
+function handleBack() {
+  if (syncFailed.value) void authStore.logout()
 }
 </script>
 

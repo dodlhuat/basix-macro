@@ -545,6 +545,8 @@
     "loginButton": "Anmelden",
     "loginError": "Diese Zugangsdaten sind ungültig.",
     "offlineError": "Keine Verbindung zum Server. Bitte überprüfe deine Internetverbindung.",
+    "syncError": "Du bist angemeldet, aber deine Daten konnten nicht geladen werden. Bitte versuche es erneut.",
+    "syncRetry": "Erneut versuchen",
     "genericError": "Etwas ist schiefgelaufen. Bitte versuche es später erneut.",
     "login": {
       "title": "Willkommen zurück",
