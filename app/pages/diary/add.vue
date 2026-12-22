@@ -62,15 +62,14 @@
     </div>
 
     <!-- Filter chips. While a food search runs it covers everything, so none is selected. -->
-    <div class="chips diary-add__filters" role="tablist">
+    <div class="chips diary-add__filters" role="group" :aria-label="$t('common.filter')">
       <button
         v-for="f in FILTERS"
         :key="f.key"
         type="button"
-        role="tab"
         class="chip clickable"
         :class="{ selected: isFilterApplied(f.key) }"
-        :aria-selected="isFilterApplied(f.key)"
+        :aria-pressed="isFilterApplied(f.key)"
         @click="setFilter(f.key)"
       >
         {{ f.label }}
@@ -153,434 +152,212 @@
     </Transition>
   </Teleport>
 
-  <!-- Quick-add bottom sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': sheetVisible }"
-      :inert="!sheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeSheet" />
+  <FoodAmountSheet
+    v-model:amount="sheetAmount"
+    v-model:meal="sheetMeal"
+    :open="sheetVisible"
+    :food="selectedFood"
+    :busy="isAdding"
+    @close="sheetVisible = false"
+    @add="handleAdd"
+  />
 
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('diary.title')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div class="bottom-sheet-header has-divider">
-          <div class="da-sheet__title-group">
-            <p class="title">{{ selectedFood?.name }}</p>
-            <p class="subtitle">
-              {{ selectedFood ? Math.round(selectedFood.calories_per_100g) : '—' }} kcal / 100g
-            </p>
-          </div>
-          <button
-            class="close button button-icon"
-            :aria-label="$t('common.close')"
-            @click="closeSheet"
-          >
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-
-          <!-- Meal chips -->
-          <div class="da-sheet__section">
-            <p class="da-sheet__section-label">{{ $t('diary.sheet.meal') }}</p>
-            <div class="chips">
-              <button
-                v-for="meal in MEALS"
-                :key="meal.type"
-                class="chip clickable"
-                :class="{ selected: sheetMeal === meal.type }"
-                @click="sheetMeal = meal.type"
-              >
-                {{ meal.label }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Amount control -->
-          <div class="da-sheet__section">
-            <p class="da-sheet__section-label">{{ $t('diary.sheet.amount') }}</p>
-            <div class="da-sheet__amount">
-              <button
-                class="button button-outline da-sheet__amount-btn"
-                :disabled="sheetAmount <= 10"
-                :aria-label="$t('diary.sheet.decrease10')"
-                @click="adjustAmount(-10)"
-              >
-                <AppIcon name="remove" size="1rem" />
-              </button>
-              <div class="form-group da-sheet__amount-group">
-                <div class="input-group">
-                  <input
-                    v-model.number="sheetAmount"
-                    type="number"
-                    inputmode="decimal"
-                    enterkeyhint="done"
-                    min="1"
-                    max="9999"
-                    step="1"
-                    :aria-label="$t('diary.sheet.amountAria')"
-                    class="da-sheet__amount-input"
-                  >
-                  <span class="da-sheet__amount-unit">g</span>
-                </div>
-              </div>
-              <button
-                class="button button-outline da-sheet__amount-btn"
-                :aria-label="$t('diary.sheet.increase10')"
-                @click="adjustAmount(10)"
-              >
-                <AppIcon name="add" size="1rem" />
-              </button>
-            </div>
-          </div>
-
-          <!-- Nutrition preview -->
-          <div v-if="sheetNutrition" class="da-sheet__nutrition">
-            <div class="da-sheet__nutrition-item">
-              <span class="da-sheet__nutrition-value da-sheet__nutrition-value--kcal">{{ sheetNutrition.calories }}</span>
-              <span class="da-sheet__nutrition-label">kcal</span>
-            </div>
-            <div class="da-sheet__nutrition-item">
-              <span class="da-sheet__nutrition-value da-sheet__nutrition-value--protein">
-                {{ sheetNutrition.protein }}g
-              </span>
-              <span class="da-sheet__nutrition-label">{{ $t('common.protein') }}</span>
-            </div>
-            <div class="da-sheet__nutrition-item">
-              <span class="da-sheet__nutrition-value da-sheet__nutrition-value--carbs">
-                {{ sheetNutrition.carbs }}g
-              </span>
-              <span class="da-sheet__nutrition-label">{{ $t('common.carbs') }}</span>
-            </div>
-            <div class="da-sheet__nutrition-item">
-              <span class="da-sheet__nutrition-value da-sheet__nutrition-value--fat">
-                {{ sheetNutrition.fat }}g
-              </span>
-              <span class="da-sheet__nutrition-label">{{ $t('common.fat') }}</span>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="isAdding || !isAmountValid"
-              @click="handleAdd"
-            >
-              <span v-if="isAdding" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.add') }}
-              </template>
-            </button>
-          </div>
-        </div>
-
-      </div>
+  <!-- Recipe sheet -->
+  <AppSheet
+    :open="recipeSheetVisible"
+    :title="recipeTitle"
+    :subtitle="selectedRecipe ? `${$t('recipes.servings', selectedRecipe.servings)} · ${$t('recipes.ingredientsCount', { n: selectedRecipe.ingredients.length }, selectedRecipe.ingredients.length)}` : undefined"
+    truncate
+    :busy="isAddingRecipe"
+    @close="recipeSheetVisible = false"
+    @submit="handleAddRecipe"
+  >
+    <div v-if="!selectedRecipe" class="da-sheet__loading">
+      <span class="loading" />
     </div>
 
-    <!-- Recipe bottom sheet -->
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': recipeSheetVisible }"
-      :inert="!recipeSheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeRecipeSheet" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('diary.sheet.addRecipe')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div v-if="isRecipeLoading" class="da-sheet__loading">
-          <span class="loading" />
-        </div>
-
-        <template v-else-if="selectedRecipe">
-          <div class="bottom-sheet-header has-divider">
-            <div class="da-sheet__title-group">
-              <p class="title">{{ selectedRecipe.name }}</p>
-              <p class="subtitle">{{ $t('recipes.servings', selectedRecipe.servings) }} · {{ $t('recipes.ingredientsCount', { n: selectedRecipe.ingredients.length }, selectedRecipe.ingredients.length) }}</p>
-            </div>
-            <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeRecipeSheet">
-              <AppIcon name="close" size="1.25rem" />
-            </button>
-          </div>
-
-          <div class="bottom-sheet-body">
-
-            <div class="da-sheet__section">
-              <p class="da-sheet__section-label">{{ $t('diary.sheet.logMode') }}</p>
-              <div class="chips" role="group">
-                <button
-                  type="button"
-                  class="chip clickable"
-                  :class="{ selected: logMode === 'recipe' }"
-                  @click="logMode = 'recipe'"
-                >
-                  {{ $t('diary.sheet.logModeRecipe') }}
-                </button>
-                <button
-                  type="button"
-                  class="chip clickable"
-                  :class="{ selected: logMode === 'items' }"
-                  @click="logMode = 'items'"
-                >
-                  {{ $t('diary.sheet.logModeItems') }}
-                </button>
-              </div>
-            </div>
-
-            <div class="da-sheet__section">
-              <p class="da-sheet__section-label">{{ $t('diary.sheet.servings') }}</p>
-              <div class="da-sheet__amount">
-                <button
-                  class="button button-outline da-sheet__amount-btn"
-                  :disabled="!(recipePortions > 0.5)"
-                  :aria-label="$t('diary.sheet.portionsLess')"
-                  @click="adjustPortions(-0.5)"
-                >
-                  <AppIcon name="remove" size="1rem" />
-                </button>
-                <div class="form-group da-sheet__amount-group">
-                  <div class="input-group">
-                    <input
-                      v-model.number="recipePortions"
-                      type="number"
-                      inputmode="decimal"
-                      enterkeyhint="done"
-                      min="0.5"
-                      max="99"
-                      step="0.5"
-                      :aria-label="$t('diary.sheet.portionsCount')"
-                      class="da-sheet__amount-input"
-                    >
-                    <span class="da-sheet__amount-unit">{{ $t('diary.sheet.portion') }}</span>
-                  </div>
-                </div>
-                <button
-                  class="button button-outline da-sheet__amount-btn"
-                  :aria-label="$t('diary.sheet.portionsMore')"
-                  @click="adjustPortions(0.5)"
-                >
-                  <AppIcon name="add" size="1rem" />
-                </button>
-              </div>
-            </div>
-
-            <div v-if="recipeSheetNutrition" class="da-sheet__nutrition">
-              <div class="da-sheet__nutrition-item">
-                <span class="da-sheet__nutrition-value da-sheet__nutrition-value--kcal">{{ recipeSheetNutrition.calories }}</span>
-                <span class="da-sheet__nutrition-label">kcal</span>
-              </div>
-              <div class="da-sheet__nutrition-item">
-                <span class="da-sheet__nutrition-value da-sheet__nutrition-value--protein">{{ recipeSheetNutrition.protein }}g</span>
-                <span class="da-sheet__nutrition-label">{{ $t('common.protein') }}</span>
-              </div>
-              <div class="da-sheet__nutrition-item">
-                <span class="da-sheet__nutrition-value da-sheet__nutrition-value--carbs">{{ recipeSheetNutrition.carbs }}g</span>
-                <span class="da-sheet__nutrition-label">{{ $t('common.carbs') }}</span>
-              </div>
-              <div class="da-sheet__nutrition-item">
-                <span class="da-sheet__nutrition-value da-sheet__nutrition-value--fat">{{ recipeSheetNutrition.fat }}g</span>
-                <span class="da-sheet__nutrition-label">{{ $t('common.fat') }}</span>
-              </div>
-            </div>
-
-          </div>
-
-          <div class="bottom-sheet-footer">
-            <div class="buttons">
-              <button class="button" @click="closeRecipeSheet">{{ $t('common.cancel') }}</button>
-              <button
-                class="button button-primary"
-                :disabled="isAddingRecipe || !isPortionsValid"
-                @click="handleAddRecipe"
-              >
-                <span v-if="isAddingRecipe" class="loading" />
-                <template v-else>
-                  <AppIcon name="check" size="1rem" />
-                  {{ $t('common.add') }}
-                </template>
-              </button>
-            </div>
-          </div>
-        </template>
-
-      </div>
-    </div>
-
-    <!-- Quick-add calories bottom sheet -->
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': quickAddVisible }"
-      :inert="!quickAddVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeQuickAddSheet" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('diary.quickAdd.title')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div class="bottom-sheet-header has-divider">
-          <div class="da-sheet__title-group">
-            <p class="title">{{ $t('diary.quickAdd.title') }}</p>
-            <p class="subtitle">{{ mealLabel }} · {{ formattedDate }}</p>
-          </div>
+    <template v-else>
+      <SheetSection :label="$t('diary.sheet.logMode')">
+        <div class="chips" role="group" :aria-label="$t('diary.sheet.logMode')">
           <button
-            class="close button button-icon"
-            :aria-label="$t('common.close')"
-            @click="closeQuickAddSheet"
-          >
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-
-          <!-- Calories (required) -->
-          <div class="da-sheet__section">
-            <p class="da-sheet__section-label">{{ $t('diary.quickAdd.caloriesLabel') }}</p>
-            <div class="form-group qa-sheet__calories-group">
-              <div class="input-group">
-                <input
-                  ref="quickCaloriesInput"
-                  v-model="quickCaloriesStr"
-                  type="number"
-                  enterkeyhint="next"
-                  inputmode="numeric"
-                  min="1"
-                  step="1"
-                  placeholder="250"
-                  :aria-label="$t('diary.quickAdd.caloriesLabel')"
-                  class="qa-sheet__calories-input"
-                >
-                <span class="da-sheet__amount-unit">kcal</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Name (optional) -->
-          <div class="da-sheet__section">
-            <p class="da-sheet__section-label">
-              {{ $t('diary.quickAdd.nameLabel') }}
-              <span class="qa-sheet__optional">({{ $t('common.optional') }})</span>
-            </p>
-            <div class="form-group">
-              <div class="input-group">
-                <input
-                  v-model="quickName"
-                  type="text"
-                  enterkeyhint="next"
-                  :placeholder="$t('diary.quickAdd.namePlaceholder')"
-                  :aria-label="$t('diary.quickAdd.nameLabel')"
-                  maxlength="60"
-                >
-              </div>
-            </div>
-          </div>
-
-          <!-- Macro details — collapsed by default, the 90% case is kcal-only -->
-          <button
+            v-for="mode in (['recipe', 'items'] as const)"
+            :key="mode"
             type="button"
-            class="qa-sheet__macro-toggle"
-            :aria-expanded="showQuickMacros"
-            @click="showQuickMacros = !showQuickMacros"
+            class="chip clickable"
+            :class="{ selected: logMode === mode }"
+            :aria-pressed="logMode === mode"
+            @click="logMode = mode"
           >
-            <AppIcon :name="showQuickMacros ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" size="1.1rem" />
-            {{ $t('diary.quickAdd.macrosToggle') }}
+            {{ $t(mode === 'recipe' ? 'diary.sheet.logModeRecipe' : 'diary.sheet.logModeItems') }}
           </button>
-
-          <Transition name="qa-macros">
-            <div v-if="showQuickMacros" class="qa-sheet__macro-row">
-              <div class="qa-sheet__macro-field">
-                <label class="qa-sheet__macro-label qa-sheet__macro-label--protein">{{ $t('common.protein') }}</label>
-                <div class="input-group">
-                  <input
-                    v-model="quickProteinStr"
-                    type="number"
-                    enterkeyhint="next"
-                    inputmode="decimal"
-                    min="0"
-                    step="1"
-                    placeholder="0"
-                    :aria-label="$t('diary.quickAdd.proteinAria')"
-                  >
-                </div>
-              </div>
-              <div class="qa-sheet__macro-field">
-                <label class="qa-sheet__macro-label qa-sheet__macro-label--carbs">{{ $t('common.carbs') }}</label>
-                <div class="input-group">
-                  <input
-                    v-model="quickCarbsStr"
-                    type="number"
-                    enterkeyhint="next"
-                    inputmode="decimal"
-                    min="0"
-                    step="1"
-                    placeholder="0"
-                    :aria-label="$t('diary.quickAdd.carbsAria')"
-                  >
-                </div>
-              </div>
-              <div class="qa-sheet__macro-field">
-                <label class="qa-sheet__macro-label qa-sheet__macro-label--fat">{{ $t('common.fat') }}</label>
-                <div class="input-group">
-                  <input
-                    v-model="quickFatStr"
-                    type="number"
-                    enterkeyhint="done"
-                    inputmode="decimal"
-                    min="0"
-                    step="1"
-                    placeholder="0"
-                    :aria-label="$t('diary.quickAdd.fatAria')"
-                  >
-                </div>
-              </div>
-            </div>
-          </Transition>
-
         </div>
+      </SheetSection>
 
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeQuickAddSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="!isQuickAddValid || isAddingQuick"
-              @click="handleQuickAdd"
-            >
-              <span v-if="isAddingQuick" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.add') }}
-              </template>
-            </button>
-          </div>
+      <SheetSection :label="$t('diary.sheet.servings')">
+        <AmountStepper
+          v-model="recipePortions"
+          :step="0.5"
+          :min="0.5"
+          :max="99"
+          :unit="$t('diary.sheet.portion')"
+          :label="$t('diary.sheet.portionsCount')"
+          :decrease-label="$t('diary.sheet.portionsLess')"
+          :increase-label="$t('diary.sheet.portionsMore')"
+        />
+      </SheetSection>
+
+      <NutritionPreview v-if="recipeSheetNutrition" v-bind="recipeSheetNutrition" />
+    </template>
+
+    <template v-if="selectedRecipe" #footer>
+      <button type="button" class="button" :disabled="isAddingRecipe" @click="recipeSheetVisible = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-primary"
+        :disabled="isAddingRecipe || !isPortionsValid"
+        @click="handleAddRecipe"
+      >
+        <span v-if="isAddingRecipe" class="loading" />
+        <template v-else>
+          <AppIcon name="check" size="1rem" />
+          {{ $t('common.add') }}
+        </template>
+      </button>
+    </template>
+  </AppSheet>
+
+  <!-- Quick-add calories sheet -->
+  <AppSheet
+    :open="quickAddVisible"
+    :title="$t('diary.quickAdd.title')"
+    :subtitle="`${mealLabel} · ${formattedDate}`"
+    initial-focus=".qa-sheet__calories-input"
+    truncate
+    :busy="isAddingQuick"
+    @close="quickAddVisible = false"
+    @submit="handleQuickAdd"
+  >
+    <!-- Calories (required) -->
+    <div class="da-sheet__section">
+      <p class="da-sheet__section-label">{{ $t('diary.quickAdd.caloriesLabel') }}</p>
+      <div class="form-group qa-sheet__calories-group">
+        <div class="input-group">
+          <input
+                        v-model="quickCaloriesStr"
+            type="number"
+            enterkeyhint="next"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            placeholder="250"
+            :aria-label="$t('diary.quickAdd.caloriesLabel')"
+            class="qa-sheet__calories-input"
+          >
+          <span class="da-sheet__amount-unit">kcal</span>
         </div>
-
       </div>
     </div>
-  </Teleport>
+
+    <!-- Name (optional) -->
+    <div class="da-sheet__section">
+      <p class="da-sheet__section-label">
+        {{ $t('diary.quickAdd.nameLabel') }}
+        <span class="qa-sheet__optional">({{ $t('common.optional') }})</span>
+      </p>
+      <div class="form-group">
+        <div class="input-group">
+          <input
+            v-model="quickName"
+            type="text"
+            enterkeyhint="next"
+            :placeholder="$t('diary.quickAdd.namePlaceholder')"
+            :aria-label="$t('diary.quickAdd.nameLabel')"
+            maxlength="60"
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Macro details — collapsed by default, the 90% case is kcal-only -->
+    <button
+      type="button"
+      class="qa-sheet__macro-toggle"
+      :aria-expanded="showQuickMacros"
+      @click="showQuickMacros = !showQuickMacros"
+    >
+      <AppIcon :name="showQuickMacros ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" size="1.1rem" />
+      {{ $t('diary.quickAdd.macrosToggle') }}
+    </button>
+
+    <Transition name="qa-macros">
+      <div v-if="showQuickMacros" class="qa-sheet__macro-row">
+        <div class="qa-sheet__macro-field">
+          <label for="qa-protein" class="qa-sheet__macro-label qa-sheet__macro-label--protein">{{ $t('common.protein') }}</label>
+          <div class="input-group">
+            <input
+              id="qa-protein"
+              v-model="quickProteinStr"
+              type="number"
+              enterkeyhint="next"
+              inputmode="decimal"
+              min="0"
+              step="1"
+              placeholder="0"
+              :aria-label="$t('diary.quickAdd.proteinAria')"
+            >
+          </div>
+        </div>
+        <div class="qa-sheet__macro-field">
+          <label for="qa-carbs" class="qa-sheet__macro-label qa-sheet__macro-label--carbs">{{ $t('common.carbs') }}</label>
+          <div class="input-group">
+            <input
+              id="qa-carbs"
+              v-model="quickCarbsStr"
+              type="number"
+              enterkeyhint="next"
+              inputmode="decimal"
+              min="0"
+              step="1"
+              placeholder="0"
+              :aria-label="$t('diary.quickAdd.carbsAria')"
+            >
+          </div>
+        </div>
+        <div class="qa-sheet__macro-field">
+          <label for="qa-fat" class="qa-sheet__macro-label qa-sheet__macro-label--fat">{{ $t('common.fat') }}</label>
+          <div class="input-group">
+            <input
+              id="qa-fat"
+              v-model="quickFatStr"
+              type="number"
+              enterkeyhint="done"
+              inputmode="decimal"
+              min="0"
+              step="1"
+              placeholder="0"
+              :aria-label="$t('diary.quickAdd.fatAria')"
+            >
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <template #footer>
+      <button type="button" class="button" :disabled="isAddingQuick" @click="quickAddVisible = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-primary"
+        :disabled="!isQuickAddValid || isAddingQuick"
+        @click="handleQuickAdd"
+      >
+        <span v-if="isAddingQuick" class="loading" />
+        <template v-else>
+          <AppIcon name="check" size="1rem" />
+          {{ $t('common.add') }}
+        </template>
+      </button>
+    </template>
+  </AppSheet>
 </template>
 
 <script setup lang="ts">
@@ -618,16 +395,7 @@ const paramDate = (route.query.date as string) || today
 
 // ─── Meal label + date display ─────────────────────────────────────────────────
 
-const MEALS = computed(() => [
-  { type: 'breakfast' as const, label: t('meal.breakfast') },
-  { type: 'lunch'     as const, label: t('meal.lunch') },
-  { type: 'dinner'    as const, label: t('meal.dinner') },
-  { type: 'snack'     as const, label: t('meal.snack') },
-])
-
-const mealLabel = computed(() =>
-  MEALS.value.find(m => m.type === paramMeal)?.label ?? paramMeal,
-)
+const mealLabel = computed(() => t(`meal.${paramMeal}`))
 
 const formattedDate = computed(() => {
   const loc = locale.value === 'en' ? 'en-US' : 'de-DE'
@@ -718,6 +486,10 @@ async function confirmAdded(name: string, added: AddedEntry[]) {
     forget(ids)
   })
   await search.clear()
+  // The row that opened the sheet may be gone with the search results. Not on touch
+  // devices, where the focus would bring up the keyboard.
+  await nextTick()
+  if (document.activeElement === document.body && window.matchMedia('(pointer: fine)').matches) searchInput.value?.focus()
 }
 
 // ─── Recipe bottom sheet ──────────────────────────────────────────────────────
@@ -725,7 +497,7 @@ async function confirmAdded(name: string, added: AddedEntry[]) {
 const recipeSheetVisible = ref(false)
 const selectedRecipe = ref<RecipeWithNutrition | null>(null)
 const recipePortions = ref(1)
-const isRecipeLoading = ref(false)
+const recipeTitle = ref('')
 const isAddingRecipe = ref(false)
 
 // 'recipe' = one combined diary_entries row (recipe_id, servings, totals) via
@@ -747,27 +519,16 @@ const recipeSheetNutrition = computed(() => {
 
 async function openRecipeSheet(id: string) {
   sheetMeal.value = paramMeal
-  isRecipeLoading.value = true
-  recipeSheetVisible.value = true
-  document.body.style.overflow = 'hidden'
-  const recipe = await recipesStore.loadRecipe(id)
-  selectedRecipe.value = recipe
+  // Known from the list; the rest follows once the recipe is loaded.
+  recipeTitle.value = recipesStore.recipes.find(r => r.id === id)?.name ?? ''
+  selectedRecipe.value = null
   recipePortions.value = 1
   logMode.value = 'recipe'
-  isRecipeLoading.value = false
-}
-
-function closeRecipeSheet() {
-  recipeSheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => { selectedRecipe.value = null }, 420)
+  recipeSheetVisible.value = true
+  selectedRecipe.value = await recipesStore.loadRecipe(id)
 }
 
 const isPortionsValid = computed(() => isValidQuantity(recipePortions.value, 99))
-
-function adjustPortions(delta: number) {
-  recipePortions.value = Math.min(99, Math.max(0.5, (Number(recipePortions.value) || 0) + delta))
-}
 
 async function handleAddRecipe() {
   const recipe = selectedRecipe.value
@@ -803,7 +564,7 @@ async function handleAddRecipe() {
         added.push({ id, meal, kcal: ing.food.calories_per_100g * amount / 100 })
       }
     }
-    closeRecipeSheet()
+    recipeSheetVisible.value = false
     await confirmAdded(recipe.name, added)
   }
   finally {
@@ -819,35 +580,14 @@ const sheetAmount = ref(100)
 const isAdding = ref(false)
 const sheetMeal = ref<MealType>(paramMeal)
 
-const sheetNutrition = computed(() => {
-  if (!selectedFood.value || sheetAmount.value <= 0) return null
-  const f = sheetAmount.value / 100
-  return {
-    calories: Math.round(selectedFood.value.calories_per_100g * f),
-    protein:  +(selectedFood.value.protein_per_100g * f).toFixed(1),
-    carbs:    +(selectedFood.value.carbs_per_100g * f).toFixed(1),
-    fat:      +(selectedFood.value.fat_per_100g * f).toFixed(1),
-  }
-})
-
 async function openSheet(food: FoodItem) {
   sheetMeal.value = paramMeal
   selectedFood.value = food
   sheetAmount.value = 100
   sheetVisible.value = true
-  document.body.style.overflow = 'hidden'
   const lastAmount = await diaryStore.getLastAmountForFood(food.id)
-  if (lastAmount && selectedFood.value?.id === food.id) sheetAmount.value = lastAmount
-}
-
-function closeSheet() {
-  sheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => { selectedFood.value = null }, 420)
-}
-
-function adjustAmount(delta: number) {
-  sheetAmount.value = Math.max(1, (sheetAmount.value || 0) + delta)
+  // Not over something typed or stepped in the meantime.
+  if (lastAmount && sheetAmount.value === 100 && selectedFood.value?.id === food.id) sheetAmount.value = lastAmount
 }
 
 const isAmountValid = computed(() => isValidQuantity(sheetAmount.value, 9999))
@@ -866,7 +606,7 @@ async function handleAdd() {
       amount_g:     amount,
       food,
     })
-    closeSheet()
+    sheetVisible.value = false
     await confirmAdded(food.name, [{ id, meal, kcal: food.calories_per_100g * amount / 100 }])
   } finally {
     isAdding.value = false
@@ -879,7 +619,6 @@ async function handleAdd() {
 // immediately from the action row (or with ?quick=1 from the dashboard).
 
 const quickAddVisible = ref(false)
-const quickCaloriesInput = ref<HTMLInputElement | null>(null)
 const quickCaloriesStr = ref('')
 const quickName = ref('')
 const quickProteinStr = ref('')
@@ -901,14 +640,6 @@ function openQuickAddSheet() {
   quickFatStr.value = ''
   showQuickMacros.value = false
   quickAddVisible.value = true
-  document.body.style.overflow = 'hidden'
-  // Still inside the tap, so phones open the keyboard.
-  nextTick(() => quickCaloriesInput.value?.focus({ preventScroll: true }))
-}
-
-function closeQuickAddSheet() {
-  quickAddVisible.value = false
-  document.body.style.overflow = ''
 }
 
 async function handleQuickAdd() {
@@ -926,20 +657,10 @@ async function handleQuickAdd() {
       carbs_g:    quickCarbsStr.value ? parseFloat(quickCarbsStr.value) : undefined,
       fat_g:      quickFatStr.value ? parseFloat(quickFatStr.value) : undefined,
     })
-    closeQuickAddSheet()
+    quickAddVisible.value = false
     await confirmAdded(name || t('diary.quickAdd.title'), [{ id, meal: paramMeal, kcal: calories }])
   } finally {
     isAddingQuick.value = false
-  }
-}
-
-// ─── Keyboard handler ──────────────────────────────────────────────────────────
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    if (quickAddVisible.value) closeQuickAddSheet()
-    else if (recipeSheetVisible.value) closeRecipeSheet()
-    else if (sheetVisible.value) closeSheet()
   }
 }
 
@@ -953,7 +674,6 @@ async function openFood(id: string) {
 
 onMounted(async () => {
   startVisit()
-  window.addEventListener('keydown', onKeydown)
   // Default to recent for diary flow
   await foodStore.loadRecent()
 
@@ -966,10 +686,6 @@ onMounted(async () => {
   else if (route.query.quick) openQuickAddSheet()
 })
 
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-})
 </script>
 
 <style lang="scss" scoped>
@@ -1390,121 +1106,13 @@ onUnmounted(() => {
   .diary-add__action { transition: none; }
 }
 
-// ─── Quick-add sheet content ──────────────────────────────────────────────────
+// ─── Recipe sheet ─────────────────────────────────────────────────────────────
 
 .da-sheet__loading {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: calc(#{$spacing} * 2);
-}
-
-.da-sheet__title-group {
-  flex: 1;
-  min-width: 0;
-
-  .title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.da-sheet__section {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-  margin-bottom: $spacing;
-}
-
-.da-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
-.da-sheet__amount {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.da-sheet__amount-btn {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-}
-
-.da-sheet__amount-group {
-  flex: 1;
-  margin: 0;
-
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
-}
-
-.da-sheet__amount-input {
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.da-sheet__amount-unit {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  flex-shrink: 0;
-}
-
-.da-sheet__nutrition {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
-  padding: calc(#{$spacing} * 0.875);
-  margin-bottom: calc(#{$spacing} * 0.5);
-}
-
-.da-sheet__nutrition-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.da-sheet__nutrition-value {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-
-  &--kcal    { color: var(--macro-calories-text); }
-  &--protein { color: var(--macro-protein-text); }
-  &--carbs   { color: var(--macro-carbs-text); }
-  &--fat     { color: var(--macro-fat-text); }
-}
-
-.da-sheet__nutrition-label {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  text-align: center;
 }
 
 // ─── Quick-add sheet content ──────────────────────────────────────────────────
@@ -1527,6 +1135,29 @@ onUnmounted(() => {
     -webkit-appearance: none;
     margin: 0;
   }
+}
+
+.da-sheet__amount-unit {
+  font-size: var(--fs-base-sm);
+  font-weight: 600;
+  color: var(--secondary-text);
+  padding-right: calc(#{$spacing} * 0.5);
+  flex-shrink: 0;
+}
+
+.da-sheet__section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(#{$spacing} * 0.5);
+  margin-bottom: $spacing;
+}
+
+.da-sheet__section-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--secondary-text);
 }
 
 .qa-sheet__optional {

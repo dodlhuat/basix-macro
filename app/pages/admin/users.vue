@@ -25,12 +25,11 @@
         :key="u.id"
         class="admin-users__item"
         :style="{ animationDelay: `${Math.min(idx, 9) * 35}ms` }"
-        @click="openEditSheet(u)"
       >
-        <div class="admin-users__item-body">
+        <button type="button" class="admin-users__item-body" aria-haspopup="dialog" @click="openEditSheet(u, $event)">
           <span class="admin-users__item-name">{{ u.name }}</span>
           <span class="admin-users__item-email">{{ u.email }}</span>
-        </div>
+        </button>
 
         <div class="admin-users__item-meta">
           <span class="badge" :class="u.role === 'admin' ? 'badge-info' : ''">
@@ -42,7 +41,8 @@
             v-else
             class="admin-users__item-delete button button-icon"
             :aria-label="`${u.name} ${$t('common.delete')}`"
-            @click.stop="openDeleteConfirm(u)"
+            aria-haspopup="dialog"
+            @click="openDeleteConfirm(u, $event)"
           >
             <AppIcon name="delete" size="1.05rem" />
           </button>
@@ -65,160 +65,143 @@
     <button
       class="admin-users__fab app-fab"
       :aria-label="$t('admin.users.add.cta')"
-      @click="openAddSheet"
+      aria-haspopup="dialog"
+      @click="focusTrigger($event); openAddSheet()"
     >
       <AppIcon name="person_add" size="1.4rem" />
     </button>
   </Teleport>
 
-  <!-- Add/edit bottom sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': sheetVisible }"
-      :aria-hidden="!sheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeSheet" />
+  <!-- Add/edit sheet -->
+  <AppSheet
+    :open="sheetVisible"
+    :title="sheetMode === 'add' ? $t('admin.users.add.title') : $t('admin.users.edit.title')"
+    :initial-focus="sheetMode === 'add' ? '#user-name' : undefined"
+    :busy="isSaving"
+    @close="sheetVisible = false"
+    @submit="handleSubmit"
+  >
+    <form class="admin-users__form" novalidate @submit.prevent="handleSubmit">
+      <div class="form-group" :class="{ 'admin-users__field--error': errors.name }">
+        <label for="user-name">{{ $t('admin.users.form.name') }}</label>
+        <div class="input-group">
+          <input
+            id="user-name"
+            v-model.trim="form.name"
+            type="text"
+            enterkeyhint="next"
+            autocomplete="name"
+            :disabled="isSaving"
+            :aria-invalid="!!errors.name"
+            @blur="validateField('name')"
+          >
+        </div>
+        <p v-if="errors.name" class="admin-users__error-msg" role="alert">{{ errors.name }}</p>
+      </div>
 
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="sheetMode === 'add' ? $t('admin.users.add.title') : $t('admin.users.edit.title')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
+      <div class="form-group" :class="{ 'admin-users__field--error': errors.email }">
+        <label for="user-email">{{ $t('admin.users.form.email') }}</label>
+        <div class="input-group">
+          <input
+            id="user-email"
+            v-model.trim="form.email"
+            type="email"
+            enterkeyhint="next"
+            inputmode="email"
+            autocomplete="email"
+            :disabled="isSaving"
+            :aria-invalid="!!errors.email"
+            @blur="validateField('email')"
+          >
+        </div>
+        <p v-if="errors.email" class="admin-users__error-msg" role="alert">{{ errors.email }}</p>
+      </div>
 
-        <div class="bottom-sheet-header has-divider">
-          <p class="title">{{ sheetMode === 'add' ? $t('admin.users.add.title') : $t('admin.users.edit.title') }}</p>
-          <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeSheet">
-            <AppIcon name="close" size="1.25rem" />
+      <div class="form-group" :class="{ 'admin-users__field--error': errors.password }">
+        <label for="user-password">
+          {{ $t('admin.users.form.password') }}
+          <span v-if="sheetMode === 'edit'" class="admin-users__optional">({{ $t('common.optional') }})</span>
+        </label>
+        <div class="input-group">
+          <input
+            id="user-password"
+            v-model="form.password"
+            type="password"
+            enterkeyhint="go"
+            autocomplete="new-password"
+            :disabled="isSaving"
+            :aria-invalid="!!errors.password"
+            @blur="validateField('password')"
+          >
+        </div>
+        <p v-if="errors.password" class="admin-users__error-msg" role="alert">{{ errors.password }}</p>
+        <p v-else class="admin-users__hint">
+          {{ sheetMode === 'add' ? $t('admin.users.form.passwordHintAdd') : $t('admin.users.form.passwordHintEdit') }}
+        </p>
+      </div>
+
+      <div class="admin-users__section">
+        <p id="user-role-label" class="admin-users__section-label">{{ $t('admin.users.form.role') }}</p>
+        <div class="chips" role="group" aria-labelledby="user-role-label">
+          <button
+            type="button"
+            class="chip clickable"
+            :class="{ selected: form.role === 'user' }"
+                  :aria-pressed="form.role === 'user'"
+            :disabled="isSaving || isSelfEditing"
+            @click="form.role = 'user'"
+          >
+            {{ $t('admin.users.role.user') }}
+          </button>
+          <button
+            type="button"
+            class="chip clickable"
+            :class="{ selected: form.role === 'admin' }"
+                  :aria-pressed="form.role === 'admin'"
+            :disabled="isSaving || isSelfEditing"
+            @click="form.role = 'admin'"
+          >
+            {{ $t('admin.users.role.admin') }}
           </button>
         </div>
-
-        <div class="bottom-sheet-body">
-          <form class="admin-users__form" novalidate @submit.prevent="handleSubmit">
-            <div class="form-group" :class="{ 'admin-users__field--error': errors.name }">
-              <label for="user-name">{{ $t('admin.users.form.name') }}</label>
-              <div class="input-group">
-                <input
-                  id="user-name"
-                  v-model.trim="form.name"
-                  type="text"
-                  enterkeyhint="next"
-                  autocomplete="name"
-                  :disabled="isSaving"
-                  :aria-invalid="!!errors.name"
-                  @blur="validateField('name')"
-                >
-              </div>
-              <p v-if="errors.name" class="admin-users__error-msg" role="alert">{{ errors.name }}</p>
-            </div>
-
-            <div class="form-group" :class="{ 'admin-users__field--error': errors.email }">
-              <label for="user-email">{{ $t('admin.users.form.email') }}</label>
-              <div class="input-group">
-                <input
-                  id="user-email"
-                  v-model.trim="form.email"
-                  type="email"
-                  enterkeyhint="next"
-                  inputmode="email"
-                  autocomplete="email"
-                  :disabled="isSaving"
-                  :aria-invalid="!!errors.email"
-                  @blur="validateField('email')"
-                >
-              </div>
-              <p v-if="errors.email" class="admin-users__error-msg" role="alert">{{ errors.email }}</p>
-            </div>
-
-            <div class="form-group" :class="{ 'admin-users__field--error': errors.password }">
-              <label for="user-password">
-                {{ $t('admin.users.form.password') }}
-                <span v-if="sheetMode === 'edit'" class="admin-users__optional">({{ $t('common.optional') }})</span>
-              </label>
-              <div class="input-group">
-                <input
-                  id="user-password"
-                  v-model="form.password"
-                  type="password"
-                  enterkeyhint="go"
-                  autocomplete="new-password"
-                  :disabled="isSaving"
-                  :aria-invalid="!!errors.password"
-                  @blur="validateField('password')"
-                >
-              </div>
-              <p v-if="errors.password" class="admin-users__error-msg" role="alert">{{ errors.password }}</p>
-              <p v-else class="admin-users__hint">
-                {{ sheetMode === 'add' ? $t('admin.users.form.passwordHintAdd') : $t('admin.users.form.passwordHintEdit') }}
-              </p>
-            </div>
-
-            <div class="admin-users__section">
-              <p class="admin-users__section-label">{{ $t('admin.users.form.role') }}</p>
-              <div class="chips">
-                <button
-                  type="button"
-                  class="chip clickable"
-                  :class="{ selected: form.role === 'user' }"
-                  :disabled="isSaving || isSelfEditing"
-                  @click="form.role = 'user'"
-                >
-                  {{ $t('admin.users.role.user') }}
-                </button>
-                <button
-                  type="button"
-                  class="chip clickable"
-                  :class="{ selected: form.role === 'admin' }"
-                  :disabled="isSaving || isSelfEditing"
-                  @click="form.role = 'admin'"
-                >
-                  {{ $t('admin.users.role.admin') }}
-                </button>
-              </div>
-              <p v-if="isSelfEditing" class="admin-users__hint">{{ $t('admin.users.form.roleLockedSelf') }}</p>
-            </div>
-
-            <div v-if="submitError" class="alert alert-error admin-users__alert" role="alert">
-              {{ submitError }}
-            </div>
-          </form>
-
-          <div v-if="sheetMode === 'edit' && editingUser && !isSelfEditing" class="admin-users__section admin-users__sessions">
-            <p class="admin-users__section-label">{{ $t('admin.users.sessions.label') }}</p>
-            <button
-              type="button"
-              class="button button-outline admin-users__sessions-button"
-              aria-haspopup="dialog"
-              :disabled="isSaving"
-              @click="openSessionsDialog"
-            >
-              <AppIcon name="devices" size="1.1rem" />
-              {{ $t('admin.users.sessions.action') }}
-            </button>
-          </div>
-        </div>
-
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" :disabled="isSaving" @click="closeSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :class="{ 'is-loading': isSaving }"
-              :disabled="isSaving"
-              @click="handleSubmit"
-            >
-              <template v-if="!isSaving">
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.save') }}
-              </template>
-            </button>
-          </div>
-        </div>
+        <p v-if="isSelfEditing" class="admin-users__hint">{{ $t('admin.users.form.roleLockedSelf') }}</p>
       </div>
+
+      <div v-if="submitError" class="alert alert-error admin-users__alert" role="alert">
+        {{ submitError }}
+      </div>
+    </form>
+
+    <div v-if="sheetMode === 'edit' && editingUser && !isSelfEditing" class="admin-users__section admin-users__sessions">
+      <p class="admin-users__section-label">{{ $t('admin.users.sessions.label') }}</p>
+      <button
+        type="button"
+        class="button button-outline admin-users__sessions-button"
+        aria-haspopup="dialog"
+        :disabled="isSaving"
+        @click="openSessionsDialog"
+      >
+        <AppIcon name="devices" size="1.1rem" />
+        {{ $t('admin.users.sessions.action') }}
+      </button>
     </div>
-  </Teleport>
+
+    <template #footer>
+      <button type="button" class="button" :disabled="isSaving" @click="sheetVisible = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-primary"
+        :class="{ 'is-loading': isSaving }"
+        :disabled="isSaving"
+        @click="handleSubmit"
+      >
+        <template v-if="!isSaving">
+          <AppIcon name="check" size="1rem" />
+          {{ $t('common.save') }}
+        </template>
+      </button>
+    </template>
+  </AppSheet>
 
   <SessionsConfirmDialog
     :open="sessionsDialogOpen"
@@ -231,45 +214,18 @@
     @close="sessionsDialogOpen = false"
   />
 
-  <!-- Delete confirm modal -->
-  <Teleport to="body">
-    <Transition name="admin-modal">
-      <div
-        v-if="deleteTarget"
-        class="admin-users__modal-backdrop"
-        @click.self="closeDeleteConfirm"
-      >
-        <div class="admin-users__modal-card">
-          <div class="admin-users__modal-icon-wrap">
-            <AppIcon name="delete_forever" size="2rem" class="admin-users__modal-icon" />
-          </div>
-          <h2 class="admin-users__modal-title">{{ $t('admin.users.delete.title') }}</h2>
-          <p class="admin-users__modal-body">
-            {{ $t('admin.users.delete.body', { name: deleteTarget.name }) }}
-          </p>
-          <div class="admin-users__modal-actions">
-            <button
-              type="button"
-              class="button button-outline"
-              :disabled="isDeleting"
-              @click="closeDeleteConfirm"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="button"
-              class="button button-error"
-              :class="{ 'is-loading': isDeleting }"
-              :disabled="isDeleting"
-              @click="confirmDelete"
-            >
-              <template v-if="!isDeleting">{{ $t('admin.users.delete.confirm') }}</template>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
+  <ConfirmDialog
+    :open="deleteDialogOpen"
+    tone="danger"
+    icon="delete_forever"
+    :title="$t('admin.users.delete.title')"
+    :confirm-label="$t('admin.users.delete.confirm')"
+    :busy="isDeleting"
+    @close="deleteDialogOpen = false"
+    @confirm="confirmDelete"
+  >
+    <p>{{ $t('admin.users.delete.body', { name: deleteTarget?.name ?? '' }) }}</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
@@ -333,15 +289,18 @@ function resetForm() {
   submitError.value = ''
 }
 
+// Safari does not focus buttons on click; closing returns focus to this one.
+const focusTrigger = (event: MouseEvent) => (event.currentTarget as HTMLElement).focus()
+
 function openAddSheet() {
   resetForm()
   sheetMode.value = 'add'
   editingUser.value = null
   sheetVisible.value = true
-  document.body.style.overflow = 'hidden'
 }
 
-function openEditSheet(u: AdminUser) {
+function openEditSheet(u: AdminUser, event: MouseEvent) {
+  focusTrigger(event)
   resetForm()
   sheetMode.value = 'edit'
   editingUser.value = u
@@ -349,18 +308,6 @@ function openEditSheet(u: AdminUser) {
   form.email = u.email
   form.role = u.role
   sheetVisible.value = true
-  document.body.style.overflow = 'hidden'
-}
-
-function dismissSheet() {
-  sheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => { editingUser.value = null }, 420)
-}
-
-function closeSheet() {
-  if (isSaving.value) return
-  dismissSheet()
 }
 
 function validateField(field: 'name' | 'email' | 'password') {
@@ -383,6 +330,8 @@ function validateAll(): boolean {
 }
 
 async function handleSubmit() {
+  // `sheetVisible` swallows a second tap while the sheet slides out.
+  if (!sheetVisible.value || isSaving.value) return
   submitError.value = ''
   if (!validateAll()) return
   isSaving.value = true
@@ -397,7 +346,7 @@ async function handleSubmit() {
       })
       users.value = [created, ...users.value]
       await showToast(t('admin.users.toast.created'))
-      dismissSheet()
+      sheetVisible.value = false
     } else if (editingUser.value) {
       const target = editingUser.value
       const payload: UpdateUserPayload = {}
@@ -412,7 +361,7 @@ async function handleSubmit() {
         if (idx !== -1) users.value[idx] = updated
         await showToast(t('admin.users.toast.updated'))
       }
-      dismissSheet()
+      sheetVisible.value = false
     }
   } catch (error) {
     const err = error as { status: number | null, message: string }
@@ -437,27 +386,26 @@ function openSessionsDialog(event: MouseEvent) {
 
 // ─── Delete confirm ─────────────────────────────────────────────────────────
 
+const deleteDialogOpen = ref(false)
+// Kept after closing so the name stays put during the leave transition.
 const deleteTarget = ref<AdminUser | null>(null)
 const isDeleting = ref(false)
 
-function openDeleteConfirm(u: AdminUser) {
+function openDeleteConfirm(u: AdminUser, event: MouseEvent) {
+  focusTrigger(event)
   deleteTarget.value = u
-}
-
-function closeDeleteConfirm() {
-  if (isDeleting.value) return
-  deleteTarget.value = null
+  deleteDialogOpen.value = true
 }
 
 async function confirmDelete() {
-  if (!deleteTarget.value) return
+  if (!deleteDialogOpen.value || !deleteTarget.value || isDeleting.value) return
   const target = deleteTarget.value
   isDeleting.value = true
   try {
     await deleteUser(target.id)
     users.value = users.value.filter(u => u.id !== target.id)
+    deleteDialogOpen.value = false
     await showToast(t('admin.users.toast.deleted'))
-    deleteTarget.value = null
   } catch (error) {
     const err = error as { status: number | null, message: string }
     await showToast(err.status === null ? t('auth.offlineError') : (err.message || t('admin.users.errors.deleteFailed')), 'error')
@@ -466,24 +414,10 @@ async function confirmDelete() {
   }
 }
 
-// ─── Keyboard handling ──────────────────────────────────────────────────────
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Escape') return
-  if (deleteTarget.value) { closeDeleteConfirm(); return }
-  if (sheetVisible.value) closeSheet()
-}
-
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
 
 onMounted(() => {
   loadUsers()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
 })
 </script>
 
@@ -554,6 +488,7 @@ onUnmounted(() => {
 }
 
 .admin-users__item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: $spacing;
@@ -575,12 +510,37 @@ onUnmounted(() => {
 }
 
 .admin-users__item-body {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
 }
+
+// The button's hit area and focus ring cover the whole row.
+.admin-users__item-body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.admin-users__item-body:focus-visible {
+  outline: none;
+
+  &::after {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: -2px;
+  }
+}
+
+.admin-users__item-body:hover:not(:disabled) { background: transparent; }
 
 .admin-users__item-name {
   font-size: var(--fs-base-sm);
@@ -615,6 +575,8 @@ onUnmounted(() => {
 }
 
 .admin-users__item-delete {
+  position: relative;
+  z-index: 1;
   // 44px tap area; negative margin keeps the row footprint at 32px
   color: var(--secondary-text);
   width: 2.75rem;
@@ -769,111 +731,4 @@ onUnmounted(() => {
   min-height: 2.75rem;
 }
 
-// ─── Delete modal ─────────────────────────────────────────────────────────────
-
-.admin-users__modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: $spacing;
-}
-
-.admin-users__modal-card {
-  background: var(--secondary-background);
-  border-radius: var(--radius-xl);
-  padding: calc(#{$spacing} * 1.5);
-  width: 100%;
-  max-width: 22rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.75);
-  text-align: center;
-}
-
-.admin-users__modal-icon-wrap {
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: var(--radius-full);
-  background: var(--error-tint);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.admin-users__modal-icon {
-  color: var(--error);
-}
-
-.admin-users__modal-title {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  margin: 0;
-  color: var(--primary-text);
-}
-
-.admin-users__modal-body {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-  line-height: 1.5;
-  margin: 0;
-}
-
-.admin-users__modal-actions {
-  display: flex;
-  gap: calc(#{$spacing} * 0.625);
-  width: 100%;
-  margin-top: calc(#{$spacing} * 0.25);
-
-  .button { flex: 1; }
-}
-
-// ─── Modal transition ─────────────────────────────────────────────────────────
-
-.admin-modal-enter-active {
-  transition: opacity $duration-slow $ease-standard;
-
-  .admin-users__modal-card {
-    transition: transform 0.32s $ease-spring, opacity $duration-slow $ease-standard;
-  }
-}
-
-.admin-modal-leave-active {
-  transition: opacity $duration-base $ease-standard;
-
-  .admin-users__modal-card {
-    transition: transform $duration-base $ease-standard, opacity $duration-base $ease-standard;
-  }
-}
-
-.admin-modal-enter-from,
-.admin-modal-leave-to {
-  opacity: 0;
-
-  .admin-users__modal-card {
-    transform: scale(0.9);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-modal-enter-active,
-  .admin-modal-leave-active {
-    transition: opacity $duration-fast $ease-standard;
-
-    .admin-users__modal-card {
-      transition: opacity $duration-fast $ease-standard;
-    }
-  }
-
-  .admin-modal-enter-from .admin-users__modal-card,
-  .admin-modal-leave-to .admin-users__modal-card {
-    transform: none;
-  }
-}
 </style>

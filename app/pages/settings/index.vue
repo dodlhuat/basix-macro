@@ -178,7 +178,7 @@
           <div class="settings__row-left">
             <AppIcon name="show_chart" size="1.25rem" class="settings__row-icon" />
             <div class="settings__row-info">
-              <span class="settings__row-label">{{ $t('settings.adaptiveCalories') }}</span>
+              <span id="adaptive-calories-label" class="settings__row-label">{{ $t('settings.adaptiveCalories') }}</span>
               <span class="settings__row-sub">{{ $t('settings.adaptiveCaloriesSub') }}</span>
             </div>
           </div>
@@ -186,6 +186,8 @@
             <input
               id="adaptive-calories-toggle"
               type="checkbox"
+              role="switch"
+              aria-labelledby="adaptive-calories-label"
               :checked="user?.adaptive_calories_enabled ?? false"
               @change="userStore.updateSetting('adaptive_calories_enabled', ($event.target as HTMLInputElement).checked)"
             >
@@ -211,7 +213,7 @@
           <div class="settings__row-left">
             <AppIcon name="water_drop" size="1.25rem" class="settings__row-icon settings__row-icon--water" />
             <div class="settings__row-info">
-              <span class="settings__row-label">{{ $t('settings.waterGoal') }}</span>
+              <span id="water-goal-label" class="settings__row-label">{{ $t('settings.waterGoal') }}</span>
               <span class="settings__row-sub">{{ $t('settings.waterGoalSub') }}</span>
             </div>
           </div>
@@ -221,6 +223,7 @@
             inputmode="numeric"
             enterkeyhint="done"
             class="settings__water-input"
+            aria-labelledby="water-goal-label"
             min="500"
             max="5000"
             step="100"
@@ -273,10 +276,10 @@
         <div class="settings__row">
           <div class="settings__row-left">
             <AppIcon name="dark_mode" size="1.25rem" class="settings__row-icon" />
-            <span class="settings__row-label">{{ $t('settings.darkMode') }}</span>
+            <span id="dark-mode-label" class="settings__row-label">{{ $t('settings.darkMode') }}</span>
           </div>
           <div class="switch">
-            <input id="dark-mode-toggle" type="checkbox" :checked="isDark" @change="toggleTheme" >
+            <input id="dark-mode-toggle" type="checkbox" role="switch" aria-labelledby="dark-mode-label" :checked="isDark" @change="toggleTheme" >
             <label for="dark-mode-toggle"/>
           </div>
         </div>
@@ -289,11 +292,12 @@
             <AppIcon name="language" size="1.25rem" class="settings__row-icon" />
             <span class="settings__row-label">{{ $t('settings.language') }}</span>
           </div>
-          <div class="chips settings__unit-chips">
+          <div class="chips settings__unit-chips" role="group" :aria-label="$t('settings.language')">
             <button
               type="button"
               class="chip clickable"
               :class="{ 'selected': currentLocale === 'de' }"
+              :aria-pressed="currentLocale === 'de'"
               @click="changeLocale('de')"
             >
               DE
@@ -302,6 +306,7 @@
               type="button"
               class="chip clickable"
               :class="{ 'selected': currentLocale === 'en' }"
+              :aria-pressed="currentLocale === 'en'"
               @click="changeLocale('en')"
             >
               EN

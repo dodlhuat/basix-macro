@@ -1,5 +1,6 @@
 <template>
   <div class="body-fat page-content">
+    <h1 class="visually-hidden">{{ $t('nav.bodyFat') }}</h1>
 
     <!-- ─── Hero: result or empty state ───────────────────────────────────────── -->
     <section

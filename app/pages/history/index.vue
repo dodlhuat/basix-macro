@@ -1,5 +1,6 @@
 <template>
   <div class="history page-content">
+    <h1 class="visually-hidden">{{ $t('nav.statistics') }}</h1>
 
     <!-- ─── Period tabs ─────────────────────────────────────────────────────── -->
     <section class="history__tabs">
@@ -135,6 +136,7 @@
             :style="{ width: macroBarWidth(avg.protein_g) + '%' }"
             role="progressbar"
             :aria-valuenow="avg.protein_g"
+            aria-valuemin="0"
             :aria-valuemax="maxMacro"
             :aria-label="$t('history.proteinShare')"
           />
@@ -155,6 +157,7 @@
             :style="{ width: macroBarWidth(avg.carbs_g) + '%' }"
             role="progressbar"
             :aria-valuenow="avg.carbs_g"
+            aria-valuemin="0"
             :aria-valuemax="maxMacro"
             :aria-label="$t('history.carbsShare')"
           />
@@ -175,6 +178,7 @@
             :style="{ width: macroBarWidth(avg.fat_g) + '%' }"
             role="progressbar"
             :aria-valuenow="avg.fat_g"
+            aria-valuemin="0"
             :aria-valuemax="maxMacro"
             :aria-label="$t('history.fatShare')"
           />
@@ -202,33 +206,32 @@
         <li
           v-for="(day, idx) in displayDays"
           :key="day.date"
-          class="history__list-item"
-          :style="{ animationDelay: `${Math.min(idx, 14) * 30}ms` }"
-          role="button"
-          tabindex="0"
-          ::aria-label="`${formatDate(day.date)}: ${day.calories} kcal`"
-          @click="navigateTo('/diary/' + day.date)"
-          @keydown.enter="navigateTo('/diary/' + day.date)"
-          @keydown.space.prevent="navigateTo('/diary/' + day.date)"
+          class="history__list-row"
         >
-          <span
-            class="history__list-dot"
-            :class="dayDotClass(day)"
-            aria-hidden="true"
-          />
-          <div class="history__list-body">
-            <span class="history__list-date">{{ formatDate(day.date) }}</span>
-            <span class="history__list-macros" aria-hidden="true">
-              <span class="history__macro-pill history__macro-pill--protein">P {{ day.protein_g }}g</span>
-              <span class="history__macro-pill history__macro-pill--carbs">K {{ day.carbs_g }}g</span>
-              <span class="history__macro-pill history__macro-pill--fat">F {{ day.fat_g }}g</span>
-            </span>
-          </div>
-          <div class="history__list-meta">
-            <span class="history__list-cal">{{ day.calories }}</span>
-            <span class="history__list-cal-unit">kcal</span>
-            <AppIcon name="chevron_right" size="1rem" class="history__list-chevron" />
-          </div>
+          <NuxtLink
+            :to="`/diary/${day.date}`"
+            class="history__list-item"
+            :style="{ animationDelay: `${Math.min(idx, 14) * 30}ms` }"
+          >
+            <span
+              class="history__list-dot"
+              :class="dayDotClass(day)"
+              aria-hidden="true"
+            />
+            <div class="history__list-body">
+              <span class="history__list-date">{{ formatDate(day.date) }}</span>
+              <span class="history__list-macros">
+                <span class="history__macro-pill history__macro-pill--protein">P {{ day.protein_g }}g</span>
+                <span class="history__macro-pill history__macro-pill--carbs">K {{ day.carbs_g }}g</span>
+                <span class="history__macro-pill history__macro-pill--fat">F {{ day.fat_g }}g</span>
+              </span>
+            </div>
+            <div class="history__list-meta">
+              <span class="history__list-cal">{{ day.calories }}</span>
+              <span class="history__list-cal-unit">kcal</span>
+              <AppIcon name="chevron_right" size="1rem" class="history__list-chevron" />
+            </div>
+          </NuxtLink>
         </li>
       </ul>
     </section>
@@ -626,16 +629,22 @@ onMounted(async () => {
   cursor: pointer;
   animation: itemIn 400ms $ease-out-soft both;
   transition: background $duration-fast $ease-standard;
+  color: inherit;
+  text-decoration: none;
 
-  &:hover,
-  &:focus-visible {
+  &:hover {
     background: var(--hover);
-    outline: none;
   }
 
-  &:first-child { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  &:last-child  { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
-  &:only-child  { border-radius: var(--radius-xl); }
+  &:focus-visible {
+    background: var(--hover);
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: -2px;
+  }
+}
+
+.history__list-row {
+  list-style: none;
 }
 
 .history__list-dot {

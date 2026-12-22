@@ -3,8 +3,8 @@
     <div>
       <div class="navigation-controls">
         <!-- Input precedes the label so Basix's `input:focus-visible + label` ring applies -->
-        <input id="push-menu-toggle" type="checkbox" @change="toggle" >
-        <label for="push-menu-toggle" :aria-label="$t('nav.openMenu')">
+        <input id="push-menu-toggle" type="checkbox" :aria-label="$t('nav.openMenu')" @change="toggle" >
+        <label for="push-menu-toggle">
           <AppIcon name="menu" size="1.5rem" />
         </label>
       </div>

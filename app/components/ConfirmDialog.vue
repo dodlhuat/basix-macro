@@ -1,12 +1,12 @@
 <!--
   Confirmation dialog (end sessions, delete all data). Own component: Basix
   Modal is a vanilla JS controller without reactive busy/error state.
-  Handles focus, Escape and the focus trap; the parent owns the action.
+  Focus, Escape and "back" work like in the sheets; the parent owns the action.
 -->
 <template>
   <Teleport to="body">
     <Transition name="confirm-modal">
-      <div v-if="open" class="confirm-dialog" :class="`confirm-dialog--${tone}`" @click.self="close">
+      <div v-if="open" class="confirm-dialog" :class="`confirm-dialog--${tone}`" @mousedown.self.prevent @click.self="close">
         <div
           ref="card"
           class="confirm-dialog__card"
@@ -29,9 +29,8 @@
           </div>
           <div class="confirm-dialog__actions">
             <button
-              ref="cancelButton"
               type="button"
-              class="button button-outline"
+              class="button button-outline confirm-dialog__cancel"
               :disabled="busy"
               @click="close"
             >
@@ -70,53 +69,21 @@ const emit = defineEmits<{ close: [], confirm: [] }>()
 const titleId = useId()
 const bodyId = useId()
 const card = ref<HTMLElement | null>(null)
-const cancelButton = ref<HTMLButtonElement | null>(null)
-let trigger: HTMLElement | null = null
 
 function close() {
   if (props.busy) return
   emit('close')
 }
 
-// Capture phase + stopPropagation: Escape must not also close a sheet underneath.
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    event.stopPropagation()
-    close()
-  } else if (event.key === 'Tab') {
-    // Keep focus inside the dialog.
-    const buttons = [...card.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []]
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    const step = event.shiftKey ? -1 : 1
-    const next = index === -1 ? 0 : (index + step + buttons.length) % buttons.length
-    event.preventDefault()
-    buttons[next]?.focus()
-  }
-}
-
-watch(() => props.open, async (open) => {
-  if (open) {
-    trigger = document.activeElement as HTMLElement | null
-    window.addEventListener('keydown', onKeydown, true)
-    await nextTick()
-    cancelButton.value?.focus()
-  } else {
-    window.removeEventListener('keydown', onKeydown, true)
-    // The trigger is gone if the session expired on the settings page.
-    if (trigger?.isConnected) trigger.focus()
-  }
-})
+useOverlayFocus(toRef(props, 'open'), card, close, () => '.confirm-dialog__cancel')
 
 watch(() => props.busy, async (busy) => {
   if (!props.open) return
   // Disabled buttons drop focus, so park it on the dialog itself.
   if (busy) card.value?.focus()
   await nextTick()
-  if (!busy && props.open) cancelButton.value?.focus()
+  if (!busy && props.open) card.value?.querySelector<HTMLElement>('.confirm-dialog__cancel')?.focus()
 })
-
-onUnmounted(() => window.removeEventListener('keydown', onKeydown, true))
 </script>
 
 <style lang="scss" scoped>

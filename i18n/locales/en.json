@@ -22,6 +22,7 @@
     "chooseYear": "Choose year"
   },
   "common": {
+    "filter": "Filter",
     "today": "Today",
     "back": "Back",
     "save": "Save",
@@ -269,6 +270,7 @@
     "unnamed": "Unnamed product"
   },
   "weight": {
+    "noFuture": "A weight cannot lie in the future.",
     "title": "Weight",
     "noEntry": "No entry yet",
     "chartHint": "At least 2 entries required for chart",
@@ -505,6 +507,9 @@
     }
   },
   "onboarding": {
+    "errorWeight": "Please enter a weight from 30 to 300 kg.",
+    "errorHeight": "Please enter a height from 100 to 250 cm.",
+    "errorAge": "Please enter an age from 10 to 100.",
     "title": "BasixMacro",
     "subtitle": "Let's set up your profile",
     "signedInAs": "Signed in as {email}",
@@ -525,7 +530,6 @@
     "adaptiveTitle": "Auto-adjust calorie goal",
     "adaptiveDesc": "Compares your weight progress with expected results and adjusts the goal weekly — starting after 2 weeks of tracking.",
     "errorName": "Please enter your name.",
-    "errorBody": "Please fill in all body data.",
     "hasAccount": "Already have an account?",
     "hasAccountLink": "Log in",
     "agePlaceholder": "years"

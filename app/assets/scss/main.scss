@@ -367,3 +367,8 @@ body:has(.add-summary):has(.undo-bar) .toast {
     visibility: hidden;
   }
 }
+
+// Chips are about 30px high: give them a 44px touch area without making them bigger.
+.chips .chip.clickable {
+  @include tap-target;
+}

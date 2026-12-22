@@ -1,5 +1,6 @@
 <template>
   <div class="activity page-content">
+    <h1 class="visually-hidden">{{ $t('nav.activity') }}</h1>
 
     <!-- ─── Hero: today's burned calories ────────────────────────────────────── -->
     <section class="activity__hero" :aria-label="$t('activity.todayBurnedLabel')">

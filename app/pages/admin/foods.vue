@@ -3,14 +3,14 @@
     <h1>{{ $t('admin.foods.title') }}</h1>
 
     <!-- Filter chips -->
-    <div class="chips admin-foods__filters" role="tablist">
+    <div class="chips admin-foods__filters" role="group" :aria-label="$t('common.filter')">
       <button
         v-for="f in FILTERS"
         :key="f.key"
-        role="tab"
+        type="button"
         class="chip clickable"
         :class="{ selected: activeStatus === f.key }"
-        :aria-selected="activeStatus === f.key"
+        :aria-pressed="activeStatus === f.key"
         @click="setFilter(f.key)"
       >
         {{ f.label }}
@@ -44,12 +44,17 @@
         <div
           class="admin-foods__item-row"
           :class="{ 'admin-foods__item-row--clickable': s.status === 'pending' }"
-          :aria-expanded="s.status === 'pending' ? expandedId === s.id : undefined"
-          @click="s.status === 'pending' && toggleExpand(s)"
         >
           <div class="admin-foods__item-body">
             <div class="admin-foods__item-title-line">
-              <span class="admin-foods__item-name">{{ s.name }}</span>
+              <button
+                v-if="s.status === 'pending'"
+                type="button"
+                class="admin-foods__item-name admin-foods__item-toggle"
+                :aria-expanded="expandedId === s.id"
+                @click="toggleExpand(s)"
+              >{{ s.name }}</button>
+              <span v-else class="admin-foods__item-name">{{ s.name }}</span>
               <span v-if="s.brand" class="admin-foods__item-brand">{{ s.brand }}</span>
             </div>
             <div class="admin-foods__item-nutrition">
@@ -151,7 +156,8 @@
               type="button"
               class="button button-outline admin-foods__reject-btn"
               :disabled="isSavingId === s.id"
-              @click="openReject(s)"
+              aria-haspopup="dialog"
+              @click="openReject(s, $event)"
             >
               <AppIcon name="close" size="1rem" />
               {{ $t('admin.foods.reject') }}
@@ -173,7 +179,7 @@
 
         <!-- Approved/rejected: delete -->
         <div v-else class="admin-foods__actions admin-foods__actions--reviewed">
-          <button type="button" class="button button-outline admin-foods__delete-btn" @click="openDelete(s)">
+          <button type="button" class="button button-outline admin-foods__delete-btn" aria-haspopup="dialog" @click="openDelete(s, $event)">
             <AppIcon name="delete" size="1rem" />
             {{ $t('common.delete') }}
           </button>
@@ -189,96 +195,54 @@
     </div>
   </div>
 
-  <!-- Reject sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': !!rejectTarget }"
-      :aria-hidden="!rejectTarget"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeReject" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('admin.foods.rejectSheet.title')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div class="bottom-sheet-header has-divider">
-          <p class="title">{{ $t('admin.foods.rejectSheet.title') }}</p>
-          <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeReject">
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-          <p class="admin-foods__reject-target">{{ rejectTarget?.name }}</p>
-          <div class="form-group">
-            <label for="reject-reason">{{ $t('admin.foods.rejectSheet.reasonLabel') }}</label>
-            <div class="input-group">
-              <textarea
-                id="reject-reason"
-                v-model="rejectReason"
-                rows="3"
-                :placeholder="$t('admin.foods.rejectSheet.reasonPlaceholder')"
-                :disabled="isRejecting"
-              />
-            </div>
-          </div>
-          <div v-if="rejectError" class="alert alert-error" role="alert">{{ rejectError }}</div>
-        </div>
-
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" :disabled="isRejecting" @click="closeReject">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-error"
-              :class="{ 'is-loading': isRejecting }"
-              :disabled="isRejecting"
-              @click="confirmReject"
-            >
-              <template v-if="!isRejecting">{{ $t('admin.foods.rejectSheet.confirm') }}</template>
-            </button>
-          </div>
-        </div>
+  <AppSheet
+    :open="rejectOpen"
+    :title="$t('admin.foods.rejectSheet.title')"
+    initial-focus="#reject-reason"
+    :busy="isRejecting"
+    @close="rejectOpen = false"
+  >
+    <p class="admin-foods__reject-target">{{ rejectTarget?.name }}</p>
+    <div class="form-group">
+      <label for="reject-reason">{{ $t('admin.foods.rejectSheet.reasonLabel') }}</label>
+      <div class="input-group">
+        <textarea
+          id="reject-reason"
+          v-model="rejectReason"
+          rows="3"
+          :placeholder="$t('admin.foods.rejectSheet.reasonPlaceholder')"
+          :disabled="isRejecting"
+        />
       </div>
     </div>
-  </Teleport>
+    <div v-if="rejectError" class="alert alert-error" role="alert">{{ rejectError }}</div>
 
-  <!-- Delete confirm modal -->
-  <Teleport to="body">
-    <Transition name="admin-modal">
-      <div
-        v-if="deleteTarget"
-        class="admin-foods__modal-backdrop"
-        @click.self="closeDelete"
+    <template #footer>
+      <button type="button" class="button" :disabled="isRejecting" @click="rejectOpen = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-error"
+        :class="{ 'is-loading': isRejecting }"
+        :disabled="isRejecting"
+        @click="confirmReject"
       >
-        <div class="admin-foods__modal-card">
-          <div class="admin-foods__modal-icon-wrap">
-            <AppIcon name="delete_forever" size="2rem" class="admin-foods__modal-icon" />
-          </div>
-          <h2 class="admin-foods__modal-title">{{ $t('admin.foods.delete.title') }}</h2>
-          <p class="admin-foods__modal-body">{{ $t('admin.foods.delete.body') }}</p>
-          <div class="admin-foods__modal-actions">
-            <button type="button" class="button button-outline" :disabled="isDeleting" @click="closeDelete">
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="button"
-              class="button button-error"
-              :class="{ 'is-loading': isDeleting }"
-              :disabled="isDeleting"
-              @click="confirmDelete"
-            >
-              <template v-if="!isDeleting">{{ $t('admin.foods.delete.confirm') }}</template>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
+        <template v-if="!isRejecting">{{ $t('admin.foods.rejectSheet.confirm') }}</template>
+      </button>
+    </template>
+  </AppSheet>
+
+  <ConfirmDialog
+    :open="deleteDialogOpen"
+    tone="danger"
+    icon="delete_forever"
+    :title="$t('admin.foods.delete.title')"
+    :confirm-label="$t('admin.foods.delete.confirm')"
+    :busy="isDeleting"
+    @close="deleteDialogOpen = false"
+    @confirm="confirmDelete"
+  >
+    <p>{{ $t('admin.foods.delete.body') }}</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
@@ -432,24 +396,25 @@ async function approve(s: AdminFoodSubmission) {
 
 // ─── Reject sheet ───────────────────────────────────────────────────────────
 
+const rejectOpen = ref(false)
 const rejectTarget = ref<AdminFoodSubmission | null>(null)
 const rejectReason = ref('')
 const rejectError = ref('')
 const isRejecting = ref(false)
 
-function openReject(s: AdminFoodSubmission) {
+// Safari does not focus buttons on click; closing returns focus to this one.
+const focusTrigger = (event: MouseEvent) => (event.currentTarget as HTMLElement).focus()
+
+function openReject(s: AdminFoodSubmission, event: MouseEvent) {
+  focusTrigger(event)
   rejectTarget.value = s
   rejectReason.value = ''
   rejectError.value = ''
-}
-
-function closeReject() {
-  if (isRejecting.value) return
-  rejectTarget.value = null
+  rejectOpen.value = true
 }
 
 async function confirmReject() {
-  if (!rejectTarget.value) return
+  if (!rejectOpen.value || !rejectTarget.value || isRejecting.value) return
   const reason = rejectReason.value.trim()
   if (!reason) {
     rejectError.value = t('admin.foods.rejectSheet.errorRequired')
@@ -459,8 +424,8 @@ async function confirmReject() {
   try {
     const updated = await updateSubmission(rejectTarget.value.id, { status: 'rejected', rejection_reason: reason })
     removeOrReplace(updated)
+    rejectOpen.value = false
     await showToast(t('admin.foods.toast.rejected'))
-    rejectTarget.value = null
   } catch (error) {
     const err = error as { status: number | null, message: string }
     rejectError.value = err.status === null ? t('auth.offlineError') : (err.message || t('admin.foods.errors.saveFailed'))
@@ -471,27 +436,25 @@ async function confirmReject() {
 
 // ─── Delete confirm (approved/rejected) ─────────────────────────────────────
 
+const deleteDialogOpen = ref(false)
 const deleteTarget = ref<AdminFoodSubmission | null>(null)
 const isDeleting = ref(false)
 
-function openDelete(s: AdminFoodSubmission) {
+function openDelete(s: AdminFoodSubmission, event: MouseEvent) {
+  focusTrigger(event)
   deleteTarget.value = s
-}
-
-function closeDelete() {
-  if (isDeleting.value) return
-  deleteTarget.value = null
+  deleteDialogOpen.value = true
 }
 
 async function confirmDelete() {
-  if (!deleteTarget.value) return
+  if (!deleteDialogOpen.value || !deleteTarget.value || isDeleting.value) return
   const target = deleteTarget.value
   isDeleting.value = true
   try {
     await deleteSubmission(target.id)
     submissions.value = submissions.value.filter(s => s.id !== target.id)
+    deleteDialogOpen.value = false
     await showToast(t('admin.foods.toast.deleted'))
-    deleteTarget.value = null
   } catch (error) {
     const err = error as { status: number | null, message: string }
     await showToast(err.status === null ? t('auth.offlineError') : (err.message || t('admin.foods.errors.deleteFailed')), 'error')
@@ -502,11 +465,10 @@ async function confirmDelete() {
 
 // ─── Keyboard handling ──────────────────────────────────────────────────────
 
+// Sheets and dialogs handle Escape themselves (and mark it as handled).
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Escape') return
-  if (deleteTarget.value) { closeDelete(); return }
-  if (rejectTarget.value) { closeReject(); return }
-  if (expandedId.value) expandedId.value = null
+  if (e.key !== 'Escape' || e.defaultPrevented || rejectOpen.value || deleteDialogOpen.value) return
+  expandedId.value = null
 }
 
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
@@ -604,6 +566,7 @@ onUnmounted(() => {
   padding: calc(#{$spacing} * 0.75) calc(#{$spacing} * 1);
 
   &--clickable {
+    position: relative;
     cursor: pointer;
     transition: background $duration-fast $ease-standard;
 
@@ -635,6 +598,34 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--primary-text);
   letter-spacing: -0.01em;
+}
+
+// The name is the button; its hit area and focus ring cover the row.
+.admin-foods__item-toggle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: transparent; }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--app-accent-text);
+      outline-offset: -2px;
+    }
+  }
 }
 
 .admin-foods__item-brand {
@@ -832,111 +823,4 @@ onUnmounted(() => {
   margin: 0 0 calc(#{$spacing} * 0.75);
 }
 
-// ─── Delete modal ─────────────────────────────────────────────────────────────
-
-.admin-foods__modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: $spacing;
-}
-
-.admin-foods__modal-card {
-  background: var(--secondary-background);
-  border-radius: var(--radius-xl);
-  padding: calc(#{$spacing} * 1.5);
-  width: 100%;
-  max-width: 22rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.75);
-  text-align: center;
-}
-
-.admin-foods__modal-icon-wrap {
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: var(--radius-full);
-  background: var(--error-tint);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.admin-foods__modal-icon {
-  color: var(--error);
-}
-
-.admin-foods__modal-title {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  margin: 0;
-  color: var(--primary-text);
-}
-
-.admin-foods__modal-body {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-  line-height: 1.5;
-  margin: 0;
-}
-
-.admin-foods__modal-actions {
-  display: flex;
-  gap: calc(#{$spacing} * 0.625);
-  width: 100%;
-  margin-top: calc(#{$spacing} * 0.25);
-
-  .button { flex: 1; }
-}
-
-// ─── Modal transition ─────────────────────────────────────────────────────────
-
-.admin-modal-enter-active {
-  transition: opacity $duration-slow $ease-standard;
-
-  .admin-foods__modal-card {
-    transition: transform 0.32s $ease-spring, opacity $duration-slow $ease-standard;
-  }
-}
-
-.admin-modal-leave-active {
-  transition: opacity $duration-base $ease-standard;
-
-  .admin-foods__modal-card {
-    transition: transform $duration-base $ease-standard, opacity $duration-base $ease-standard;
-  }
-}
-
-.admin-modal-enter-from,
-.admin-modal-leave-to {
-  opacity: 0;
-
-  .admin-foods__modal-card {
-    transform: scale(0.9);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-modal-enter-active,
-  .admin-modal-leave-active {
-    transition: opacity $duration-fast $ease-standard;
-
-    .admin-foods__modal-card {
-      transition: opacity $duration-fast $ease-standard;
-    }
-  }
-
-  .admin-modal-enter-from .admin-foods__modal-card,
-  .admin-modal-leave-to .admin-foods__modal-card {
-    transform: none;
-  }
-}
 </style>

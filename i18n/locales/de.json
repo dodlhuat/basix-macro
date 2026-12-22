@@ -22,6 +22,7 @@
     "chooseYear": "Jahr auswählen"
   },
   "common": {
+    "filter": "Filter",
     "today": "Heute",
     "back": "Zurück",
     "save": "Speichern",
@@ -269,6 +270,7 @@
     "unnamed": "Unbenanntes Produkt"
   },
   "weight": {
+    "noFuture": "Ein Gewicht kann nicht in der Zukunft liegen.",
     "title": "Gewicht",
     "noEntry": "Noch kein Eintrag",
     "chartHint": "Mindestens 2 Einträge für den Chart",
@@ -505,6 +507,9 @@
     }
   },
   "onboarding": {
+    "errorWeight": "Bitte gib ein Gewicht von 30 bis 300 kg ein.",
+    "errorHeight": "Bitte gib eine Größe von 100 bis 250 cm ein.",
+    "errorAge": "Bitte gib ein Alter von 10 bis 100 Jahren ein.",
     "title": "BasixMacro",
     "subtitle": "Lass uns dein Profil einrichten",
     "signedInAs": "Angemeldet als {email}",
@@ -525,7 +530,6 @@
     "adaptiveTitle": "Kalorienziel automatisch anpassen",
     "adaptiveDesc": "Vergleicht deine Gewichtsentwicklung mit dem erwarteten Fortschritt und korrigiert das Ziel wöchentlich — erst nach 2 Wochen Tracking.",
     "errorName": "Bitte gib deinen Namen ein.",
-    "errorBody": "Bitte fülle alle Körperdaten aus.",
     "hasAccount": "Schon ein Konto?",
     "hasAccountLink": "Anmelden",
     "agePlaceholder": "Jahre"

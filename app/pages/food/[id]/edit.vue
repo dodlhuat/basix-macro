@@ -28,7 +28,8 @@
         <button
           class="button button-icon food-form__delete-btn"
           :aria-label="$t('food.edit.deleteItem')"
-          @click="showDeleteModal = true"
+          aria-haspopup="dialog"
+          @click="($event.currentTarget as HTMLElement).focus(); showDeleteModal = true"
         >
           <AppIcon name="delete" size="1.25rem" />
         </button>
@@ -265,43 +266,20 @@
 
   </div>
 
-  <!-- Delete confirmation modal -->
-  <Teleport to="body">
-    <div
-      class="modal-wrapper"
-      :class="{ 'is-visible': showDeleteModal }"
-      :aria-hidden="!showDeleteModal"
-    >
-      <div class="modal-background" @click="showDeleteModal = false" />
-      <div
-        class="modal food-delete-modal"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="delete-modal-title"
-      >
-        <div class="food-delete-modal__icon-wrap">
-          <AppIcon name="delete_forever" size="2.5rem" class="food-delete-modal__icon" />
-        </div>
-        <h2 id="delete-modal-title" class="food-delete-modal__title">{{ $t('food.edit.deleteTitle') }}</h2>
-        <p class="food-delete-modal__body">
-          <i18n-t keypath="food.edit.deleteBody" scope="global">
-            <template #name><strong>{{ food?.name }}</strong></template>
-          </i18n-t>
-        </p>
-        <div class="food-delete-modal__actions">
-          <button class="button" @click="showDeleteModal = false">{{ $t('common.cancel') }}</button>
-          <button
-            class="button button-error"
-            :disabled="isDeleting"
-            @click="handleDelete"
-          >
-            <span v-if="isDeleting" class="loading" />
-            <template v-else>{{ $t('common.delete') }}</template>
-          </button>
-        </div>
-      </div>
-    </div>
-  </Teleport>
+  <ConfirmDialog
+    :open="showDeleteModal"
+    tone="danger"
+    icon="delete_forever"
+    :title="$t('food.edit.deleteTitle')"
+    :confirm-label="$t('common.delete')"
+    :busy="isDeleting"
+    @close="showDeleteModal = false"
+    @confirm="handleDelete"
+  >
+    <i18n-t keypath="food.edit.deleteBody" scope="global" tag="p">
+      <template #name><strong>{{ food?.name }}</strong></template>
+    </i18n-t>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
@@ -425,11 +403,8 @@ async function handleSave() {
 const showDeleteModal = ref(false)
 const isDeleting = ref(false)
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && showDeleteModal.value) showDeleteModal.value = false
-}
-
 async function handleDelete() {
+  if (!showDeleteModal.value || isDeleting.value) return
   isDeleting.value = true
   try {
     await foodStore.deleteItem(foodId.value)
@@ -443,8 +418,6 @@ async function handleDelete() {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style lang="scss" scoped>
@@ -638,47 +611,4 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   font-weight: 600;
 }
 
-// ─── Delete modal ─────────────────────────────────────────────────────────────
-
-.food-delete-modal {
-  text-align: center;
-}
-
-.food-delete-modal__icon-wrap {
-  margin-bottom: calc(#{$spacing} * 0.75);
-}
-
-.food-delete-modal__icon {
-  color: var(--error);
-}
-
-.food-delete-modal__title {
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--primary-text);
-  margin-bottom: calc(#{$spacing} * 0.5);
-}
-
-.food-delete-modal__body {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-  line-height: 1.55;
-  margin-bottom: $spacing;
-
-  strong {
-    color: var(--primary-text);
-  }
-}
-
-.food-delete-modal__actions {
-  display: flex;
-  gap: calc(#{$spacing} * 0.75);
-  justify-content: center;
-
-  .button {
-    flex: 1;
-    max-width: 10rem;
-  }
-}
 </style>

@@ -1,5 +1,6 @@
 <template>
   <div class="diary page-content">
+    <h1 class="visually-hidden">{{ $t('nav.diary') }}</h1>
 
     <!-- Page header -->
     <header class="diary__header">
@@ -65,7 +66,8 @@
                 type="button"
                 class="diary__activity-add"
                 :aria-label="$t('activity.addEntry')"
-                @click="openActivitySheet"
+                aria-haspopup="dialog"
+              @click="activitySheetVisible = true"
               >
                 <AppIcon name="add" size="1rem" />
               </button>
@@ -121,6 +123,7 @@
             class="progress-bar"
             :style="{ width: macro.percent + '%', backgroundColor: macro.color }"
             role="progressbar"
+            aria-valuemin="0"
             :aria-valuenow="Math.round(macro.current)"
             :aria-valuemax="macro.goal"
             :aria-label="$t('diary.diaryPage.macroProgress', { label: macro.label, current: Math.round(macro.current), goal: macro.goal })"
@@ -248,185 +251,47 @@
 
   <WaterSheet :open="waterSheetOpen" :date="date" :goal="waterGoal" @close="waterSheetOpen = false" />
 
-  <!-- Save-meal-as-recipe bottom sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': saveRecipeSheetVisible }"
-      :aria-hidden="!saveRecipeSheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeSaveRecipeSheet" />
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('diary.diaryPage.saveAsRecipe')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-        <div class="bottom-sheet-header has-divider">
-          <p class="title">{{ $t('diary.diaryPage.saveAsRecipe') }}</p>
-          <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeSaveRecipeSheet">
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-        <div class="bottom-sheet-body">
-          <div class="form-group">
-            <label for="recipe-name">{{ $t('diary.diaryPage.saveAsRecipeName') }}</label>
-            <div class="input-group">
-              <input
-                id="recipe-name"
-                v-model.trim="newRecipeName"
-                type="text"
-                enterkeyhint="done"
-                maxlength="100"
-                :disabled="isSavingRecipe"
-              >
-            </div>
-          </div>
-        </div>
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" :disabled="isSavingRecipe" @click="closeSaveRecipeSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="isSavingRecipe || !newRecipeName.trim()"
-              @click="handleSaveAsRecipe"
-            >
-              <span v-if="isSavingRecipe" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.save') }}
-              </template>
-            </button>
-          </div>
-        </div>
+  <AppSheet
+    :open="saveRecipeSheetVisible"
+    :title="$t('diary.diaryPage.saveAsRecipe')"
+    initial-focus=".diary__recipe-name"
+    :busy="isSavingRecipe"
+    @close="saveRecipeSheetVisible = false"
+    @submit="handleSaveAsRecipe"
+  >
+    <div class="form-group">
+      <label for="recipe-name">{{ $t('diary.diaryPage.saveAsRecipeName') }}</label>
+      <div class="input-group">
+        <input
+          id="recipe-name"
+          v-model.trim="newRecipeName"
+          class="diary__recipe-name"
+          type="text"
+          enterkeyhint="done"
+          maxlength="100"
+          :disabled="isSavingRecipe"
+        >
       </div>
     </div>
-  </Teleport>
 
-  <!-- Quick-add activity bottom sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': activitySheetVisible }"
-      :aria-hidden="!activitySheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeActivitySheet" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('activity.addEntry')"
+    <template #footer>
+      <button type="button" class="button" :disabled="isSavingRecipe" @click="saveRecipeSheetVisible = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-primary"
+        :disabled="isSavingRecipe || !newRecipeName.trim()"
+        @click="handleSaveAsRecipe"
       >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
+        <span v-if="isSavingRecipe" class="loading" />
+        <template v-else>
+          <AppIcon name="check" size="1rem" />
+          {{ $t('common.save') }}
+        </template>
+      </button>
+    </template>
+  </AppSheet>
 
-        <div class="bottom-sheet-header has-divider">
-          <div class="act-sheet__title-group">
-            <p class="title">{{ $t('activity.addEntry') }}</p>
-            <p class="subtitle">{{ formattedDayMonth }}</p>
-          </div>
-          <button
-            class="close button button-icon"
-            :aria-label="$t('common.close')"
-            @click="closeActivitySheet"
-          >
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-
-          <div class="act-sheet__section">
-            <label class="act-sheet__section-label" for="diary-act-sheet-name">
-              {{ $t('activity.nameLabel') }}
-            </label>
-            <div class="form-group act-sheet__field-group">
-              <div class="input-group">
-                <input
-                  id="diary-act-sheet-name"
-                  v-model="activityName"
-                  type="text"
-                  enterkeyhint="next"
-                  :placeholder="$t('activity.namePlaceholder')"
-                  :aria-label="$t('activity.nameLabel')"
-                  maxlength="60"
-                  autofocus
-                >
-              </div>
-            </div>
-          </div>
-
-          <div class="act-sheet__row">
-            <div class="act-sheet__section act-sheet__field">
-              <label class="act-sheet__section-label" for="diary-act-sheet-calories">
-                {{ $t('activity.caloriesLabel') }}
-              </label>
-              <div class="form-group act-sheet__field-group">
-                <div class="input-group">
-                  <input
-                    id="diary-act-sheet-calories"
-                    v-model="activityCaloriesStr"
-                    type="number"
-                    enterkeyhint="next"
-                    inputmode="numeric"
-                    min="1"
-                    step="1"
-                    placeholder="300"
-                    :aria-label="$t('activity.caloriesLabel')"
-                    class="act-sheet__num-input"
-                  >
-                  <span class="act-sheet__input-unit">kcal</span>
-                </div>
-              </div>
-            </div>
-            <div class="act-sheet__section act-sheet__field">
-              <label class="act-sheet__section-label" for="diary-act-sheet-duration">
-                {{ $t('activity.durationLabel') }}
-                <span class="act-sheet__optional">({{ $t('common.optional') }})</span>
-              </label>
-              <div class="form-group act-sheet__field-group">
-                <div class="input-group">
-                  <input
-                    id="diary-act-sheet-duration"
-                    v-model="activityDurationStr"
-                    type="number"
-                    enterkeyhint="done"
-                    inputmode="numeric"
-                    min="0"
-                    step="1"
-                    placeholder="30"
-                    :aria-label="$t('activity.durationLabel')"
-                    class="act-sheet__num-input"
-                  >
-                  <span class="act-sheet__input-unit">min</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeActivitySheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="!isActivityFormValid || isAddingActivity"
-              @click="handleAddActivity"
-            >
-              <span v-if="isAddingActivity" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.add') }}
-              </template>
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </Teleport>
+  <ActivitySheet :open="activitySheetVisible" :date="date" :subtitle="formattedDayMonth" @close="activitySheetVisible = false" />
 </template>
 
 <script setup lang="ts">
@@ -624,17 +489,11 @@ function openSaveRecipeSheet(meal: MealSection): void {
   savingMeal.value = meal
   newRecipeName.value = `${meal.label} ${formattedDayMonth.value}`
   saveRecipeSheetVisible.value = true
-  document.body.style.overflow = 'hidden'
-}
-
-function closeSaveRecipeSheet(): void {
-  saveRecipeSheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => { savingMeal.value = null }, 420)
 }
 
 async function handleSaveAsRecipe(): Promise<void> {
-  if (!savingMeal.value || isSavingRecipe.value || !newRecipeName.value.trim()) return
+  // `saveRecipeSheetVisible` swallows a second tap while the sheet slides out.
+  if (!saveRecipeSheetVisible.value || !savingMeal.value || isSavingRecipe.value || !newRecipeName.value.trim()) return
   isSavingRecipe.value = true
   try {
     const merged = new Map<string, number>() // food_item_id -> summed amount_g
@@ -657,7 +516,7 @@ async function handleSaveAsRecipe(): Promise<void> {
     await recipesStore.createRecipeWithIngredients(newRecipeName.value.trim(), ingredients)
 
     showToast(t('diary.diaryPage.saveAsRecipeToast'))
-    closeSaveRecipeSheet()
+    saveRecipeSheetVisible.value = false
   } finally {
     isSavingRecipe.value = false
   }
@@ -668,67 +527,14 @@ async function handleSaveAsRecipe(): Promise<void> {
 
 const editingEntryId = ref<string | null>(null)
 
-// ─── Quick-add activity bottom sheet ───────────────────────────────────────────
-// Entry point is the small `diary__activity-add` button next to the
-// "consumed" hero tile, always visible (no separate stat slot needed) — see
-// index.vue's identical sheet for the full rationale. Logs against `date`
-// (the day being viewed).
+// ─── Activity sheet ────────────────────────────────────────────────────────────
 
 const activitySheetVisible = ref(false)
-const activityName = ref('')
-const activityCaloriesStr = ref('')
-const activityDurationStr = ref('')
-const isAddingActivity = ref(false)
-
-const isActivityFormValid = computed(() => {
-  const cal = parseFloat(activityCaloriesStr.value)
-  return activityName.value.trim().length > 0 && !isNaN(cal) && cal > 0
-})
-
-function openActivitySheet(): void {
-  activityName.value = ''
-  activityCaloriesStr.value = ''
-  activityDurationStr.value = ''
-  activitySheetVisible.value = true
-  document.body.style.overflow = 'hidden'
-}
-
-function closeActivitySheet(): void {
-  activitySheetVisible.value = false
-  document.body.style.overflow = ''
-}
-
-async function handleAddActivity(): Promise<void> {
-  if (!isActivityFormValid.value || isAddingActivity.value) return
-  isAddingActivity.value = true
-  try {
-    const duration = activityDurationStr.value ? parseFloat(activityDurationStr.value) : NaN
-    await activityStore.addEntry(
-      activityName.value.trim(),
-      parseFloat(activityCaloriesStr.value),
-      date.value,
-      !isNaN(duration) && duration > 0 ? duration : undefined,
-    )
-    closeActivitySheet()
-  } finally {
-    isAddingActivity.value = false
-  }
-}
-
-function onActivitySheetKeydown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && activitySheetVisible.value) closeActivitySheet()
-}
-
 // ─── Data loading ──────────────────────────────────────────────────────────────
 
 onMounted(() => {
   diaryStore.loadForDate(date.value)
   activityStore.loadEntries()
-  window.addEventListener('keydown', onActivitySheetKeydown)
-})
-onUnmounted(() => {
-  window.removeEventListener('keydown', onActivitySheetKeydown)
-  document.body.style.overflow = ''
 })
 watch(date, newDate => diaryStore.loadForDate(newDate))
 </script>
@@ -1217,75 +1023,6 @@ watch(date, newDate => diaryStore.loadForDate(newDate))
   gap: calc(#{$spacing} * 0.5);
 }
 
-// ─── Activity quick-add sheet ──────────────────────────────────────────────
-// Mirrors index.vue's identical `act-sheet__*` block — kept as its own copy
-// since scoped styles can't be shared across SFCs.
-
-.act-sheet__title-group {
-  flex: 1;
-  min-width: 0;
-
-  .title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.act-sheet__section {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-  margin-bottom: $spacing;
-}
-
-.act-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
-.act-sheet__optional {
-  text-transform: none;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.act-sheet__field-group {
-  margin: 0;
-}
-
-.act-sheet__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: calc(#{$spacing} * 0.75);
-}
-
-.act-sheet__field {
-  min-width: 0;
-}
-
-.act-sheet__num-input {
-  -moz-appearance: textfield;
-
-  &::-webkit-inner-spin-button,
-  &::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-}
-
-.act-sheet__input-unit {
-  padding: 0 calc(#{$spacing} * 0.625);
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  flex-shrink: 0;
-  pointer-events: none;
-  user-select: none;
-}
 .diary__water-open {
   width: 100%;
   min-height: 2.75rem;

@@ -223,124 +223,14 @@
     </div>
   </div>
 
-  <!-- Ingredient amount bottom sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': ingSheetVisible }"
-      :inert="!ingSheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeIngSheet" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('recipes.addIngredient')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div class="bottom-sheet-header has-divider">
-          <div class="recipe-add-sheet__title-group">
-            <p class="title">{{ selectedFood?.name }}</p>
-            <p class="subtitle">
-              {{ selectedFood ? Math.round(selectedFood.calories_per_100g) : '—' }} kcal / 100g
-            </p>
-          </div>
-          <button
-            class="close button button-icon"
-            :aria-label="$t('common.close')"
-            @click="closeIngSheet"
-          >
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-
-          <!-- Amount control -->
-          <div class="recipe-add-sheet__section">
-            <p class="recipe-add-sheet__section-label">{{ $t('diary.sheet.amount') }}</p>
-            <div class="recipe-add-sheet__amount">
-              <button
-                class="button button-outline recipe-add-sheet__amount-btn"
-                :disabled="ingAmount <= 10"
-                :aria-label="$t('diary.sheet.decrease10')"
-                @click="ingAmount = Math.max(1, (Number(ingAmount) || 0) - 10)"
-              >
-                <AppIcon name="remove" size="1rem" />
-              </button>
-              <div class="form-group recipe-add-sheet__amount-group">
-                <div class="input-group">
-                  <input
-                    v-model.number="ingAmount"
-                    type="number"
-                    inputmode="decimal"
-                    enterkeyhint="done"
-                    min="1"
-                    max="9999"
-                    step="1"
-                    :aria-label="$t('diary.sheet.amountAria')"
-                    class="recipe-add-sheet__amount-input"
-                  >
-                  <span class="recipe-add-sheet__amount-unit">g</span>
-                </div>
-              </div>
-              <button
-                class="button button-outline recipe-add-sheet__amount-btn"
-                :aria-label="$t('diary.sheet.increase10')"
-                @click="ingAmount = Math.min(9999, ingAmount + 10)"
-              >
-                <AppIcon name="add" size="1rem" />
-              </button>
-            </div>
-          </div>
-
-          <!-- Nutrition preview -->
-          <div v-if="ingSheetNutrition" class="recipe-add-sheet__nutrition">
-            <div class="recipe-add-sheet__nutrition-item">
-              <span class="recipe-add-sheet__nutrition-value">{{ ingSheetNutrition.cal }}</span>
-              <span class="recipe-add-sheet__nutrition-label">kcal</span>
-            </div>
-            <div class="recipe-add-sheet__nutrition-item">
-              <span class="recipe-add-sheet__nutrition-value recipe-add-sheet__nutrition-value--protein">
-                {{ ingSheetNutrition.protein }}g
-              </span>
-              <span class="recipe-add-sheet__nutrition-label">{{ $t('common.protein') }}</span>
-            </div>
-            <div class="recipe-add-sheet__nutrition-item">
-              <span class="recipe-add-sheet__nutrition-value recipe-add-sheet__nutrition-value--carbs">
-                {{ ingSheetNutrition.carbs }}g
-              </span>
-              <span class="recipe-add-sheet__nutrition-label">{{ $t('common.carbs') }}</span>
-            </div>
-            <div class="recipe-add-sheet__nutrition-item">
-              <span class="recipe-add-sheet__nutrition-value recipe-add-sheet__nutrition-value--fat">
-                {{ ingSheetNutrition.fat }}g
-              </span>
-              <span class="recipe-add-sheet__nutrition-label">{{ $t('common.fat') }}</span>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeIngSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="!isValidQuantity(ingAmount, 9999)"
-              @click="handleAddIngredient"
-            >
-              <AppIcon name="check" size="1rem" />
-              {{ $t('common.add') }}
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </Teleport>
+  <FoodAmountSheet
+    v-model:amount="ingAmount"
+    :open="ingSheetVisible"
+    :food="selectedFood"
+    plain-calories
+    @close="ingSheetVisible = false"
+    @add="handleAddIngredient"
+  />
 
   <ConfirmDialog
     :open="leaveDialogOpen"
@@ -348,8 +238,8 @@
     icon="delete"
     :title="$t('recipes.add.leaveTitle')"
     :confirm-label="$t('recipes.add.leaveConfirm')"
-    @close="closeLeaveDialog(false)"
-    @confirm="closeLeaveDialog(true)"
+    @close="leaveDialogOpen = false"
+    @confirm="confirmLeave"
   >
     <p>{{ $t('recipes.add.leaveBody') }}</p>
   </ConfirmDialog>
@@ -432,36 +322,18 @@ const ingSheetVisible = ref(false)
 const selectedFood = ref<FoodItem | null>(null)
 const ingAmount = ref(100)
 
-const ingSheetNutrition = computed(() => {
-  if (!selectedFood.value || ingAmount.value <= 0) return null
-  const f = ingAmount.value / 100
-  return {
-    cal:     Math.round(selectedFood.value.calories_per_100g * f),
-    protein: +(selectedFood.value.protein_per_100g * f).toFixed(1),
-    carbs:   +(selectedFood.value.carbs_per_100g   * f).toFixed(1),
-    fat:     +(selectedFood.value.fat_per_100g     * f).toFixed(1),
-  }
-})
-
 function selectFood(food: FoodItem) {
   selectedFood.value = food
   ingAmount.value = 100
   ingSheetVisible.value = true
-  document.body.style.overflow = 'hidden'
   void search.clear()
-}
-
-function closeIngSheet() {
-  ingSheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => { selectedFood.value = null }, 420)
 }
 
 function handleAddIngredient() {
   // The visibility check swallows a second tap while the sheet slides out.
   if (!ingSheetVisible.value || !selectedFood.value || !isValidQuantity(ingAmount.value, 9999)) return
   liveIngredients.value.push({ key: crypto.randomUUID(), food: selectedFood.value, amount_g: ingAmount.value })
-  closeIngSheet()
+  ingSheetVisible.value = false
 }
 
 function removeIngredient(key: string) {
@@ -502,33 +374,27 @@ function createFood() {
 // ─── Unsaved work ──────────────────────────────────────────────────────────────
 
 const leaveDialogOpen = ref(false)
-let answerLeave: ((leave: boolean) => void) | null = null
+let leaveTo = ''
+let leaveConfirmed = false
 
-function closeLeaveDialog(leave: boolean) {
-  leaveDialogOpen.value = false
-  answerLeave?.(leave)
-  answerLeave = null
-}
-
-onBeforeRouteLeave(() => {
+onBeforeRouteLeave((to) => {
+  if (isBackClosingOverlay()) return true
   const hasWork = form.name.trim() !== '' || liveIngredients.value.length > 0
-  if (!hasWork || isSaving.value || leavingForFood) return true
-  // A second attempt (browser back while asking) replaces the first.
-  answerLeave?.(false)
+  if (!hasWork || isSaving.value || leavingForFood || leaveConfirmed) return true
+  leaveTo = to.fullPath
   leaveDialogOpen.value = true
-  return new Promise<boolean>((resolve) => { answerLeave = resolve })
+  return false
 })
 
-// ─── Keyboard ──────────────────────────────────────────────────────────────────
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && ingSheetVisible.value) closeIngSheet()
+function confirmLeave() {
+  leaveDialogOpen.value = false
+  leaveConfirmed = true
+  navigateTo(leaveTo, { replace: true })
 }
 
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
-  window.addEventListener('keydown', onKeydown)
   await foodStore.loadAll()
 
   if (draft.value) {
@@ -545,10 +411,6 @@ onMounted(async () => {
   }
 })
 
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-})
 </script>
 
 <style lang="scss" scoped>
@@ -1004,112 +866,4 @@ onUnmounted(() => {
   text-align: center;
 }
 
-// ─── Ingredient sheet content ─────────────────────────────────────────────────
-
-.recipe-add-sheet__title-group {
-  flex: 1;
-  min-width: 0;
-
-  .title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.recipe-add-sheet__section {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-  margin-bottom: $spacing;
-}
-
-.recipe-add-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
-.recipe-add-sheet__amount {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-add-sheet__amount-btn {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-}
-
-.recipe-add-sheet__amount-group {
-  flex: 1;
-  margin: 0;
-
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
-}
-
-.recipe-add-sheet__amount-input {
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.recipe-add-sheet__amount-unit {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  flex-shrink: 0;
-}
-
-.recipe-add-sheet__nutrition {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
-  padding: calc(#{$spacing} * 0.875);
-  margin-bottom: calc(#{$spacing} * 0.5);
-}
-
-.recipe-add-sheet__nutrition-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.recipe-add-sheet__nutrition-value {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-
-  &--protein { color: var(--macro-protein-text); }
-  &--carbs   { color: var(--macro-carbs-text); }
-  &--fat     { color: var(--macro-fat-text); }
-}
-
-.recipe-add-sheet__nutrition-label {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  text-align: center;
-}
 </style>

@@ -17,91 +17,53 @@
     <span v-if="showBadge" class="sync-indicator__badge" aria-hidden="true">{{ badgeText }}</span>
   </button>
 
-  <Teleport to="body">
-    <div
-      v-if="sheetMounted"
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': sheetVisible }"
-      :aria-hidden="!sheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeSheet" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('syncStatus.title')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div class="bottom-sheet-header has-divider">
-          <div class="sync-sheet__title-group">
-            <p class="title">{{ $t('syncStatus.title') }}</p>
-          </div>
-          <button
-            ref="closeEl"
-            type="button"
-            class="close button button-icon"
-            :aria-label="$t('common.close')"
-            @click="closeSheet"
-          >
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-          <div class="sync-sheet__status" :class="`sync-sheet__status--${sheetKind}`">
-            <span class="sync-sheet__icon" aria-hidden="true">
-              <AppIcon :name="sheetIconName" size="1.5rem" :class="{ 'sync-sheet__spin': sheetKind === 'syncing' }" />
-            </span>
-            <div class="sync-sheet__text" aria-live="polite">
-              <p class="sync-sheet__headline">{{ $t(`syncStatus.headline.${sheetKind}`) }}</p>
-              <p class="sync-sheet__description">{{ description }}</p>
-              <p v-if="showPendingLine" class="sync-sheet__pending">
-                {{ $t('syncStatus.pendingCount', { count: pendingCount }, pendingCount) }}
-              </p>
-            </div>
-          </div>
-
-          <dl class="sync-sheet__meta">
-            <dt>{{ $t('syncStatus.lastSynced') }}</dt>
-            <dd>{{ lastSyncedLabel }}</dd>
-          </dl>
-        </div>
-
-        <div v-if="sheetKind === 'expired'" class="bottom-sheet-footer">
-          <div class="sync-sheet__footer-stack">
-            <button type="button" class="button button-primary sync-sheet__action" @click="handleLoginAgain">
-              <AppIcon name="login" size="1.125rem" />
-              {{ $t('syncStatus.loginAgain') }}
-            </button>
-            <button type="button" class="button button-outline sync-sheet__action sync-sheet__action--secondary" @click="handleContinueAsGuest">
-              {{ $t('syncStatus.continueWithout') }}
-            </button>
-          </div>
-        </div>
-
-        <div v-else-if="sheetKind !== 'done'" class="bottom-sheet-footer">
-          <div class="sync-sheet__footer-stack">
-          <p v-if="sheetKind === 'offline'" class="sync-sheet__hint">{{ $t('syncStatus.offlineHint') }}</p>
-          <button
-            type="button"
-            class="button button-primary sync-sheet__action"
-            :class="{ 'is-loading': isSyncing }"
-            :disabled="isSyncing || !online"
-            @click="handleSyncNow"
-          >
-            <template v-if="!isSyncing">
-              <AppIcon name="sync" size="1.125rem" />
-              {{ $t('syncStatus.syncNow') }}
-            </template>
-            <template v-else>{{ $t('syncStatus.syncing') }}</template>
-          </button>
-          </div>
-        </div>
+  <AppSheet :open="sheetVisible" :title="$t('syncStatus.title')" footer-stack @close="closeSheet">
+    <div class="sync-sheet__status" :class="`sync-sheet__status--${sheetKind}`">
+      <span class="sync-sheet__icon" aria-hidden="true">
+        <AppIcon :name="sheetIconName" size="1.5rem" :class="{ 'sync-sheet__spin': sheetKind === 'syncing' }" />
+      </span>
+      <div class="sync-sheet__text" aria-live="polite">
+        <p class="sync-sheet__headline">{{ $t(`syncStatus.headline.${sheetKind}`) }}</p>
+        <p class="sync-sheet__description">{{ description }}</p>
+        <p v-if="showPendingLine" class="sync-sheet__pending">
+          {{ $t('syncStatus.pendingCount', { count: pendingCount }, pendingCount) }}
+        </p>
       </div>
     </div>
-  </Teleport>
+
+    <dl class="sync-sheet__meta">
+      <dt>{{ $t('syncStatus.lastSynced') }}</dt>
+      <dd>{{ lastSyncedLabel }}</dd>
+    </dl>
+
+    <template v-if="sheetKind !== 'done'" #footer>
+      <template v-if="sheetKind === 'expired'">
+        <button type="button" class="button button-primary sync-sheet__action" @click="handleLoginAgain">
+          <AppIcon name="login" size="1.125rem" />
+          {{ $t('syncStatus.loginAgain') }}
+        </button>
+        <button type="button" class="button button-outline sync-sheet__action sync-sheet__action--secondary" @click="handleContinueAsGuest">
+          {{ $t('syncStatus.continueWithout') }}
+        </button>
+      </template>
+      <template v-else>
+        <p v-if="sheetKind === 'offline'" class="sync-sheet__hint">{{ $t('syncStatus.offlineHint') }}</p>
+        <button
+          type="button"
+          class="button button-primary sync-sheet__action"
+          :class="{ 'is-loading': isSyncing }"
+          :disabled="isSyncing || !online"
+          @click="handleSyncNow"
+        >
+          <template v-if="!isSyncing">
+            <AppIcon name="sync" size="1.125rem" />
+            {{ $t('syncStatus.syncNow') }}
+          </template>
+          <template v-else>{{ $t('syncStatus.syncing') }}</template>
+        </button>
+      </template>
+    </template>
+  </AppSheet>
 </template>
 
 <script setup lang="ts">
@@ -117,7 +79,6 @@ const authStore = useAuthStore()
 const route = useRoute()
 
 const triggerEl = ref<HTMLButtonElement | null>(null)
-const closeEl = ref<HTMLButtonElement | null>(null)
 
 // ─── Trigger ────────────────────────────────────────────────────────────────
 
@@ -144,9 +105,7 @@ const liveText = computed(() => (state.value === 'hidden' ? '' : t(`syncStatus.l
 
 // ─── Sheet ──────────────────────────────────────────────────────────────────
 
-const sheetMounted = ref(false)
 const sheetVisible = ref(false)
-let unmountTimer: ReturnType<typeof setTimeout> | undefined
 let doneTimer: ReturnType<typeof setTimeout> | undefined
 
 type SheetKind = 'expired' | 'syncing' | 'offline' | 'error' | 'pending' | 'done'
@@ -179,9 +138,11 @@ function handleLoginAgain() {
   void navigateTo({ path: '/login', query: route.path === '/login' ? {} : { redirect: route.fullPath } })
 }
 
-function handleContinueAsGuest() {
+async function handleContinueAsGuest() {
   closeSheet()
   authStore.dismissSessionExpired()
+  // The sheet lets go of the focus first.
+  await nextTick()
   // The trigger disappears with the state; hand focus to the menu button.
   document.getElementById('push-menu-toggle')?.focus()
 }
@@ -191,28 +152,14 @@ const lastSyncedLabel = computed(() =>
 )
 
 function openSheet() {
-  clearTimeout(unmountTimer)
-  sheetMounted.value = true
-  // One frame after mounting so the Basix slide-up transition actually runs.
-  requestAnimationFrame(() => {
-    sheetVisible.value = true
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKeydown)
-    nextTick(() => closeEl.value?.focus())
-  })
+  // Safari does not focus buttons on click; closing returns focus to this one.
+  triggerEl.value?.focus()
+  sheetVisible.value = true
 }
 
 function closeSheet() {
   clearTimeout(doneTimer)
   sheetVisible.value = false
-  document.body.style.overflow = ''
-  window.removeEventListener('keydown', onKeydown)
-  triggerEl.value?.focus()
-  unmountTimer = setTimeout(() => { sheetMounted.value = false }, 400)
-}
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') closeSheet()
 }
 
 async function handleSyncNow() {
@@ -226,12 +173,7 @@ watch(state, (s) => {
   if (s === 'hidden') doneTimer = setTimeout(closeSheet, 1600)
 })
 
-onBeforeUnmount(() => {
-  clearTimeout(doneTimer)
-  clearTimeout(unmountTimer)
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-})
+onBeforeUnmount(() => clearTimeout(doneTimer))
 </script>
 
 <style lang="scss" scoped>
@@ -318,11 +260,6 @@ onBeforeUnmount(() => {
 
 // ─── Detail sheet ───────────────────────────────────────────────────────────
 .sync-sheet {
-  &__title-group {
-    flex: 1;
-    min-width: 0;
-  }
-
   &__status {
     display: flex;
     gap: 0.875rem;
@@ -393,12 +330,6 @@ onBeforeUnmount(() => {
       font-variant-numeric: tabular-nums;
       text-align: right;
     }
-  }
-
-  &__footer-stack {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
   }
 
   &__hint {

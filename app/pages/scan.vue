@@ -1,5 +1,6 @@
 <template>
-  <div class="scanner" :aria-label="$t('scan.scannerLabel')">
+  <div class="scanner">
+    <h1 class="visually-hidden">{{ $t('scan.scannerLabel') }}</h1>
 
     <!-- Full-screen video viewfinder -->
     <video
@@ -110,19 +111,21 @@
       :class="{ 'is-visible': sheetMode !== 'hidden' }"
       :inert="sheetMode === 'hidden'"
     >
-      <div class="scanner-sheet-backdrop" @click="dismissSheet" />
+      <div class="scanner-sheet-backdrop" @mousedown.prevent @click="requestDismiss" />
 
       <div
+        ref="sheet"
         class="scanner-sheet"
         role="dialog"
-        :aria-modal="sheetMode !== 'hidden'"
-        :aria-label="sheetMode === 'found' ? $t('scan.foundTitle') : sheetMode === 'error' ? $t('scan.errorTitle') : sheetMode === 'incomplete' ? $t('scan.missingCalories') : $t('scan.notFoundTitle')"
+        aria-modal="true"
+        :aria-label="shownMode === 'found' ? $t('scan.foundTitle') : shownMode === 'error' ? $t('scan.errorTitle') : shownMode === 'incomplete' ? $t('scan.missingCalories') : $t('scan.notFoundTitle')"
+        v-on="swipe"
       >
-        <div class="scanner-sheet__handle" aria-hidden="true" />
+        <div class="scanner-sheet__handle" aria-hidden="true" data-sheet-drag />
 
         <!-- ─ Found product ─ -->
-        <template v-if="sheetMode === 'found' && matchedProduct">
-          <div class="scanner-sheet__header">
+        <template v-if="shownMode === 'found' && matchedProduct">
+          <div class="scanner-sheet__header" data-sheet-drag>
             <AppIcon name="check_circle" size="1.375rem" class="scanner-sheet__found-icon" />
             <div class="scanner-sheet__product-info">
               <p class="scanner-sheet__product-name">{{ matchedProduct.name }}</p>
@@ -160,6 +163,7 @@
             </button>
             <button
               class="button button-primary scanner-sheet__save"
+              data-sheet-focus
               :disabled="isSaving"
               @click="saveAndAdd"
             >
@@ -173,8 +177,8 @@
         </template>
 
         <!-- ─ Found, but without calories ─ -->
-        <template v-if="sheetMode === 'incomplete'">
-          <div class="scanner-sheet__header" role="alert">
+        <template v-if="shownMode === 'incomplete'">
+          <div class="scanner-sheet__header" role="alert" data-sheet-drag>
             <AppIcon name="info" size="1.375rem" class="scanner-sheet__not-found-icon" />
             <div class="scanner-sheet__product-info">
               <p class="scanner-sheet__product-name">{{ incompleteQuery.name || $t('scan.unnamed') }}</p>
@@ -184,7 +188,7 @@
           </div>
 
           <div class="scanner-sheet__footer scanner-sheet__footer--stacked">
-            <button ref="completeButton" type="button" class="button button-primary scanner-sheet__wide" @click="openFoodForm(incompleteQuery)">
+            <button type="button" class="button button-primary scanner-sheet__wide" data-sheet-focus @click="openFoodForm(incompleteQuery)">
               <AppIcon name="edit" size="1rem" />
               {{ $t('scan.complete') }}
             </button>
@@ -195,8 +199,8 @@
         </template>
 
         <!-- ─ Lookup unreachable ─ -->
-        <template v-if="sheetMode === 'error'">
-          <div class="scanner-sheet__header" role="alert">
+        <template v-if="shownMode === 'error'">
+          <div class="scanner-sheet__header" role="alert" data-sheet-drag>
             <AppIcon name="cloud_off" size="1.375rem" class="scanner-sheet__not-found-icon" />
             <div class="scanner-sheet__product-info">
               <p class="scanner-sheet__product-name">{{ $t('scan.errorTitle') }}</p>
@@ -205,7 +209,7 @@
           </div>
 
           <div class="scanner-sheet__footer scanner-sheet__footer--stacked">
-            <button ref="retryButton" type="button" class="button button-primary scanner-sheet__wide" @click="retryLookup">
+            <button type="button" class="button button-primary scanner-sheet__wide" data-sheet-focus @click="retryLookup">
               <AppIcon name="refresh" size="1rem" />
               {{ $t('common.retry') }}
             </button>
@@ -220,8 +224,8 @@
         </template>
 
         <!-- ─ Not found ─ -->
-        <template v-if="sheetMode === 'not-found'">
-          <div class="scanner-sheet__header">
+        <template v-if="shownMode === 'not-found'">
+          <div class="scanner-sheet__header" data-sheet-drag>
             <AppIcon name="error" size="1.375rem" class="scanner-sheet__not-found-icon" />
             <div class="scanner-sheet__product-info">
               <p class="scanner-sheet__product-name">{{ $t('scan.notFoundTitle') }}</p>
@@ -235,7 +239,7 @@
             <button class="button scanner-sheet__rescan" @click="rescan">
               {{ $t('scan.rescan') }}
             </button>
-            <button type="button" class="button button-outline scanner-sheet__manual-link" @click="createManually">
+            <button type="button" class="button button-outline scanner-sheet__manual-link" data-sheet-focus @click="createManually">
               <AppIcon name="add" size="1rem" />
               {{ $t('scan.addManually') }}
             </button>
@@ -281,12 +285,11 @@ const manualBarcode = ref('')
 
 type SheetMode = 'hidden' | 'found' | 'not-found' | 'error' | 'incomplete'
 const sheetMode = ref<SheetMode>('hidden')
-const retryButton = ref<HTMLButtonElement | null>(null)
-const completeButton = ref<HTMLButtonElement | null>(null)
-watch(sheetMode, mode => nextTick(() => {
-  if (mode === 'error') retryButton.value?.focus()
-  if (mode === 'incomplete') completeButton.value?.focus()
-}))
+// The content stays while the sheet slides out.
+const shownMode = ref<SheetMode>('hidden')
+watch(sheetMode, (mode) => {
+  if (mode !== 'hidden') shownMode.value = mode
+})
 /** Food form query for a found product that lacks calories. */
 const incompleteQuery = ref<Record<string, string>>({})
 const isSaving = ref(false)
@@ -302,6 +305,15 @@ interface MatchedProduct {
 }
 
 const matchedProduct = ref<MatchedProduct | null>(null)
+
+// Own markup instead of AppSheet (no close button, above the camera), same behaviour.
+const sheet = ref<HTMLElement | null>(null)
+const sheetOpen = computed(() => sheetMode.value !== 'hidden')
+function requestDismiss() {
+  if (!isSaving.value) dismissSheet()
+}
+useOverlayFocus(sheetOpen, sheet, requestDismiss, () => '[data-sheet-focus]')
+const swipe = useSheetSwipe(sheet, requestDismiss, () => isSaving.value)
 
 // ─── Return-to params (passed in from diary/add) ──────────────────────────────
 
@@ -392,11 +404,13 @@ async function onDetected(barcode: string) {
 // ─── Sheet actions ────────────────────────────────────────────────────────────
 
 async function saveAndAdd() {
-  if (!matchedProduct.value || isSaving.value) return
+  if (sheetMode.value !== 'found' || !matchedProduct.value || isSaving.value) return
   isSaving.value = true
   try {
     const id = await foodStore.addItem(matchedProduct.value.rawMapped)
     stopScanner()
+    // Closed first: with an overlay open, "back" would only close that.
+    sheetMode.value = 'hidden'
     await logFood(id)
   }
   finally {
@@ -440,8 +454,6 @@ async function retryLookup() {
 
 function rescan() {
   sheetMode.value = 'hidden'
-  matchedProduct.value = null
-  scannedBarcode.value = ''
   // Scanner is still running — no restart needed
 }
 
@@ -481,10 +493,10 @@ async function submitManual() {
 
 // ─── Keyboard ─────────────────────────────────────────────────────────────────
 
+// The sheet handles Escape itself (and marks it as handled).
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    if (sheetMode.value !== 'hidden') dismissSheet()
-    else if (showManualInput.value) showManualInput.value = false
+  if (e.key === 'Escape' && !e.defaultPrevented && sheetMode.value === 'hidden') {
+    if (showManualInput.value) showManualInput.value = false
     else goBack()
   }
 }
@@ -890,10 +902,21 @@ onUnmounted(() => {
   z-index: 10000;
   pointer-events: none;
   visibility: hidden;
+  // Hidden only once the sheet has slid out.
+  transition: visibility 0s linear 380ms;
 
   &.is-visible {
     pointer-events: auto;
     visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanner-sheet-wrapper,
+  .scanner-sheet-backdrop,
+  .scanner-sheet {
+    transition: none;
   }
 }
 
@@ -923,6 +946,15 @@ onUnmounted(() => {
   .is-visible & {
     transform: translateY(0);
   }
+}
+
+.scanner-sheet.is-dragging {
+  transition: none;
+  transform: translateY(var(--sheet-drag, 0px));
+}
+
+[data-sheet-drag] {
+  touch-action: none;
 }
 
 // Drag handle

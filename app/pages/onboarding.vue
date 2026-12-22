@@ -47,10 +47,12 @@
             enterkeyhint="next"
             :placeholder="$t('onboarding.namePlaceholder')"
             autocomplete="given-name"
+            :aria-invalid="!!errors.name"
+            :aria-describedby="errors.name ? 'name-error' : undefined"
             @keyup.enter="tryNext"
           >
+          <p v-if="errors.name" id="name-error" class="onboarding__error" role="alert">{{ errors.name }}</p>
         </div>
-        <p v-if="errors.name" class="onboarding__error">{{ errors.name }}</p>
       </div>
 
       <!-- Step 2: Physical data -->
@@ -58,14 +60,15 @@
         <h2>{{ $t('onboarding.step2Title') }}</h2>
 
         <div class="form-group">
-          <label>{{ $t('profile.gender') }}</label>
-          <div class="chips">
+          <label id="gender-label">{{ $t('profile.gender') }}</label>
+          <div class="chips" role="group" aria-labelledby="gender-label">
             <button
               v-for="g in genderOptions"
               :key="g.value"
               type="button"
               class="chip clickable"
               :class="{ 'selected': form.gender === g.value }"
+              :aria-pressed="form.gender === g.value"
               @click="form.gender = g.value"
             >{{ g.label }}</button>
           </div>
@@ -74,19 +77,21 @@
         <div class="onboarding__row">
           <div class="form-group">
             <label for="age">{{ $t('profile.age') }}</label>
-            <input id="age" v-model.number="form.age" type="number" inputmode="numeric" enterkeyhint="next" min="10" max="100" :placeholder="$t('onboarding.agePlaceholder')" >
+            <input id="age" v-model.number="form.age" type="number" inputmode="numeric" enterkeyhint="next" min="10" max="100" :placeholder="$t('onboarding.agePlaceholder')" :aria-invalid="!!errors.age" :aria-describedby="errors.age ? 'age-error' : undefined" >
+            <p v-if="errors.age" id="age-error" class="onboarding__error" role="alert">{{ errors.age }}</p>
           </div>
           <div class="form-group">
             <label for="height">{{ $t('profile.height') }}</label>
-            <input id="height" v-model.number="form.height_cm" type="number" inputmode="numeric" enterkeyhint="next" min="100" max="250" placeholder="cm" >
+            <input id="height" v-model.number="form.height_cm" type="number" inputmode="numeric" enterkeyhint="next" min="100" max="250" placeholder="cm" :aria-invalid="!!errors.height" :aria-describedby="errors.height ? 'height-error' : undefined" >
+            <p v-if="errors.height" id="height-error" class="onboarding__error" role="alert">{{ errors.height }}</p>
           </div>
         </div>
 
         <div class="form-group">
           <label for="weight">{{ $t('profile.weight') }}</label>
-          <input id="weight" v-model.number="form.weight_kg" type="number" inputmode="decimal" enterkeyhint="done" min="30" max="300" step="0.1" placeholder="kg" >
+          <input id="weight" v-model.number="form.weight_kg" type="number" inputmode="decimal" enterkeyhint="done" min="30" max="300" step="0.1" placeholder="kg" :aria-invalid="!!errors.weight" :aria-describedby="errors.weight ? 'weight-error' : undefined" >
+          <p v-if="errors.weight" id="weight-error" class="onboarding__error" role="alert">{{ errors.weight }}</p>
         </div>
-        <p v-if="errors.body" class="onboarding__error">{{ errors.body }}</p>
       </div>
 
       <!-- Step 3: Activity level -->
@@ -99,6 +104,7 @@
             type="button"
             class="onboarding__activity-card"
             :class="{ 'onboarding__activity-card--active': form.activity_level === a.value }"
+            :aria-pressed="form.activity_level === a.value"
             @click="form.activity_level = a.value"
           >
             <span class="onboarding__activity-icon">
@@ -125,6 +131,7 @@
             type="button"
             class="goal-option"
             :class="{ 'goal-option--selected': form.goal === g.value }"
+            :aria-pressed="form.goal === g.value"
             @click="form.goal = g.value"
           >
             <span class="goal-option__label">{{ g.label }}</span>
@@ -174,11 +181,11 @@
         <!-- Adaptive calorie toggle -->
         <div class="onboarding__adaptive card card-bordered">
           <div class="onboarding__adaptive-text">
-            <p class="onboarding__adaptive-title">{{ $t('onboarding.adaptiveTitle') }}</p>
+            <p id="adaptive-title" class="onboarding__adaptive-title">{{ $t('onboarding.adaptiveTitle') }}</p>
             <p class="onboarding__adaptive-desc">{{ $t('onboarding.adaptiveDesc') }}</p>
           </div>
           <div class="switch">
-            <input id="adaptive-toggle" v-model="form.adaptive_calories_enabled" type="checkbox" >
+            <input id="adaptive-toggle" v-model="form.adaptive_calories_enabled" type="checkbox" role="switch" aria-labelledby="adaptive-title" >
             <label for="adaptive-toggle"/>
           </div>
         </div>
@@ -244,7 +251,7 @@ onMounted(async () => {
 })
 
 const saving = ref(false)
-const errors = reactive({ name: '', body: '' })
+const errors = reactive({ name: '', age: '', height: '', weight: '' })
 
 const form = reactive({
   name: '',
@@ -295,31 +302,26 @@ const finalMacros = computed(() => {
   return calcMacros(cal)
 })
 
-function validateStep(): boolean {
+function clearErrors() {
   errors.name = ''
-  errors.body = ''
+  errors.age = ''
+  errors.height = ''
+  errors.weight = ''
+}
 
-  if (currentStep.value === 0) {
-    if (!form.name.trim()) {
-      errors.name = t('onboarding.errorName')
-      return false
-    }
-  }
+const outside = (value: number | null, min: number, max: number) => !value || value < min || value > max
+
+function validateStep(): boolean {
+  clearErrors()
+  if (currentStep.value === 0 && !form.name.trim()) errors.name = t('onboarding.errorName')
   if (currentStep.value === 1) {
-    if (!form.age || form.age < 10 || form.age > 100) {
-      errors.body = t('onboarding.errorBody')
-      return false
-    }
-    if (!form.height_cm || form.height_cm < 100 || form.height_cm > 250) {
-      errors.body = t('onboarding.errorBody')
-      return false
-    }
-    if (!form.weight_kg || form.weight_kg < 30 || form.weight_kg > 300) {
-      errors.body = t('onboarding.errorBody')
-      return false
-    }
+    if (outside(form.age, 10, 100)) errors.age = t('onboarding.errorAge')
+    if (outside(form.height_cm, 100, 250)) errors.height = t('onboarding.errorHeight')
+    if (outside(form.weight_kg, 30, 300)) errors.weight = t('onboarding.errorWeight')
   }
-  return true
+  const wrong = (['name', 'age', 'height', 'weight'] as const).find(field => errors[field])
+  if (wrong) nextTick(() => document.getElementById(wrong)?.focus())
+  return !wrong
 }
 
 function tryNext() {
@@ -328,8 +330,7 @@ function tryNext() {
 }
 
 function goBack() {
-  errors.name = ''
-  errors.body = ''
+  clearErrors()
   prev()
 }
 

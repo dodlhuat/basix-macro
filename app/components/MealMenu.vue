@@ -114,6 +114,13 @@ async function openMenu() {
   popEl.value?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
 }
 
+// "Back" closes the menu like every overlay. No scroll lock: scrolling closes it anyway.
+let unregister: (() => void) | null = null
+watch(open, (isOpen) => {
+  unregister?.()
+  unregister = isOpen ? pushOverlay(() => close(true), { lockScroll: false }) : null
+})
+
 function close(returnFocus = false) {
   if (!open.value) return
   open.value = false
@@ -139,7 +146,8 @@ function onKeydown(e: KeyboardEvent) {
     return
   }
   if (e.key === 'Tab') {
-    close()
+    // From the trigger, so that Tab carries on from where the menu was opened.
+    close(true)
     return
   }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
@@ -162,6 +170,7 @@ onMounted(() => {
   window.addEventListener('scroll', onDismiss, { passive: true, capture: true })
 })
 onBeforeUnmount(() => {
+  unregister?.()
   document.removeEventListener('pointerdown', onPointerDown)
   window.removeEventListener('resize', onDismiss)
   window.removeEventListener('scroll', onDismiss, { capture: true })

@@ -1,5 +1,6 @@
 <template>
   <div class="food page-content">
+    <h1 class="visually-hidden">{{ $t('nav.food') }}</h1>
 
     <!-- Search bar -->
     <div class="food__search">
@@ -29,14 +30,14 @@
     </div>
 
     <!-- Filter chips -->
-    <div class="chips food__filters" role="tablist">
+    <div class="chips food__filters" role="group" :aria-label="$t('common.filter')">
       <button
         v-for="f in FILTERS"
         :key="f.key"
-        role="tab"
+        type="button"
         class="chip clickable"
         :class="{ selected: !hasQuery && foodStore.activeFilter === f.key }"
-        :aria-selected="!hasQuery && foodStore.activeFilter === f.key"
+        :aria-pressed="!hasQuery && foodStore.activeFilter === f.key"
         @click="setFilter(f.key)"
       >
         {{ f.label }}
@@ -110,145 +111,15 @@
     </button>
   </Teleport>
 
-  <!-- Quick-add bottom sheet -->
-  <Teleport to="body">
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': sheetVisible }"
-      :inert="!sheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeSheet" />
-
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="$t('dashboard.addEntry')"
-      >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <div class="bottom-sheet-header has-divider">
-          <div class="food-sheet__title-group">
-            <p class="title">{{ selectedFood?.name }}</p>
-            <p class="subtitle">
-              {{ selectedFood ? Math.round(selectedFood.calories_per_100g) : '—' }} kcal / 100g
-            </p>
-          </div>
-          <button
-            class="close button button-icon"
-            :aria-label="$t('common.close')"
-            @click="closeSheet"
-          >
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-
-        <div class="bottom-sheet-body">
-
-          <!-- Meal chips -->
-          <div class="food-sheet__section">
-            <p class="food-sheet__section-label">{{ $t('diary.sheet.meal') }}</p>
-            <div class="chips">
-              <button
-                v-for="meal in MEALS"
-                :key="meal.type"
-                class="chip clickable"
-                :class="{ selected: sheetMeal === meal.type }"
-                @click="sheetMeal = meal.type"
-              >
-                {{ meal.label }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Amount control -->
-          <div class="food-sheet__section">
-            <p class="food-sheet__section-label">{{ $t('diary.sheet.amount') }}</p>
-            <div class="food-sheet__amount">
-              <button
-                class="button button-outline food-sheet__amount-btn"
-                :disabled="sheetAmount <= 10"
-                :aria-label="$t('diary.sheet.decrease10')"
-                @click="adjustAmount(-10)"
-              >
-                <AppIcon name="remove" size="1rem" />
-              </button>
-              <div class="form-group food-sheet__amount-group">
-                <div class="input-group">
-                  <input
-                    v-model.number="sheetAmount"
-                    type="number"
-                    inputmode="decimal"
-                    enterkeyhint="done"
-                    min="1"
-                    max="9999"
-                    step="1"
-                    :aria-label="$t('diary.sheet.amountAria')"
-                    class="food-sheet__amount-input"
-                  >
-                  <span class="food-sheet__amount-unit">g</span>
-                </div>
-              </div>
-              <button
-                class="button button-outline food-sheet__amount-btn"
-                :aria-label="$t('diary.sheet.increase10')"
-                @click="adjustAmount(10)"
-              >
-                <AppIcon name="add" size="1rem" />
-              </button>
-            </div>
-          </div>
-
-          <!-- Nutrition preview -->
-          <div v-if="sheetNutrition" class="food-sheet__nutrition">
-            <div class="food-sheet__nutrition-item">
-              <span
-                class="food-sheet__nutrition-value food-sheet__nutrition-value--kcal"
-              >{{ sheetNutrition.calories }}</span>
-              <span class="food-sheet__nutrition-label">kcal</span>
-            </div>
-            <div class="food-sheet__nutrition-item">
-              <span
-                class="food-sheet__nutrition-value food-sheet__nutrition-value--protein"
-              >{{ sheetNutrition.protein }}g</span>
-              <span class="food-sheet__nutrition-label">{{ $t('common.protein') }}</span>
-            </div>
-            <div class="food-sheet__nutrition-item">
-              <span
-                class="food-sheet__nutrition-value food-sheet__nutrition-value--carbs"
-              >{{ sheetNutrition.carbs }}g</span>
-              <span class="food-sheet__nutrition-label">{{ $t('common.carbs') }}</span>
-            </div>
-            <div class="food-sheet__nutrition-item">
-              <span
-                class="food-sheet__nutrition-value food-sheet__nutrition-value--fat"
-              >{{ sheetNutrition.fat }}g</span>
-              <span class="food-sheet__nutrition-label">{{ $t('common.fat') }}</span>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="isAdding || !isAmountValid"
-              @click="handleAdd"
-            >
-              <span v-if="isAdding" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.add') }}
-              </template>
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </Teleport>
+  <FoodAmountSheet
+    v-model:amount="sheetAmount"
+    v-model:meal="sheetMeal"
+    :open="sheetVisible"
+    :food="selectedFood"
+    :busy="isAdding"
+    @close="sheetVisible = false"
+    @add="handleAdd"
+  />
 </template>
 
 <script setup lang="ts">
@@ -268,13 +139,6 @@ const FILTERS = computed(() => [
   { key: 'all' as const,       label: t('food.filter.all') },
   { key: 'favorites' as const, label: t('food.filter.favorites') },
   { key: 'recent' as const,    label: t('food.filter.recent') },
-])
-
-const MEALS = computed(() => [
-  { type: 'breakfast' as const, label: t('meal.breakfast') },
-  { type: 'lunch'     as const, label: t('meal.lunch') },
-  { type: 'dinner'    as const, label: t('meal.dinner') },
-  { type: 'snack'     as const, label: t('meal.snack') },
 ])
 
 // ─── Search ────────────────────────────────────────────────────────────────────
@@ -332,40 +196,20 @@ const sheetDate = ref<string>(
   paramDate || toLocalDateStr(new Date()),
 )
 
-const sheetNutrition = computed(() => {
-  if (!selectedFood.value || sheetAmount.value <= 0) return null
-  const f = sheetAmount.value / 100
-  return {
-    calories: Math.round(selectedFood.value.calories_per_100g * f),
-    protein:  +(selectedFood.value.protein_per_100g * f).toFixed(1),
-    carbs:    +(selectedFood.value.carbs_per_100g * f).toFixed(1),
-    fat:      +(selectedFood.value.fat_per_100g * f).toFixed(1),
-  }
-})
-
 async function openSheet(food: FoodItem) {
   selectedFood.value = food
   sheetAmount.value = 100
   sheetVisible.value = true
-  document.body.style.overflow = 'hidden'
   const lastAmount = await diaryStore.getLastAmountForFood(food.id)
-  if (lastAmount && selectedFood.value?.id === food.id) sheetAmount.value = lastAmount
-}
-
-function closeSheet() {
-  sheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => { selectedFood.value = null }, 420)
-}
-
-function adjustAmount(delta: number) {
-  sheetAmount.value = Math.max(1, (sheetAmount.value || 0) + delta)
+  // Not over something typed or stepped in the meantime.
+  if (lastAmount && sheetAmount.value === 100 && selectedFood.value?.id === food.id) sheetAmount.value = lastAmount
 }
 
 const isAmountValid = computed(() => isValidQuantity(sheetAmount.value, 9999))
 
 async function handleAdd() {
-  if (!selectedFood.value || isAdding.value || !isAmountValid.value) return
+  // `sheetVisible` swallows a second tap while the sheet slides out.
+  if (!sheetVisible.value || !selectedFood.value || isAdding.value || !isAmountValid.value) return
   isAdding.value = true
   try {
     await diaryStore.addEntry({
@@ -375,7 +219,7 @@ async function handleAdd() {
       amount_g:     sheetAmount.value,
       food:         selectedFood.value,
     })
-    closeSheet()
+    sheetVisible.value = false
     // If we came from the diary flow, go back
     if (paramDate || paramMeal) {
       router.back()
@@ -385,22 +229,10 @@ async function handleAdd() {
   }
 }
 
-// ─── Keyboard handler ──────────────────────────────────────────────────────────
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && sheetVisible.value) closeSheet()
-}
-
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
   await foodStore.loadAll()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
 })
 </script>
 
@@ -639,116 +471,6 @@ onUnmounted(() => {
     outline: 2px solid var(--accent-color);
     outline-offset: 3px;
   }
-}
-
-// ─── Quick-add sheet content ──────────────────────────────────────────────────
-
-.food-sheet__title-group {
-  flex: 1;
-  min-width: 0;
-
-  .title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.food-sheet__section {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-  margin-bottom: $spacing;
-}
-
-.food-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
-.food-sheet__amount {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.food-sheet__amount-btn {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-}
-
-.food-sheet__amount-group {
-  flex: 1;
-  margin: 0;
-
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
-}
-
-.food-sheet__amount-input {
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.food-sheet__amount-unit {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  flex-shrink: 0;
-}
-
-.food-sheet__nutrition {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
-  padding: calc(#{$spacing} * 0.875);
-  margin-bottom: calc(#{$spacing} * 0.5);
-}
-
-.food-sheet__nutrition-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.food-sheet__nutrition-value {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-
-  &--kcal    { color: var(--macro-calories-text); }
-  &--protein { color: var(--macro-protein-text); }
-  &--carbs   { color: var(--macro-carbs-text); }
-  &--fat     { color: var(--macro-fat-text); }
-}
-
-.food-sheet__nutrition-label {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  text-align: center;
 }
 
 // ─── Global/community section ─────────────────────────────────────────────────

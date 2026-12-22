@@ -222,7 +222,8 @@
         <button
           class="button button-error recipe-edit__delete-btn"
           type="button"
-          @click="openDeleteSheet"
+          aria-haspopup="dialog"
+          @click="openDeleteDialog"
         >
           <AppIcon name="delete" size="1rem" />
           {{ $t('recipes.edit.delete') }}
@@ -232,334 +233,160 @@
     </template>
   </div>
 
-  <Teleport to="body">
+  <!-- Ingredient: pick a food, then its amount -->
+  <AppSheet
+    :open="ingSheetVisible"
+    :title="ingSheetPhase === 'search' ? $t('recipes.addIngredient') : selectedFood?.name ?? ''"
+    :subtitle="ingSheetPhase === 'amount' && selectedFood ? `${Math.round(selectedFood.calories_per_100g)} kcal / 100g` : undefined"
+    :initial-focus="ingSheetPhase === 'search' ? '.recipe-edit-sheet__search-input' : '.amount-stepper__input'"
+    truncate
+    :busy="isIngLoading"
+    @close="ingSheetVisible = false"
+    @submit="handleConfirmIngredient"
+  >
+    <template v-if="ingSheetPhase === 'search'">
+      <!-- Search input -->
+      <div class="recipe-edit-sheet__search">
+        <div class="input-group recipe-edit-sheet__search-field">
+          <AppIcon name="search" size="1.25rem" class="recipe-edit-sheet__search-icon" />
+          <input
+            ref="sheetSearchInput"
+            v-model="query"
+            type="search"
+            enterkeyhint="search"
+            class="recipe-edit-sheet__search-input"
+            :placeholder="$t('diary.searchFood')"
+            :aria-label="$t('diary.searchFood')"
+            @input="search.search()"
+            @search="search.search()"
+          >
+          <button
+            v-if="query"
+            type="button"
+            class="button button-icon recipe-edit-sheet__search-clear"
+            :aria-label="$t('diary.clearSearch')"
+            @click="clearSearch"
+          >
+            <AppIcon name="close" size="1rem" />
+          </button>
+        </div>
+      </div>
+      <FoodResults :search="search" @pick="selectFoodFromSheet" @create="createFood">
+        <template #empty>
+          <p class="recipe-edit-sheet__empty">{{ $t('recipes.edit.searchHint') }}</p>
+        </template>
+      </FoodResults>
+    </template>
 
-    <!-- ── Ingredient bottom sheet ─────────────────────────── -->
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': ingSheetVisible }"
-      :inert="!ingSheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeIngSheet" />
+    <template v-else>
+      <SheetSection :label="$t('diary.sheet.amount')">
+        <AmountStepper
+          v-model="ingAmount"
+          :step="10"
+          :min="1"
+          :max="9999"
+          unit="g"
+          :label="$t('diary.sheet.amountAria')"
+          :decrease-label="$t('diary.sheet.decrease10')"
+          :increase-label="$t('diary.sheet.increase10')"
+        />
+      </SheetSection>
+      <NutritionPreview v-if="ingSheetNutrition" v-bind="ingSheetNutrition" plain-calories />
+    </template>
 
-      <div
-        class="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="ingSheetPhase === 'search' ? $t('recipes.edit.sheetSearch') : $t('recipes.edit.sheetAmount')"
+    <template v-if="ingSheetPhase === 'amount'" #footer>
+      <button type="button" class="button" :disabled="isIngLoading" @click="ingSheetVisible = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-primary"
+        :disabled="isIngLoading || !isValidQuantity(ingAmount, 9999)"
+        @click="handleConfirmIngredient"
       >
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-
-        <!-- Phase: search -->
-        <template v-if="ingSheetPhase === 'search'">
-          <div class="bottom-sheet-header has-divider">
-            <p class="title">{{ $t('recipes.addIngredient') }}</p>
-            <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeIngSheet">
-              <AppIcon name="close" size="1.25rem" />
-            </button>
-          </div>
-          <div class="bottom-sheet-body">
-            <!-- Search input -->
-            <div class="recipe-edit-sheet__search">
-              <div class="input-group recipe-edit-sheet__search-field">
-                <AppIcon name="search" size="1.25rem" class="recipe-edit-sheet__search-icon" />
-                <input
-                  ref="sheetSearchInput"
-                  v-model="query"
-                  type="search"
-                  enterkeyhint="search"
-                  class="recipe-edit-sheet__search-input"
-                  :placeholder="$t('diary.searchFood')"
-                  :aria-label="$t('diary.searchFood')"
-                  @input="search.search()"
-                  @search="search.search()"
-                >
-                <button
-                  v-if="query"
-                  type="button"
-                  class="button button-icon recipe-edit-sheet__search-clear"
-                  :aria-label="$t('diary.clearSearch')"
-                  @click="clearSearch"
-                >
-                  <AppIcon name="close" size="1rem" />
-                </button>
-              </div>
-            </div>
-            <FoodResults :search="search" @pick="selectFoodFromSheet" @create="createFood">
-              <template #empty>
-                <p class="recipe-edit-sheet__empty">{{ $t('recipes.edit.searchHint') }}</p>
-              </template>
-            </FoodResults>
-          </div>
-        </template>
-
-        <!-- Phase: amount -->
+        <span v-if="isIngLoading" class="loading" />
         <template v-else>
-          <div class="bottom-sheet-header has-divider">
-            <div class="recipe-edit-sheet__title-group">
-              <p class="title">{{ selectedFood?.name }}</p>
-              <p class="subtitle">
-                {{ selectedFood ? Math.round(selectedFood.calories_per_100g) : '—' }} kcal / 100g
-              </p>
-            </div>
-            <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeIngSheet">
-              <AppIcon name="close" size="1.25rem" />
-            </button>
-          </div>
-          <div class="bottom-sheet-body">
-            <!-- Amount control -->
-            <div class="recipe-edit-sheet__section">
-              <p class="recipe-edit-sheet__section-label">{{ $t('diary.sheet.amount') }}</p>
-              <div class="recipe-edit-sheet__amount">
-                <button
-                  class="button button-outline recipe-edit-sheet__amount-btn"
-                  :disabled="ingAmount <= 10"
-                  :aria-label="$t('diary.sheet.decrease10')"
-                  @click="ingAmount = Math.max(1, ingAmount - 10)"
-                >
-                  <AppIcon name="remove" size="1rem" />
-                </button>
-                <div class="form-group recipe-edit-sheet__amount-group">
-                  <div class="input-group">
-                    <input
-                      v-model.number="ingAmount"
-                      type="number"
-                      inputmode="decimal"
-                      enterkeyhint="done"
-                      min="1"
-                      max="9999"
-                      step="1"
-                      :aria-label="$t('diary.sheet.amountAria')"
-                      class="recipe-edit-sheet__amount-input"
-                    >
-                    <span class="recipe-edit-sheet__amount-unit">g</span>
-                  </div>
-                </div>
-                <button
-                  class="button button-outline recipe-edit-sheet__amount-btn"
-                  :aria-label="$t('diary.sheet.increase10')"
-                  @click="ingAmount = Math.min(9999, ingAmount + 10)"
-                >
-                  <AppIcon name="add" size="1rem" />
-                </button>
-              </div>
-            </div>
-            <!-- Nutrition preview -->
-            <div v-if="ingSheetNutrition" class="recipe-edit-sheet__nutrition">
-              <div class="recipe-edit-sheet__nutrition-item">
-                <span class="recipe-edit-sheet__nutrition-value">{{ ingSheetNutrition.cal }}</span>
-                <span class="recipe-edit-sheet__nutrition-label">kcal</span>
-              </div>
-              <div class="recipe-edit-sheet__nutrition-item">
-                <span class="recipe-edit-sheet__nutrition-value recipe-edit-sheet__nutrition-value--protein">
-                  {{ ingSheetNutrition.protein }}g
-                </span>
-                <span class="recipe-edit-sheet__nutrition-label">{{ $t('common.protein') }}</span>
-              </div>
-              <div class="recipe-edit-sheet__nutrition-item">
-                <span class="recipe-edit-sheet__nutrition-value recipe-edit-sheet__nutrition-value--carbs">
-                  {{ ingSheetNutrition.carbs }}g
-                </span>
-                <span class="recipe-edit-sheet__nutrition-label">{{ $t('common.carbs') }}</span>
-              </div>
-              <div class="recipe-edit-sheet__nutrition-item">
-                <span class="recipe-edit-sheet__nutrition-value recipe-edit-sheet__nutrition-value--fat">
-                  {{ ingSheetNutrition.fat }}g
-                </span>
-                <span class="recipe-edit-sheet__nutrition-label">{{ $t('common.fat') }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="bottom-sheet-footer">
-            <div class="buttons">
-              <button class="button" @click="closeIngSheet">{{ $t('common.cancel') }}</button>
-              <button
-                class="button button-primary"
-                :disabled="isIngLoading || !isValidQuantity(ingAmount, 9999)"
-                @click="handleConfirmIngredient"
-              >
-                <span v-if="isIngLoading" class="loading" />
-                <template v-else>
-                  <AppIcon name="check" size="1rem" />
-                  {{ editingIngredientId ? $t('recipes.edit.update') : $t('common.add') }}
-                </template>
-              </button>
-            </div>
-          </div>
+          <AppIcon name="check" size="1rem" />
+          {{ editingIngredientId ? $t('recipes.edit.update') : $t('common.add') }}
         </template>
+      </button>
+    </template>
+  </AppSheet>
 
-      </div>
-    </div>
-
-    <!-- ── Log to diary bottom sheet ───────────────────────── -->
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': logSheetVisible }"
-      :inert="!logSheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeLogSheet" />
-      <div class="bottom-sheet" role="dialog" aria-modal="true" :aria-label="$t('recipes.edit.logAsEntry')">
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-        <div class="bottom-sheet-header has-divider">
-          <p class="title">{{ $t('recipes.edit.logTitle') }}</p>
-          <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeLogSheet">
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-        <div class="bottom-sheet-body">
-
-          <div class="recipe-log-sheet__section">
-            <p class="recipe-log-sheet__section-label">{{ $t('weight.dateLabel') }}</p>
-            <div class="form-group">
-              <div class="input-group">
-                <input
-                  v-model="logDate"
-                  type="date"
-                  class="recipe-log-sheet__date-input"
-                  :aria-label="$t('weight.dateLabel')"
-                >
-              </div>
-            </div>
-          </div>
-
-          <div class="recipe-log-sheet__section">
-            <p class="recipe-log-sheet__section-label">{{ $t('diary.sheet.meal') }}</p>
-            <div class="chips">
-              <button
-                v-for="meal in MEALS"
-                :key="meal.type"
-                class="chip clickable"
-                :class="{ selected: logMeal === meal.type }"
-                @click="logMeal = meal.type"
-              >
-                {{ meal.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="recipe-log-sheet__section">
-            <p class="recipe-log-sheet__section-label">{{ $t('diary.sheet.servings') }}</p>
-            <div class="recipe-log-sheet__qty-row">
-              <button
-                class="button button-outline recipe-log-sheet__qty-btn"
-                :disabled="!(logServings > 0.5)"
-                :aria-label="$t('diary.sheet.portionsLess')"
-                @click="logServings = Math.max(0.5, (Number(logServings) || 0) - 0.5)"
-              >
-                <AppIcon name="remove" size="1rem" />
-              </button>
-              <div class="input-group recipe-log-sheet__qty-field">
-                <input
-                  v-model.number="logServings"
-                  type="number"
-                  inputmode="decimal"
-                  enterkeyhint="done"
-                  min="0.5"
-                  max="20"
-                  step="0.5"
-                  :aria-label="$t('diary.sheet.portionsCount')"
-                  class="recipe-log-sheet__qty-input"
-                >
-                <span class="recipe-log-sheet__qty-unit">{{ $t('diary.sheet.portion') }}</span>
-              </div>
-              <button
-                class="button button-outline recipe-log-sheet__qty-btn"
-                :aria-label="$t('diary.sheet.portionsMore')"
-                @click="logServings = Math.min(20, (Number(logServings) || 0) + 0.5)"
-              >
-                <AppIcon name="add" size="1rem" />
-              </button>
-            </div>
-          </div>
-
-          <!-- Log nutrition preview -->
-          <div v-if="recipe" class="recipe-log-sheet__preview">
-            <div class="recipe-log-sheet__preview-item">
-              <span class="recipe-log-sheet__preview-value recipe-log-sheet__preview-value--cal">
-                {{ Math.round(recipe.calories_per_serving * logServings) }}
-              </span>
-              <span class="recipe-log-sheet__preview-label">kcal</span>
-            </div>
-            <div class="recipe-log-sheet__preview-item">
-              <span class="recipe-log-sheet__preview-value recipe-log-sheet__preview-value--protein">
-                {{ (recipe.protein_per_serving_g * logServings).toFixed(1) }}g
-              </span>
-              <span class="recipe-log-sheet__preview-label">{{ $t('common.protein') }}</span>
-            </div>
-            <div class="recipe-log-sheet__preview-item">
-              <span class="recipe-log-sheet__preview-value recipe-log-sheet__preview-value--carbs">
-                {{ (recipe.carbs_per_serving_g * logServings).toFixed(1) }}g
-              </span>
-              <span class="recipe-log-sheet__preview-label">{{ $t('common.carbsShort') }}</span>
-            </div>
-            <div class="recipe-log-sheet__preview-item">
-              <span class="recipe-log-sheet__preview-value recipe-log-sheet__preview-value--fat">
-                {{ (recipe.fat_per_serving_g * logServings).toFixed(1) }}g
-              </span>
-              <span class="recipe-log-sheet__preview-label">{{ $t('common.fat') }}</span>
-            </div>
-          </div>
-
-        </div>
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeLogSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-primary"
-              :disabled="isLogging || !isValidQuantity(logServings, 99)"
-              @click="handleLog"
-            >
-              <span v-if="isLogging" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('recipes.edit.logConfirm') }}
-              </template>
-            </button>
-          </div>
+  <!-- Log to diary -->
+  <AppSheet
+    :open="logSheetVisible"
+    :title="$t('recipes.edit.logTitle')"
+    :busy="isLogging"
+    @close="logSheetVisible = false"
+    @submit="handleLog"
+  >
+    <SheetSection :label="$t('weight.dateLabel')">
+      <div class="form-group">
+        <div class="input-group">
+          <input
+            v-model="logDate"
+            type="date"
+            class="recipe-log-sheet__date-input"
+            :aria-label="$t('weight.dateLabel')"
+          >
         </div>
       </div>
-    </div>
+    </SheetSection>
 
-    <!-- ── Delete confirmation bottom sheet ────────────────── -->
-    <div
-      class="bottom-sheet-wrapper"
-      :class="{ 'is-visible': deleteSheetVisible }"
-      :inert="!deleteSheetVisible"
-    >
-      <div class="bottom-sheet-backdrop" @click="closeDeleteSheet" />
-      <div class="bottom-sheet" role="dialog" aria-modal="true" :aria-label="$t('recipes.edit.delete')">
-        <div class="bottom-sheet-handle" aria-hidden="true" />
-        <div class="bottom-sheet-header has-divider">
-          <p class="title">{{ $t('recipes.edit.deleteTitle') }}</p>
-          <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeDeleteSheet">
-            <AppIcon name="close" size="1.25rem" />
-          </button>
-        </div>
-        <div class="bottom-sheet-body">
-          <p class="recipe-delete-sheet__message">
-            {{ $t('recipes.edit.deleteBody', { name: recipe?.name ?? '' }) }}
-          </p>
-        </div>
-        <div class="bottom-sheet-footer">
-          <div class="buttons">
-            <button class="button" @click="closeDeleteSheet">{{ $t('common.cancel') }}</button>
-            <button
-              class="button button-error"
-              :disabled="isDeleting"
-              @click="handleDeleteRecipe"
-            >
-              <span v-if="isDeleting" class="loading" />
-              <template v-else>
-                <AppIcon name="delete" size="1rem" />
-                {{ $t('common.delete') }}
-              </template>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <SheetSection :label="$t('diary.sheet.meal')">
+      <MealChips v-model="logMeal" />
+    </SheetSection>
 
-  </Teleport>
+    <SheetSection :label="$t('diary.sheet.servings')">
+      <AmountStepper
+        v-model="logServings"
+        :step="0.5"
+        :min="0.5"
+        :max="20"
+        :unit="$t('diary.sheet.portion')"
+        :label="$t('diary.sheet.portionsCount')"
+        :decrease-label="$t('diary.sheet.portionsLess')"
+        :increase-label="$t('diary.sheet.portionsMore')"
+      />
+    </SheetSection>
+
+    <NutritionPreview
+      v-if="recipe"
+      :calories="Math.round(recipe.calories_per_serving * logServings)"
+      :protein="(recipe.protein_per_serving_g * logServings).toFixed(1)"
+      :carbs="(recipe.carbs_per_serving_g * logServings).toFixed(1)"
+      :fat="(recipe.fat_per_serving_g * logServings).toFixed(1)"
+      short-carbs
+    />
+
+    <template #footer>
+      <button type="button" class="button" :disabled="isLogging" @click="logSheetVisible = false">{{ $t('common.cancel') }}</button>
+      <button
+        type="button"
+        class="button button-primary"
+        :disabled="isLogging || !isValidQuantity(logServings, 99)"
+        @click="handleLog"
+      >
+        <span v-if="isLogging" class="loading" />
+        <template v-else>
+          <AppIcon name="check" size="1rem" />
+          {{ $t('recipes.edit.logConfirm') }}
+        </template>
+      </button>
+    </template>
+  </AppSheet>
+
+  <ConfirmDialog
+    :open="deleteDialogOpen"
+    tone="danger"
+    icon="delete_forever"
+    :title="$t('recipes.edit.deleteTitle')"
+    :confirm-label="$t('common.delete')"
+    :busy="isDeleting"
+    @close="deleteDialogOpen = false"
+    @confirm="handleDeleteRecipe"
+  >
+    <p>{{ $t('recipes.edit.deleteBody', { name: recipe?.name ?? '' }) }}</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
@@ -567,7 +394,6 @@ import type { FoodItem } from '../../../../db'
 
 definePageMeta({ title: 'Edit Recipe' })
 
-const { t } = useI18n()
 const route = useRoute()
 const recipesStore = useRecipesStore()
 const foodStore = useFoodStore()
@@ -641,7 +467,7 @@ const ingSheetNutrition = computed(() => {
   if (!selectedFood.value || ingAmount.value <= 0) return null
   const f = ingAmount.value / 100
   return {
-    cal:     Math.round(selectedFood.value.calories_per_100g * f),
+    calories: Math.round(selectedFood.value.calories_per_100g * f),
     protein: +(selectedFood.value.protein_per_100g * f).toFixed(1),
     carbs:   +(selectedFood.value.carbs_per_100g   * f).toFixed(1),
     fat:     +(selectedFood.value.fat_per_100g     * f).toFixed(1),
@@ -655,9 +481,6 @@ function openIngSheet() {
   void search.clear()
   ingAmount.value           = 100
   ingSheetVisible.value     = true
-  document.body.style.overflow = 'hidden'
-  // Focus search on next tick
-  nextTick(() => sheetSearchInput.value?.focus())
 }
 
 function openEditIngSheet(ing: { id: string; amount_g: number; food: FoodItem }) {
@@ -666,18 +489,6 @@ function openEditIngSheet(ing: { id: string; amount_g: number; food: FoodItem })
   ingAmount.value           = ing.amount_g
   ingSheetPhase.value       = 'amount'
   ingSheetVisible.value     = true
-  document.body.style.overflow = 'hidden'
-}
-
-function closeIngSheet() {
-  ingSheetVisible.value = false
-  document.body.style.overflow = ''
-  setTimeout(() => {
-    ingSheetPhase.value       = 'search'
-    editingIngredientId.value = null
-    selectedFood.value        = null
-    void search.clear()
-  }, 420)
 }
 
 async function clearSearch() {
@@ -693,10 +504,13 @@ function selectFoodFromSheet(food: FoodItem) {
   selectedFood.value  = food
   ingAmount.value     = 100
   ingSheetPhase.value = 'amount'
+  // The sheet is already open: move on to the next thing to type, within the tap.
+  nextTick(() => document.querySelector<HTMLElement>('.app-sheet.is-visible .amount-stepper__input')?.focus())
 }
 
 async function handleConfirmIngredient() {
-  if (!selectedFood.value || isIngLoading.value || !isValidQuantity(ingAmount.value, 9999)) return
+  // `ingSheetVisible` swallows a second tap while the sheet slides out.
+  if (!ingSheetVisible.value || ingSheetPhase.value !== 'amount' || !selectedFood.value || isIngLoading.value || !isValidQuantity(ingAmount.value, 9999)) return
   isIngLoading.value = true
   try {
     if (editingIngredientId.value) {
@@ -707,7 +521,7 @@ async function handleConfirmIngredient() {
       await recipesStore.addIngredient(recipeId.value, selectedFood.value.id, ingAmount.value)
     }
     await recipesStore.loadRecipe(recipeId.value)
-    closeIngSheet()
+    ingSheetVisible.value = false
   } finally {
     isIngLoading.value = false
   }
@@ -719,13 +533,6 @@ async function handleRemoveIngredient(ing: { id: string; recipe_id: string }) {
 }
 
 // ─── Log to diary sheet ────────────────────────────────────────────────────────
-
-const MEALS = computed(() => [
-  { type: 'breakfast' as const, label: t('meal.breakfast') },
-  { type: 'lunch'     as const, label: t('meal.lunch') },
-  { type: 'dinner'    as const, label: t('meal.dinner') },
-  { type: 'snack'     as const, label: t('meal.snack') },
-])
 
 function getDefaultMeal(): 'breakfast' | 'lunch' | 'dinner' | 'snack' {
   const h = new Date().getHours()
@@ -746,16 +553,10 @@ function openLogSheet() {
   logMeal.value         = getDefaultMeal()
   logServings.value     = 1
   logSheetVisible.value = true
-  document.body.style.overflow = 'hidden'
-}
-
-function closeLogSheet() {
-  logSheetVisible.value = false
-  document.body.style.overflow = ''
 }
 
 async function handleLog() {
-  if (!recipe.value || isLogging.value || !isValidQuantity(logServings.value, 99)) return
+  if (!logSheetVisible.value || !recipe.value || isLogging.value || !isValidQuantity(logServings.value, 99)) return
   isLogging.value = true
   try {
     await diaryStore.addRecipeEntry({
@@ -768,25 +569,22 @@ async function handleLog() {
       carbs_per_serving_g:    recipe.value.carbs_per_serving_g,
       fat_per_serving_g:      recipe.value.fat_per_serving_g,
     })
+    logSheetVisible.value = false
     navigateTo('/')
   } finally {
     isLogging.value = false
   }
 }
 
-// ─── Delete confirmation sheet ─────────────────────────────────────────────────
+// ─── Delete ───────────────────────────────────────────────────────────────────
 
-const deleteSheetVisible = ref(false)
-const isDeleting         = ref(false)
+const deleteDialogOpen = ref(false)
+const isDeleting       = ref(false)
 
-function openDeleteSheet() {
-  deleteSheetVisible.value = true
-  document.body.style.overflow = 'hidden'
-}
-
-function closeDeleteSheet() {
-  deleteSheetVisible.value = false
-  document.body.style.overflow = ''
+function openDeleteDialog(event: MouseEvent) {
+  // Safari does not focus buttons on click; the dialog returns focus to this one.
+  ;(event.currentTarget as HTMLElement).focus()
+  deleteDialogOpen.value = true
 }
 
 async function handleDeleteRecipe() {
@@ -800,20 +598,9 @@ async function handleDeleteRecipe() {
   }
 }
 
-// ─── Keyboard ──────────────────────────────────────────────────────────────────
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    if (ingSheetVisible.value)    closeIngSheet()
-    if (logSheetVisible.value)    closeLogSheet()
-    if (deleteSheetVisible.value) closeDeleteSheet()
-  }
-}
-
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
-  window.addEventListener('keydown', onKeydown)
   await recipesStore.loadRecipe(recipeId.value)
   await foodStore.loadRecent()
 
@@ -829,10 +616,6 @@ onMounted(async () => {
   }
 })
 
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-})
 </script>
 
 <style lang="scss" scoped>
@@ -1246,221 +1029,11 @@ onUnmounted(() => {
   color: var(--secondary-text);
 }
 
-// ─── Ingredient sheet: amount phase ──────────────────────────────────────────
-
-.recipe-edit-sheet__title-group {
-  flex: 1;
-  min-width: 0;
-
-  .title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.recipe-edit-sheet__section {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-  margin-bottom: $spacing;
-}
-
-.recipe-edit-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
-
-.recipe-edit-sheet__amount {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-edit-sheet__amount-btn {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-}
-
-.recipe-edit-sheet__amount-group {
-  flex: 1;
-  margin: 0;
-
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
-}
-
-.recipe-edit-sheet__amount-input {
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.recipe-edit-sheet__amount-unit {
-  font-size: var(--fs-base-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  flex-shrink: 0;
-}
-
-.recipe-edit-sheet__nutrition {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
-  padding: calc(#{$spacing} * 0.875);
-  margin-bottom: calc(#{$spacing} * 0.5);
-}
-
-.recipe-edit-sheet__nutrition-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.recipe-edit-sheet__nutrition-value {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-
-  &--protein { color: var(--macro-protein-text); }
-  &--carbs   { color: var(--macro-carbs-text); }
-  &--fat     { color: var(--macro-fat-text); }
-}
-
-.recipe-edit-sheet__nutrition-label {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  text-align: center;
-}
-
 // ─── Log sheet ────────────────────────────────────────────────────────────────
-
-.recipe-log-sheet__section {
-  display: flex;
-  flex-direction: column;
-  gap: calc(#{$spacing} * 0.5);
-  margin-bottom: $spacing;
-}
-
-.recipe-log-sheet__section-label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--secondary-text);
-}
 
 .recipe-log-sheet__date-input {
   width: 100%;
   font-size: var(--fs-base-sm);
 }
 
-.recipe-log-sheet__qty-row {
-  display: flex;
-  align-items: center;
-  gap: calc(#{$spacing} * 0.5);
-}
-
-.recipe-log-sheet__qty-btn {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-}
-
-.recipe-log-sheet__qty-field {
-  flex: 1;
-  margin: 0;
-  display: flex;
-  align-items: center;
-}
-
-.recipe-log-sheet__qty-input {
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.recipe-log-sheet__qty-unit {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--secondary-text);
-  padding-right: calc(#{$spacing} * 0.5);
-  white-space: nowrap;
-}
-
-.recipe-log-sheet__preview {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
-  padding: calc(#{$spacing} * 0.875);
-}
-
-.recipe-log-sheet__preview-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.recipe-log-sheet__preview-value {
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--primary-text);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-
-  &--cal     { color: var(--macro-calories-text); }
-  &--protein { color: var(--macro-protein-text); }
-  &--carbs   { color: var(--macro-carbs-text); }
-  &--fat     { color: var(--macro-fat-text); }
-}
-
-.recipe-log-sheet__preview-label {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  text-align: center;
-}
-
-// ─── Delete sheet ─────────────────────────────────────────────────────────────
-
-.recipe-delete-sheet__message {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
-  line-height: 1.5;
-  margin-bottom: calc(#{$spacing} * 0.5);
-}
 </style>

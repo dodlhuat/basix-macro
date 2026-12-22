@@ -1,0 +1,75 @@
+<!-- Calories and macros of the amount being entered. -->
+<template>
+  <div class="nutrition-preview">
+    <div class="nutrition-preview__item">
+      <span class="nutrition-preview__value" :class="{ 'nutrition-preview__value--kcal': !plainCalories }">{{ calories }}</span>
+      <span class="nutrition-preview__label">kcal</span>
+    </div>
+    <div class="nutrition-preview__item">
+      <span class="nutrition-preview__value nutrition-preview__value--protein">{{ protein }}g</span>
+      <span class="nutrition-preview__label">{{ $t('common.protein') }}</span>
+    </div>
+    <div class="nutrition-preview__item">
+      <span class="nutrition-preview__value nutrition-preview__value--carbs">{{ carbs }}g</span>
+      <span class="nutrition-preview__label">{{ $t(shortCarbs ? 'common.carbsShort' : 'common.carbs') }}</span>
+    </div>
+    <div class="nutrition-preview__item">
+      <span class="nutrition-preview__value nutrition-preview__value--fat">{{ fat }}g</span>
+      <span class="nutrition-preview__label">{{ $t('common.fat') }}</span>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+defineProps<{
+  calories: number | string
+  protein: number | string
+  carbs: number | string
+  fat: number | string
+  shortCarbs?: boolean
+  plainCalories?: boolean
+}>()
+</script>
+
+<style lang="scss" scoped>
+@use '~/assets/scss/variables' as *;
+
+.nutrition-preview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(#{$spacing} * 0.5);
+  background: var(--secondary-background);
+  border-radius: var(--radius-lg);
+  padding: calc(#{$spacing} * 0.875);
+  margin-bottom: calc(#{$spacing} * 0.5);
+}
+
+.nutrition-preview__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.nutrition-preview__value {
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--primary-text);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+
+  &--kcal    { color: var(--macro-calories-text); }
+  &--protein { color: var(--macro-protein-text); }
+  &--carbs   { color: var(--macro-carbs-text); }
+  &--fat     { color: var(--macro-fat-text); }
+}
+
+.nutrition-preview__label {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--secondary-text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+</style>

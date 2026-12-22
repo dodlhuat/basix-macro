@@ -1,5 +1,6 @@
 <template>
   <div class="recipe-list page-content">
+    <h1 class="visually-hidden">{{ $t('nav.recipes') }}</h1>
 
     <!-- Search bar -->
     <div class="recipe-list__search">
@@ -37,17 +38,18 @@
         :key="recipe.id"
         class="recipe-list__item"
         :style="{ animationDelay: `${Math.min(idx, 9) * 35}ms` }"
-        @click="navigateTo(`/recipes/${recipe.id}/edit`)"
       >
-        <div class="recipe-list__item-body">
-          <span class="recipe-list__item-name">{{ recipe.name }}</span>
-          <span v-if="recipe.description" class="recipe-list__item-desc">{{ recipe.description }}</span>
-          <span class="recipe-list__item-servings">
-            <AppIcon name="group" size="0.8rem" />
-            {{ $t('recipes.servings', recipe.servings) }}
+        <NuxtLink :to="`/recipes/${recipe.id}/edit`" class="recipe-list__item-link">
+          <span class="recipe-list__item-body">
+            <span class="recipe-list__item-name">{{ recipe.name }}</span>
+            <span v-if="recipe.description" class="recipe-list__item-desc">{{ recipe.description }}</span>
+            <span class="recipe-list__item-servings">
+              <AppIcon name="group" size="0.8rem" />
+              {{ $t('recipes.servings', recipe.servings) }}
+            </span>
           </span>
-        </div>
-        <AppIcon name="chevron_right" size="1.125rem" class="recipe-list__item-arrow" />
+          <AppIcon name="chevron_right" size="1.125rem" class="recipe-list__item-arrow" />
+        </NuxtLink>
       </li>
     </ul>
 
@@ -235,12 +237,9 @@ onMounted(async () => {
 }
 
 .recipe-list__item {
+  list-style: none;
   display: flex;
-  align-items: center;
-  gap: $spacing;
-  padding: calc(#{$spacing} * 0.875) $spacing;
   background: var(--primary-bg);
-  cursor: pointer;
   transition: background $duration-fast $ease-standard;
   animation: itemIn 400ms $ease-out-soft both;
 
@@ -252,6 +251,23 @@ onMounted(async () => {
 
   @media (hover: hover) {
     &:hover { background: var(--hover); }
+  }
+}
+
+.recipe-list__item-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: $spacing;
+  min-width: 0;
+  padding: calc(#{$spacing} * 0.875) $spacing;
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: -2px;
   }
 }
 

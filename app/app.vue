@@ -31,7 +31,12 @@ const { initPushMenu, close } = usePushMenu()
 const { initTheme } = useTheme()
 const userStore = useUserStore()
 const { checkAndAdjust } = useAdaptiveCalories()
-const { setLocale, t } = useI18n()
+const { setLocale, t, locale } = useI18n()
+
+useHead({
+  title: 'BasixMacro',
+  htmlAttrs: { lang: () => locale.value },
+})
 
 const adaptiveToast = ref<string | null>(null)
 

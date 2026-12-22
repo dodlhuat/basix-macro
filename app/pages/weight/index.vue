@@ -1,5 +1,6 @@
 <template>
   <div class="weight page-content">
+    <h1 class="visually-hidden">{{ $t('nav.weight') }}</h1>
 
     <!-- ─── Hero: current weight ─────────────────────────────────────────────── -->
     <section
@@ -467,10 +468,21 @@ const todayStr: string = toLocalDateStr(new Date())
 const newWeightStr = ref('')
 // The dashboard's quick menu asks for the day it was showing.
 const route = useRoute()
+const { showToast } = useToast()
 const queryDate = String(route.query.date ?? '')
 const newDate = ref(/^\d{4}-\d{2}-\d{2}$/.test(queryDate) && queryDate <= todayStr ? queryDate : todayStr)
 const dateInputRef = ref<HTMLInputElement | null>(null)
 useBasixDatepicker(dateInputRef, newDate)
+
+// The picker allows any day, but nobody weighs in tomorrow. Deferred so the picker
+// takes over the corrected value.
+watch(newDate, (date) => {
+  if (date <= todayStr) return
+  setTimeout(() => {
+    newDate.value = todayStr
+    showToast(t('weight.noFuture'), 'warning')
+  })
+})
 const newNote = ref('')
 const isSaving = ref(false)
 

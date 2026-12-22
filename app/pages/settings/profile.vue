@@ -12,11 +12,11 @@
         </div>
 
         <div class="form-group">
-          <label>{{ $t('profile.gender') }}</label>
-          <div class="chips">
+          <label id="gender-label">{{ $t('profile.gender') }}</label>
+          <div class="chips" role="group" aria-labelledby="gender-label">
             <button
 v-for="g in genderOptions" :key="g.value" type="button" class="chip clickable"
-              :class="{ 'selected': form.gender === g.value }" @click="form.gender = g.value">
+              :class="{ 'selected': form.gender === g.value }" :aria-pressed="form.gender === g.value" @click="form.gender = g.value">
               {{ g.label }}
             </button>
           </div>
@@ -43,25 +43,26 @@ v-for="g in genderOptions" :key="g.value" type="button" class="chip clickable"
         <h2>{{ $t('profile.activityGoal') }}</h2>
 
         <div class="form-group">
-          <label>{{ $t('profile.activityLevel') }}</label>
-          <div class="chips">
+          <label id="activity_level-label">{{ $t('profile.activityLevel') }}</label>
+          <div class="chips" role="group" aria-labelledby="activity_level-label">
             <button
 v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
-              :class="{ 'selected': form.activity_level === a.value }" @click="form.activity_level = a.value">
+              :class="{ 'selected': form.activity_level === a.value }" :aria-pressed="form.activity_level === a.value" @click="form.activity_level = a.value">
               {{ a.label }}
             </button>
           </div>
         </div>
 
         <div class="form-group">
-          <label>{{ $t('profile.goal') }}</label>
-          <div class="goal-options">
+          <label id="goal-label">{{ $t('profile.goal') }}</label>
+          <div class="goal-options" role="group" aria-labelledby="goal-label">
             <button
               v-for="g in goalOptions"
               :key="g.value"
               type="button"
               class="goal-option"
               :class="{ 'goal-option--selected': form.goal === g.value }"
+              :aria-pressed="form.goal === g.value"
               @click="form.goal = g.value"
             >
               <span class="goal-option__label">{{ g.label }}</span>
