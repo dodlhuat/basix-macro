@@ -76,4 +76,38 @@ class AdminUserTest extends TestCase
     {
         $this->assertStringNotContainsString('password', (string) $this->getJson('/api/admin/users')->getContent());
     }
+
+    public function test_admins_cannot_demote_or_delete_themselves(): void
+    {
+        $this->patchJson("/api/admin/users/{$this->admin->id}", ['name' => 'Neu', 'role' => 'user'])->assertForbidden();
+        $this->deleteJson("/api/admin/users/{$this->admin->id}")->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $this->admin->id, 'name' => $this->admin->name, 'role' => 'admin']);
+    }
+
+    public function test_admins_can_edit_their_own_details_with_an_unchanged_role(): void
+    {
+        $this->patchJson("/api/admin/users/{$this->admin->id}", ['name' => 'Neu', 'role' => 'admin'])
+            ->assertOk()->assertJsonPath('data.name', 'Neu');
+    }
+
+    public function test_admins_can_demote_other_admins(): void
+    {
+        $other = User::factory()->admin()->create();
+
+        $this->patchJson("/api/admin/users/{$other->id}", ['role' => 'user'])->assertOk();
+
+        $this->assertSame('user', $other->refresh()->role);
+    }
+
+    public function test_a_password_change_by_an_admin_keeps_the_users_sessions(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('pwa')->plainTextToken;
+
+        $this->patchJson("/api/admin/users/{$user->id}", ['password' => 'new-password'])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.id', $user->id);
+    }
 }

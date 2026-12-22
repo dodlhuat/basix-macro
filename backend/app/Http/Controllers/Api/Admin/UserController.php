@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
@@ -34,6 +35,12 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
         $data = $request->validated();
+        abort_if(
+            $user->is($request->user()) && ($data['role'] ?? $user->role) !== $user->role,
+            403,
+            'Du kannst deine eigene Rolle nicht ändern.',
+        );
+
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         }
@@ -43,8 +50,10 @@ class UserController extends Controller
         return new UserResource($user);
     }
 
-    public function destroy(User $user): Response
+    public function destroy(Request $request, User $user): Response
     {
+        abort_if($user->is($request->user()), 403, 'Du kannst dein eigenes Konto nicht löschen.');
+
         $user->delete();
 
         return response()->noContent();
