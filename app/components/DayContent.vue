@@ -11,8 +11,13 @@
       @add-activity="activitySheetOpen = true"
     />
     <MacroBars class="day-content__macros" :loading="isLoading" />
-    <WaterCard ref="water" class="day-content__water" :date="date" :loading="isLoading" />
-    <MealList class="day-content__meals" :date="date" :loading="isLoading" />
+    <!-- Wrapped: both also hold a sheet, and Vue passes classes only to a single root element. -->
+    <div class="day-content__water">
+      <WaterCard ref="water" :date="date" :loading="isLoading" />
+    </div>
+    <div class="day-content__meals">
+      <MealList :date="date" :loading="isLoading" />
+    </div>
 
     <ActivitySheet :open="activitySheetOpen" :date="date" :subtitle="subtitle" @close="activitySheetOpen = false" />
   </div>
