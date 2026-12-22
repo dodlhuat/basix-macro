@@ -9,7 +9,10 @@
         <!-- Ausgeloggt: Login-Formular -->
         <template v-if="!authStore.isAuthenticated">
           <form class="settings__account-form" novalidate @submit.prevent="handleLogin">
-            <p class="settings__account-intro">{{ $t('settings.account.loginIntro') }}</p>
+            <p v-if="authStore.sessionExpired" class="alert alert-warning" role="status">
+              {{ $t('auth.sessionExpired') }}
+            </p>
+            <p v-else class="settings__account-intro">{{ $t('settings.account.loginIntro') }}</p>
 
             <div class="form-group">
               <label for="account-email">{{ $t('auth.email') }}</label>
@@ -113,7 +116,7 @@
             <div class="settings__section-divider" />
             <div class="settings__account-sync-error">
               <div class="alert alert-error" role="alert">
-                {{ syncStore.syncError }}
+                {{ $t(`syncStatus.errors.${syncStore.syncError}`) }}
               </div>
             </div>
           </template>
@@ -280,37 +283,6 @@
 
         <div class="settings__section-divider" />
 
-        <!-- Einheiten -->
-        <div class="settings__row settings__row--stacked">
-          <div class="settings__row-left">
-            <AppIcon name="straighten" size="1.25rem" class="settings__row-icon" />
-            <div class="settings__row-info">
-              <span class="settings__row-label">{{ $t('settings.units') }}</span>
-              <span class="settings__row-sub">{{ $t('settings.unitsSub') }}</span>
-            </div>
-          </div>
-          <div class="chips settings__unit-chips">
-            <button
-              type="button"
-              class="chip clickable"
-              :class="{ 'selected': user?.unit_system === 'metric' }"
-              @click="userStore.updateSetting('unit_system', 'metric')"
-            >
-              {{ $t('settings.metric') }}
-            </button>
-            <button
-              type="button"
-              class="chip clickable"
-              :class="{ 'selected': user?.unit_system === 'imperial' }"
-              @click="userStore.updateSetting('unit_system', 'imperial')"
-            >
-              {{ $t('settings.imperial') }}
-            </button>
-          </div>
-        </div>
-
-        <div class="settings__section-divider" />
-
         <!-- Sprache / Language -->
         <div class="settings__row settings__row--stacked">
           <div class="settings__row-left">
@@ -363,7 +335,7 @@
 
         <div class="settings__section-divider" />
 
-        <button type="button" class="settings__row settings__row--action settings__row--danger" @click="showResetModal = true">
+        <button type="button" class="settings__row settings__row--action settings__row--danger" aria-haspopup="dialog" @click="openResetDialog">
           <div class="settings__row-left">
             <AppIcon name="delete_forever" size="1.25rem" class="settings__row-icon" />
             <span class="settings__row-label">{{ $t('settings.deleteData') }}</span>
@@ -407,45 +379,27 @@
       @close="showSessionsDialog = false"
     />
 
-    <!-- Reset-Bestätigungs-Modal -->
-    <Teleport to="body">
-      <Transition name="settings-modal">
-        <div
-          v-if="showResetModal"
-          class="settings__modal-backdrop"
-          @click.self="showResetModal = false"
-        >
-          <div class="settings__modal-card">
-            <div class="settings__modal-icon-wrap">
-              <AppIcon name="delete_forever" size="2rem" class="settings__modal-icon" />
-            </div>
-            <h2 class="settings__modal-title">{{ $t('settings.deleteModal.title') }}</h2>
-            <p class="settings__modal-body">
-              {{ $t('settings.deleteModal.body') }}
-            </p>
-            <div class="settings__modal-actions">
-              <button
-                type="button"
-                class="button button-outline"
-                :disabled="resetting"
-                @click="showResetModal = false"
-              >
-                {{ $t('common.cancel') }}
-              </button>
-              <button
-                type="button"
-                class="button button-error"
-                :class="{ 'is-loading': resetting }"
-                :disabled="resetting"
-                @click="confirmReset"
-              >
-                {{ $t('settings.deleteModal.confirm') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <ConfirmDialog
+      :open="showResetModal"
+      icon="delete_forever"
+      tone="danger"
+      :title="$t('settings.deleteModal.title')"
+      :confirm-label="$t(shownResetVariant === 'account' ? 'settings.deleteModal.confirmAccount' : 'settings.deleteModal.confirm')"
+      :busy="resetting"
+      :error-message="resetError"
+      @close="showResetModal = false"
+      @confirm="confirmReset"
+    >
+      <p class="settings__reset-text">{{ $t(`settings.deleteModal.${shownResetVariant}`) }}</p>
+      <div v-if="shownResetVariant !== 'guest' && unsyncedCount > 0" class="alert alert-warning settings__reset-warning" role="alert">
+        {{ $t('settings.deleteModal.unsynced', { count: unsyncedCount }, unsyncedCount) }}
+      </div>
+      <button type="button" class="button button-outline settings__reset-export" :disabled="resetting" @click="exportJSON">
+        <AppIcon name="download" size="1.125rem" />
+        {{ $t('settings.deleteModal.export') }}
+      </button>
+      <p class="settings__reset-note">{{ $t('settings.deleteModal.exportNote') }}</p>
+    </ConfirmDialog>
   </div>
 </template>
 
@@ -464,6 +418,31 @@ const waterPresets = [1500, 2000, 2500, 3000]
 const waterGoalInput = ref(userStore.user?.water_goal_ml ?? 2000)
 const showResetModal = ref(false)
 const resetting = ref(false)
+const resetError = ref('')
+
+// What deleting means depends on whether there is an account holding a copy.
+const resetVariant = computed(() => {
+  if (authStore.isAuthenticated) return 'account'
+  return authStore.sessionExpired ? 'expired' : 'guest'
+})
+// Frozen while running: resetAllData() logs out before the data is gone.
+const shownResetVariant = ref<'account' | 'expired' | 'guest'>('guest')
+const unsyncedCount = ref(0)
+
+watch([resetVariant, () => syncStore.pendingCount], () => {
+  if (!showResetModal.value || resetting.value) return
+  shownResetVariant.value = resetVariant.value
+  unsyncedCount.value = syncStore.pendingCount
+})
+
+function openResetDialog(event: MouseEvent) {
+  // Safari does not focus buttons on click; the dialog returns focus to this one.
+  ;(event.currentTarget as HTMLElement).focus()
+  resetError.value = ''
+  shownResetVariant.value = resetVariant.value
+  unsyncedCount.value = syncStore.pendingCount
+  showResetModal.value = true
+}
 const showSessionsDialog = ref(false)
 
 function openSessionsDialog(event: MouseEvent) {
@@ -494,7 +473,9 @@ const lastSyncedLabel = computed(() => {
 
 const syncNowSubtitle = computed(() => {
   if (syncStore.isSyncing) return t('settings.account.syncingNow')
-  if (syncStore.pendingCount > 0) return t('settings.account.pendingChanges', { count: syncStore.pendingCount })
+  if (syncStore.pendingCount > 0) {
+    return t('settings.account.pendingChanges', { count: syncStore.pendingCount }, syncStore.pendingCount)
+  }
   return t('settings.account.syncNowHint')
 })
 
@@ -553,9 +534,18 @@ async function changeLocale(lang: 'de' | 'en') {
 }
 
 async function confirmReset() {
+  if (resetting.value) return
   resetting.value = true
-  await userStore.resetAllData()
-  navigateTo('/onboarding')
+  resetError.value = ''
+  try {
+    await userStore.resetAllData()
+  } catch {
+    resetError.value = t('settings.deleteModal.failed')
+    resetting.value = false
+    return
+  }
+  showResetModal.value = false
+  await navigateTo('/onboarding')
 }
 
 onMounted(() => userStore.loadUser())
@@ -913,96 +903,28 @@ onMounted(() => userStore.loadUser())
   to { transform: rotate(360deg); }
 }
 
-// ─── Reset modal ──────────────────────────────────────────────────
-.settings__modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: $spacing;
-}
-
-.settings__modal-card {
-  background: var(--secondary-background);
-  border-radius: var(--radius-xl);
-  padding: calc($spacing * 1.5);
-  width: 100%;
-  max-width: 22rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc($spacing * 0.75);
-  text-align: center;
-}
-
-.settings__modal-icon-wrap {
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: var(--radius-full);
-  background: var(--error-tint);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.settings__modal-icon {
-  color: var(--error);
-}
-
-.settings__modal-title {
-  font-size: var(--fs-lg);
-  font-weight: 700;
+// ─── Reset dialog content ────────────────────────────────────────
+.settings__reset-text,
+.settings__reset-note {
   margin: 0;
-  color: var(--primary-text);
-}
-
-.settings__modal-body {
-  font-size: var(--fs-base-sm);
-  color: var(--secondary-text);
   line-height: 1.5;
-  margin: 0;
 }
 
-.settings__modal-actions {
-  display: flex;
-  gap: calc($spacing * 0.625);
+.settings__reset-note {
+  font-size: var(--fs-xs);
+}
+
+.settings__reset-warning {
   width: 100%;
-  margin-top: calc($spacing * 0.25);
-
-  .button {
-    flex: 1;
-  }
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
-// ─── Modal transition ─────────────────────────────────────────────
-.settings-modal-enter-active {
-  transition: opacity $duration-slow $ease-standard;
-
-  .settings__modal-card {
-    transition: transform 0.32s $ease-spring, opacity $duration-slow $ease-standard;
-  }
-}
-
-.settings-modal-leave-active {
-  transition: opacity $duration-base $ease-standard;
-
-  .settings__modal-card {
-    transition: transform $duration-base $ease-standard, opacity $duration-base $ease-standard;
-  }
-}
-
-.settings-modal-enter-from,
-.settings-modal-leave-to {
-  opacity: 0;
-
-  .settings__modal-card {
-    transform: scale(0.9);
-    opacity: 0;
-  }
+.settings__reset-export {
+  width: 100%;
+  min-height: 2.75rem;
+  white-space: normal;
 }
 
 // ─── Entrance animation ───────────────────────────────────────────
@@ -1026,20 +948,6 @@ onMounted(() => userStore.loadUser())
   .settings__row-icon--spinning {
     animation: none;
     opacity: 0.5;
-  }
-
-  .settings-modal-enter-active,
-  .settings-modal-leave-active {
-    transition: opacity $duration-fast $ease-standard;
-
-    .settings__modal-card {
-      transition: opacity $duration-fast $ease-standard;
-    }
-  }
-
-  .settings-modal-enter-from .settings__modal-card,
-  .settings-modal-leave-to .settings__modal-card {
-    transform: none;
   }
 }
 </style>

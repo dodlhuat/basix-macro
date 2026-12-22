@@ -75,7 +75,7 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
 
       <div class="card card-bordered profile__section">
         <h2>{{ $t('profile.calorieGoal') }}</h2>
-        <p class="profile__hint">{{ $t('profile.autoCalc') }}: <strong>{{ autoCalories }} kcal</strong></p>
+        <p class="profile__hint">{{ $t('profile.autoCalc') }}: <strong>{{ autoCalories || '—' }} kcal</strong></p>
 
         <div class="form-group">
           <label for="calorie-goal">{{ $t('profile.calorieGoalLabel') }}</label>
@@ -102,16 +102,36 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
         </div>
       </div>
 
-      <p v-if="saved" class="profile__saved">
-        {{ $t('common.saved') }}
-        <AppIcon name="check_circle" size="1rem" class="profile__saved-icon" />
-      </p>
+      <!-- Sticks to the bottom while there is an offer, so it cannot be missed before saving. -->
+      <div class="profile__footer" :class="{ 'profile__footer--offer': showOffer }">
+        <div role="status" aria-live="polite">
+          <Transition name="profile-offer">
+            <div v-if="showOffer" class="profile__offer">
+              <p class="profile__offer-text">
+                <strong class="profile__offer-title">{{ $t('profile.offer.title', { kcal: autoCalories }) }}</strong>
+                <span class="profile__offer-current">{{ $t('profile.offer.current', { kcal: form.calorie_goal || '—' }) }}</span>
+              </p>
+              <button type="button" class="button button-primary profile__offer-apply" @click="applyOffer">
+                {{ $t('profile.offer.apply') }}
+              </button>
+            </div>
+          </Transition>
+          <p v-if="applied" class="profile__applied">
+            {{ $t('profile.offer.applied', { kcal: form.calorie_goal }) }}
+          </p>
+        </div>
 
-      <button
-type="button" class="button button-primary" :class="{ 'is-loading': saving }" :disabled="saving"
-        @click="save">
-        {{ $t('common.save') }}
-      </button>
+        <p v-if="saved" class="profile__saved">
+          {{ $t('common.saved') }}
+          <AppIcon name="check_circle" size="1rem" class="profile__saved-icon" />
+        </p>
+
+        <button
+ref="saveButton" type="button" class="button" :class="[showOffer ? 'button-outline' : 'button-primary', { 'is-loading': saving }]"
+          :disabled="saving" @click="save">
+          {{ $t('common.save') }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -163,18 +183,44 @@ const goalOptions = computed(() => [
   { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk') },
 ])
 
-const autoCalories = computed(() => {
-  if (!form.age || !form.height_cm || !form.weight_kg) return 0
-  return calculate(form.weight_kg, form.height_cm, form.age, form.gender, form.activity_level, form.goal).calories
-})
+/** Calorie goal for these body data, 0 while they are incomplete or out of range. */
+function calculatedCalories(data: Pick<typeof form, 'weight_kg' | 'height_cm' | 'age' | 'gender' | 'activity_level' | 'goal'>): number {
+  const inRange = (value: number, min: number, max: number) => value >= min && value <= max
+  if (!inRange(data.age, 10, 100) || !inRange(data.height_cm, 100, 250) || !inRange(data.weight_kg, 30, 300)) return 0
+  return calculate(data.weight_kg, data.height_cm, data.age, data.gender, data.activity_level, data.goal).calories
+}
+
+const autoCalories = computed(() => calculatedCalories(form))
+
+// Offered only once an edit changes the calculation, so a custom goal is not
+// questioned just because the profile was opened. Never applied on its own.
+const showOffer = computed(() =>
+  !!user.value
+  && autoCalories.value > 0
+  && autoCalories.value !== calculatedCalories(user.value)
+  && autoCalories.value !== form.calorie_goal,
+)
+
+const applied = ref(false)
+const saveButton = ref<HTMLButtonElement | null>(null)
 
 function resetToAuto() {
+  if (!autoCalories.value) return
   const macros = calcMacros(autoCalories.value)
   form.calorie_goal = macros.calories
   form.protein_goal_g = macros.protein_g
   form.carbs_goal_g = macros.carbs_g
   form.fat_goal_g = macros.fat_g
 }
+
+function applyOffer() {
+  resetToAuto()
+  applied.value = true
+  // The pressed button disappears; saving is the next step.
+  nextTick(() => saveButton.value?.focus())
+}
+
+watch(autoCalories, () => { applied.value = false })
 
 async function save() {
   if (!user.value) return
@@ -186,6 +232,7 @@ async function save() {
     sync_status: 'dirty',
   })
   saving.value = false
+  applied.value = false
   saved.value = true
   setTimeout(() => { saved.value = false }, 2000)
 }
@@ -248,6 +295,64 @@ watch(user, (u) => {
     margin: 0;
   }
 
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    gap: calc($spacing * 0.625);
+
+    &--offer {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      margin-inline: -#{$spacing};
+      padding: calc($spacing * 0.75) $spacing calc($spacing * 0.75 + env(safe-area-inset-bottom, 0px));
+      background: var(--background);
+      border-top: 1px solid var(--divider);
+    }
+  }
+
+  &__offer {
+    display: flex;
+    align-items: center;
+    gap: calc($spacing * 0.75);
+    padding: calc($spacing * 0.75);
+    border: 1.5px solid var(--accent-color);
+    border-radius: var(--radius-lg);
+    background: var(--accent-color-tint);
+  }
+
+  &__offer-text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  &__offer-title {
+    display: block;
+    color: var(--primary-text);
+    font-size: var(--fs-base);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__offer-current {
+    display: block;
+    color: var(--secondary-text);
+    font-size: var(--fs-sm);
+  }
+
+  &__offer-apply {
+    flex-shrink: 0;
+    min-height: 2.75rem;
+  }
+
+  &__applied {
+    margin: 0;
+    text-align: center;
+    font-size: var(--fs-base-sm);
+    font-weight: 600;
+    color: var(--app-accent-text);
+  }
+
   &__saved {
     display: flex;
     align-items: center;
@@ -261,6 +366,15 @@ watch(user, (u) => {
   &__saved-icon {
     color: var(--app-success-text);
   }
+}
+
+.profile-offer-enter-active {
+  transition: opacity $duration-slow $ease-standard, transform $duration-slower $ease-out-soft;
+}
+
+.profile-offer-enter-from {
+  opacity: 0;
+  transform: translateY(0.75rem);
 }
 
 .goal-options {
@@ -329,7 +443,8 @@ watch(user, (u) => {
 
 @media (prefers-reduced-motion: reduce) {
   .goal-option,
-  .goal-option__desc-wrap {
+  .goal-option__desc-wrap,
+  .profile-offer-enter-active {
     transition: none;
   }
 }

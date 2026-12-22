@@ -10,6 +10,7 @@ export function useSyncStatus() {
   const state = computed(() =>
     deriveSyncIndicatorState({
       authenticated: authStore.isAuthenticated,
+      sessionExpired: authStore.sessionExpired,
       online: online.value,
       isSyncing: syncStore.isSyncing,
       pendingCount: syncStore.pendingCount,

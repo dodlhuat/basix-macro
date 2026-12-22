@@ -42,6 +42,12 @@ describe('recipes store', () => {
     expect((await store.loadRecipe(id))!.ingredients).toHaveLength(2)
   })
 
+  it('stores servings and description of a recipe created at once', async () => {
+    const store = useRecipesStore()
+    const id = await store.createRecipeWithIngredients('Porridge', [{ food_item_id: 'oats', amount_g: 200 }], { servings: 2, description: 'Warm' })
+    expect(await store.loadRecipe(id)).toMatchObject({ servings: 2, description: 'Warm', calories_per_serving: 370 })
+  })
+
   it('soft-deletes the recipe together with its ingredients', async () => {
     const store = useRecipesStore()
     const id = await store.createRecipeWithIngredients('Weg', [{ food_item_id: 'oats', amount_g: 100 }])

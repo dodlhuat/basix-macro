@@ -31,7 +31,16 @@ describe('useApi requests', () => {
   it('ends the session on 401', async () => {
     fetchMock.mockResolvedValue(json(401, { message: 'Unauthenticated.' }))
     await expect(useApi().post('/sync', {})).rejects.toEqual({ status: 401, message: 'Unauthenticated.' })
-    expect(useAuthStore().isAuthenticated).toBe(false)
+    expect(useAuthStore()).toMatchObject({ isAuthenticated: false, sessionExpired: true })
+  })
+
+  it('ignores a late 401 that belongs to an earlier session', async () => {
+    fetchMock.mockImplementation(async () => {
+      useAuthStore().token = 'new-login'
+      return json(401, { message: 'Unauthenticated.' })
+    })
+    await expect(useApi().post('/sync', {})).rejects.toMatchObject({ status: 401 })
+    expect(useAuthStore()).toMatchObject({ token: 'new-login', sessionExpired: false })
   })
 
   it.each([403, 422, 500])('keeps the session on %d', async (status) => {

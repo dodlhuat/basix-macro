@@ -19,7 +19,7 @@ function getSavedTheme(): 'light' | 'dark' | null {
 }
 
 export function useTheme() {
-  function initTheme(darkModePreference?: boolean) {
+  function initTheme() {
     if (import.meta.server) return
     const saved = getSavedTheme()
     const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -27,8 +27,6 @@ export function useTheme() {
 
     if (saved) {
       theme = saved
-    } else if (darkModePreference !== undefined) {
-      theme = darkModePreference ? 'dark' : 'light'
     } else {
       theme = systemDark ? 'dark' : 'light'
     }

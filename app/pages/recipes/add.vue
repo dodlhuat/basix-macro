@@ -66,7 +66,7 @@
               class="recipe-add__qty-input"
               :aria-label="$t('diary.sheet.portionsCount')"
             >
-            <span class="recipe-add__qty-unit">{{ $t('diary.sheet.servings') }}</span>
+            <span class="recipe-add__qty-unit">{{ $t('diary.sheet.portion') }}</span>
           </div>
           <button
             class="button button-outline recipe-add__qty-btn"
@@ -100,15 +100,12 @@
       <div class="recipe-add__actions">
         <button
           class="button button-primary recipe-add__next-btn"
-          :disabled="!form.name.trim() || isCreating"
+          :disabled="!isDetailsValid"
           type="button"
           @click="goToStep2"
         >
-          <span v-if="isCreating" class="loading" />
-          <template v-else>
-            {{ $t('common.next') }}
-            <AppIcon name="arrow_forward" size="1rem" />
-          </template>
+          {{ $t('common.next') }}
+          <AppIcon name="arrow_forward" size="1rem" />
         </button>
       </div>
 
@@ -121,7 +118,7 @@
       <div class="recipe-add__recipe-chip">
         <AppIcon name="menu_book" size="0.9rem" class="recipe-add__chip-icon" />
         <span class="recipe-add__chip-name">{{ form.name }}</span>
-        <span class="recipe-add__chip-servings">· {{ form.servings }} {{ $t('recipes.servings', form.servings) }}</span>
+        <span class="recipe-add__chip-servings">· {{ $t('recipes.servings', form.servings) }}</span>
       </div>
 
       <!-- Food search -->
@@ -223,7 +220,7 @@
         <ul v-if="liveIngredients.length" class="recipe-add__ing-list" role="list">
           <li
             v-for="ing in liveIngredients"
-            :key="ing.id"
+            :key="ing.key"
             class="recipe-add__ing-item"
           >
             <div class="recipe-add__ing-body">
@@ -235,7 +232,7 @@
             <button
               class="button button-icon recipe-add__ing-delete"
               :aria-label="$t('recipes.removeIngredient', { name: ing.food.name })"
-              @click="handleRemoveIngredient(ing)"
+              @click="removeIngredient(ing.key)"
             >
               <AppIcon name="delete" size="1.125rem" />
             </button>
@@ -276,6 +273,7 @@
           <button
             class="button button-primary recipe-add__save-btn"
             type="button"
+            :disabled="!liveIngredients.length || isSaving"
             @click="saveRecipe"
           >
             <AppIcon name="check" size="1rem" />
@@ -331,7 +329,7 @@
                 class="button button-outline recipe-add-sheet__amount-btn"
                 :disabled="ingAmount <= 10"
                 :aria-label="$t('diary.sheet.decrease10')"
-                @click="ingAmount = Math.max(1, ingAmount - 10)"
+                @click="ingAmount = Math.max(1, (Number(ingAmount) || 0) - 10)"
               >
                 <AppIcon name="remove" size="1rem" />
               </button>
@@ -394,14 +392,11 @@
             <button class="button" @click="closeIngSheet">{{ $t('common.cancel') }}</button>
             <button
               class="button button-primary"
-              :disabled="isAddingIng"
+              :disabled="!isValidQuantity(ingAmount, 9999)"
               @click="handleAddIngredient"
             >
-              <span v-if="isAddingIng" class="loading" />
-              <template v-else>
-                <AppIcon name="check" size="1rem" />
-                {{ $t('common.add') }}
-              </template>
+              <AppIcon name="check" size="1rem" />
+              {{ $t('common.add') }}
             </button>
           </div>
         </div>
@@ -424,9 +419,9 @@ const { searchProducts, mapToFoodItem } = useOpenFoodFacts()
 
 // ─── Step state ────────────────────────────────────────────────────────────────
 
+// Nothing is stored before the final save, so leaving leaves no empty recipe.
 const step = ref<1 | 2>(1)
-const recipeId = ref<string | null>(null)
-const isCreating = ref(false)
+const isSaving = ref(false)
 
 // ─── Form ──────────────────────────────────────────────────────────────────────
 
@@ -436,6 +431,10 @@ const form = reactive({
   description: '',
 })
 
+const isDetailsValid = computed(() =>
+  form.name.trim() !== '' && isValidQuantity(form.servings, 99) && Number.isInteger(form.servings),
+)
+
 function handleBack() {
   if (step.value === 2) {
     step.value = 1
@@ -444,36 +443,13 @@ function handleBack() {
   }
 }
 
-async function goToStep2() {
-  if (!form.name.trim() || isCreating.value) return
-  isCreating.value = true
-  try {
-    if (!recipeId.value) {
-      // First visit to step 2: create the recipe
-      const id = await recipesStore.createRecipe(
-        form.name.trim(),
-        form.servings,
-        form.description.trim() || undefined,
-      )
-      recipeId.value = id
-    } else {
-      // Returning to step 2: update base info
-      await recipesStore.updateRecipe(recipeId.value, {
-        name: form.name.trim(),
-        servings: form.servings,
-        description: form.description.trim() || undefined,
-      })
-    }
-    await recipesStore.loadRecipe(recipeId.value)
-    step.value = 2
-  } finally {
-    isCreating.value = false
-  }
+function goToStep2() {
+  if (isDetailsValid.value) step.value = 2
 }
 
 // ─── Live nutrition ────────────────────────────────────────────────────────────
 
-const liveIngredients = computed(() => recipesStore.activeRecipe?.ingredients ?? [])
+const liveIngredients = ref<{ key: string, food: FoodItem, amount_g: number }[]>([])
 
 const liveNutrition = computed(() => {
   const ings = liveIngredients.value
@@ -562,7 +538,6 @@ async function addOffProduct(product: OFFProduct) {
 const ingSheetVisible = ref(false)
 const selectedFood = ref<FoodItem | null>(null)
 const ingAmount = ref(100)
-const isAddingIng = ref(false)
 
 const ingSheetNutrition = computed(() => {
   if (!selectedFood.value || ingAmount.value <= 0) return null
@@ -589,29 +564,34 @@ function closeIngSheet() {
   setTimeout(() => { selectedFood.value = null }, 420)
 }
 
-async function handleAddIngredient() {
-  if (!selectedFood.value || !recipeId.value || isAddingIng.value) return
-  isAddingIng.value = true
-  try {
-    await recipesStore.addIngredient(recipeId.value, selectedFood.value.id, ingAmount.value)
-    await recipesStore.loadRecipe(recipeId.value)
-    closeIngSheet()
-  } finally {
-    isAddingIng.value = false
-  }
+function handleAddIngredient() {
+  // The visibility check swallows a second tap while the sheet slides out.
+  if (!ingSheetVisible.value || !selectedFood.value || !isValidQuantity(ingAmount.value, 9999)) return
+  liveIngredients.value.push({ key: crypto.randomUUID(), food: selectedFood.value, amount_g: ingAmount.value })
+  closeIngSheet()
 }
 
-async function handleRemoveIngredient(ing: { id: string; recipe_id: string }) {
-  await recipesStore.removeIngredient(ing.id, ing.recipe_id)
-  if (recipeId.value) {
-    await recipesStore.loadRecipe(recipeId.value)
-  }
+function removeIngredient(key: string) {
+  liveIngredients.value = liveIngredients.value.filter(ing => ing.key !== key)
 }
 
 // ─── Save ──────────────────────────────────────────────────────────────────────
 
-function saveRecipe() {
-  navigateTo('/recipes')
+async function saveRecipe() {
+  if (isSaving.value || !isDetailsValid.value || !liveIngredients.value.length) return
+  // Stays set after success: the page is being left.
+  isSaving.value = true
+  try {
+    await recipesStore.createRecipeWithIngredients(
+      form.name.trim(),
+      liveIngredients.value.map(ing => ({ food_item_id: ing.food.id, amount_g: ing.amount_g })),
+      { servings: form.servings, description: form.description.trim() || undefined },
+    )
+  } catch (error) {
+    isSaving.value = false
+    throw error
+  }
+  await navigateTo('/recipes')
 }
 
 // ─── Keyboard ──────────────────────────────────────────────────────────────────
@@ -870,7 +850,7 @@ onUnmounted(() => {
 
 .recipe-add__search {
   position: sticky;
-  top: 0;
+  top: var(--app-header-height);
   z-index: 10;
   padding: calc(#{$spacing} * 0.25) 0;
   background: var(--background);

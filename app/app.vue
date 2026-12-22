@@ -3,8 +3,12 @@
     <AppPushMenu />
     <div class="push-menu-backdrop" @click="close" />
 
+    <!-- Sibling of .push-content on purpose: Basix gives that one `will-change:
+         transform`, which would make the fixed header scroll with the page.
+         Anything else that must stick to the viewport is teleported to <body>. -->
+    <AppHeader />
+
     <div class="push-content">
-      <AppHeader />
       <main>
         <NuxtPage />
       </main>
@@ -39,7 +43,7 @@ onMounted(async () => {
   if (userStore.user?.locale) {
     await setLocale(userStore.user.locale)
   }
-  await initTheme(userStore.user?.dark_mode)
+  initTheme()
   await initPushMenu()
 
   const result = await checkAndAdjust()
@@ -64,14 +68,13 @@ onMounted(async () => {
 }
 
 // Pinned at the TOP (below the fixed header) rather than the bottom: the bottom
-// edge is already taken by the dashboard FAB (z 50), MealUndoBar (z 1100, above
-// the FAB) and bottom sheets (z 999). Top placement can never collide with them
+// edge is already taken by the FABs, MealUndoBar and bottom sheets. Top placement can never collide with them
 // and does not cover the sync indicator, which lives inside the header itself.
 // Informational only: pointer-events none so it never blocks a tap, and it
 // auto-dismisses after 5s (see showToast).
 .app-toast {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + #{$header-height} + 0.5rem);
+  top: calc(var(--app-header-height) + 0.5rem);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1050;

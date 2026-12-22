@@ -31,6 +31,11 @@ describe('checkAndAdjust', () => {
     })
   })
 
+  it('keeps the macro split when the goal changes', async () => {
+    await setup({ calorie_goal: 2000, protein_goal_g: 150, carbs_goal_g: 200, fat_goal_g: 60 })
+    expect(await db.users.get('user-1')).toMatchObject({ calorie_goal: 1800, protein_goal_g: 135, carbs_goal_g: 180, fat_goal_g: 54 })
+  })
+
   it('raises the goal when weight stalls during a bulk', async () => {
     expect(await setup({ goal: 'bulk' })).toMatchObject({ newGoal: 2400, deltaKcal: 200 })
   })

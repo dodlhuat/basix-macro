@@ -110,9 +110,15 @@ export function useAdaptiveCalories() {
 
     const newGoal = Math.max(1200, Math.min(6000, user.calorie_goal + deltaKcal))
 
+    const scale = (grams: number) => Math.round(grams * newGoal / user.calorie_goal)
+
     await userStore.saveUser({
       ...user,
       calorie_goal: newGoal,
+      // Keep the user's macro split, so the macros still add up to the new goal.
+      protein_goal_g: scale(user.protein_goal_g),
+      carbs_goal_g: scale(user.carbs_goal_g),
+      fat_goal_g: scale(user.fat_goal_g),
       adaptive_calories_last_adjusted_at: today,
       adaptive_calories_last_delta_kcal:  deltaKcal,
       updated_at: new Date().toISOString(),

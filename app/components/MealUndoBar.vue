@@ -1,14 +1,17 @@
 <template>
-  <Transition name="undo-bar">
-    <div v-if="undo" :key="undo.ids[0]" class="undo-bar" role="status" aria-live="polite">
-      <AppIcon name="check_circle" size="1.25rem" class="undo-bar__icon" />
-      <span class="undo-bar__msg">{{ undo.message }}</span>
-      <button type="button" class="undo-bar__action" @click="runUndo()">
-        {{ $t('mealClipboard.undo') }}
-      </button>
-      <span class="undo-bar__timer" aria-hidden="true" />
-    </div>
-  </Transition>
+  <!-- Teleported: inside .push-content `position: fixed` would not reach the viewport. -->
+  <Teleport to="body">
+    <Transition name="undo-bar">
+      <div v-if="undo" :key="undo.ids[0]" class="undo-bar" role="status" aria-live="polite">
+        <AppIcon name="check_circle" size="1.25rem" class="undo-bar__icon" />
+        <span class="undo-bar__msg">{{ undo.message }}</span>
+        <button type="button" class="undo-bar__action" @click="runUndo()">
+          {{ $t('mealClipboard.undo') }}
+        </button>
+        <span class="undo-bar__timer" aria-hidden="true" />
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -40,7 +43,7 @@ onBeforeUnmount(() => {
   left: 50%;
   bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
-  z-index: 1100;
+  z-index: 8; // see "Bottom-edge stacking" in main.scss
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -119,8 +122,16 @@ onBeforeUnmount(() => {
   to { transform: scaleX(0); }
 }
 
-@media (min-width: 768px) {
-  .undo-bar { bottom: 2rem; }
+@media (min-width: $breakpoint-tablet) {
+  .undo-bar {
+    bottom: 2rem;
+    max-width: calc(100vw - 10rem); // stay clear of a FAB in the corner
+  }
+}
+
+// Centre on the content column, not on the viewport behind the sidebar.
+@media (min-width: $breakpoint-desktop) {
+  .undo-bar { left: calc(50% + #{$sidebar-width} / 2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

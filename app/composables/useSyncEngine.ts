@@ -121,9 +121,12 @@ export async function countPendingChanges(db: object): Promise<number> {
   return count
 }
 
+/** `connection`: server not reached. `failed`: the server or the local processing failed. */
+export type SyncError = 'connection' | 'failed'
+
 export interface SyncOutcome {
   ok: boolean
-  error?: string
+  error?: SyncError
 }
 
 /**
@@ -138,9 +141,10 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
   const syncStore = useSyncStore()
   const userStore = useUserStore()
 
-  if (!authStore.isAuthenticated) return { ok: false, error: 'not authenticated' }
-  if (syncStore.isSyncing) return { ok: false, error: 'already syncing' }
+  if (!authStore.isAuthenticated) return { ok: false }
+  if (syncStore.isSyncing) return { ok: false }
 
+  const session = authStore.token
   const full = options.full || authStore.initialSyncPending
 
   syncStore.isSyncing = true
@@ -174,6 +178,9 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
       profile: profilePayload,
       tables: tablesPayload,
     })
+
+    // Logged out (or data deleted) in the meantime: the answer belongs to another session.
+    if (authStore.token !== session) return { ok: false }
 
     // Apply push results: mark pushed rows as synced, or adopt the server's version on conflict.
     for (const table of SYNC_TABLES) {
@@ -240,9 +247,13 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
     syncStore.pendingCount = await countPendingChanges(db)
     return { ok: true }
   } catch (error) {
-    const normalized = normalizeApiError(error)
-    syncStore.syncError = normalized.message
-    return { ok: false, error: normalized.message }
+    // useApi rejects with a NormalizedApiError; anything else is a local failure.
+    const { status } = error as Partial<NormalizedApiError>
+    // An ended session is not a sync error: authStore.sessionExpired tells the user.
+    if (status === 401) return { ok: false }
+    const kind: SyncError = status === null ? 'connection' : 'failed'
+    syncStore.syncError = kind
+    return { ok: false, error: kind }
   } finally {
     syncStore.isSyncing = false
   }

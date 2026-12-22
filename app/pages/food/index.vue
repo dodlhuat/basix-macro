@@ -201,13 +201,15 @@
   </div>
 
   <!-- FAB -->
-  <button
-    class="food__fab"
-    :aria-label="$t('diary.createFood')"
-    @click="navigateTo('/food/add')"
-  >
-    <AppIcon name="add" size="1.5rem" />
-  </button>
+  <Teleport to="body">
+    <button
+      class="food__fab app-fab"
+      :aria-label="$t('diary.createFood')"
+      @click="navigateTo('/food/add')"
+    >
+      <AppIcon name="add" size="1.5rem" />
+    </button>
+  </Teleport>
 
   <!-- Quick-add bottom sheet -->
   <Teleport to="body">
@@ -333,7 +335,7 @@
             <button class="button" @click="closeSheet">{{ $t('common.cancel') }}</button>
             <button
               class="button button-primary"
-              :disabled="isAdding"
+              :disabled="isAdding || !isAmountValid"
               @click="handleAdd"
             >
               <span v-if="isAdding" class="loading" />
@@ -569,8 +571,10 @@ function adjustAmount(delta: number) {
   sheetAmount.value = Math.max(1, (sheetAmount.value || 0) + delta)
 }
 
+const isAmountValid = computed(() => isValidQuantity(sheetAmount.value, 9999))
+
 async function handleAdd() {
-  if (!selectedFood.value || isAdding.value) return
+  if (!selectedFood.value || isAdding.value || !isAmountValid.value) return
   isAdding.value = true
   try {
     await diaryStore.addEntry({
@@ -690,7 +694,7 @@ onUnmounted(() => {
 
 .food__search {
   position: sticky;
-  top: 0;
+  top: var(--app-header-height);
   z-index: 10;
   padding: calc(#{$spacing} * 0.5) 0 calc(#{$spacing} * 0.25);
   background: var(--background);
@@ -969,7 +973,7 @@ onUnmounted(() => {
     0 1px 4px rgba(0, 0, 0, 0.12);
   animation: fabPop 400ms $ease-out-soft 200ms both;
   transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 50;
+  z-index: 7;
 
   &:hover,
   &:focus-visible {

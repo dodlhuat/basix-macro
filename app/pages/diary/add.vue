@@ -324,7 +324,7 @@
             <button class="button" @click="closeSheet">{{ $t('common.cancel') }}</button>
             <button
               class="button button-primary"
-              :disabled="isAdding"
+              :disabled="isAdding || !isAmountValid"
               @click="handleAdd"
             >
               <span v-if="isAdding" class="loading" />
@@ -363,7 +363,7 @@
           <div class="bottom-sheet-header has-divider">
             <div class="da-sheet__title-group">
               <p class="title">{{ selectedRecipe.name }}</p>
-              <p class="subtitle">{{ selectedRecipe.servings }} {{ $t('diary.sheet.servings') }} · {{ selectedRecipe.ingredients.length }} {{ $t('diary.sheet.ingredients') }}</p>
+              <p class="subtitle">{{ $t('recipes.servings', selectedRecipe.servings) }} · {{ $t('recipes.ingredientsCount', { n: selectedRecipe.ingredients.length }, selectedRecipe.ingredients.length) }}</p>
             </div>
             <button class="close button button-icon" :aria-label="$t('common.close')" @click="closeRecipeSheet">
               <AppIcon name="close" size="1.25rem" />
@@ -399,9 +399,9 @@
               <div class="da-sheet__amount">
                 <button
                   class="button button-outline da-sheet__amount-btn"
-                  :disabled="recipePortions <= 1"
+                  :disabled="!(recipePortions > 0.5)"
                   :aria-label="$t('diary.sheet.portionsLess')"
-                  @click="recipePortions = Math.max(1, recipePortions - 1)"
+                  @click="adjustPortions(-0.5)"
                 >
                   <AppIcon name="remove" size="1rem" />
                 </button>
@@ -410,11 +410,11 @@
                     <input
                       v-model.number="recipePortions"
                       type="number"
-                      inputmode="numeric"
+                      inputmode="decimal"
                       enterkeyhint="done"
-                      min="1"
+                      min="0.5"
                       max="99"
-                      step="1"
+                      step="0.5"
                       :aria-label="$t('diary.sheet.portionsCount')"
                       class="da-sheet__amount-input"
                     >
@@ -424,7 +424,7 @@
                 <button
                   class="button button-outline da-sheet__amount-btn"
                   :aria-label="$t('diary.sheet.portionsMore')"
-                  @click="recipePortions = Math.min(99, recipePortions + 1)"
+                  @click="adjustPortions(0.5)"
                 >
                   <AppIcon name="add" size="1rem" />
                 </button>
@@ -457,7 +457,7 @@
               <button class="button" @click="closeRecipeSheet">{{ $t('common.cancel') }}</button>
               <button
                 class="button button-primary"
-                :disabled="isAddingRecipe"
+                :disabled="isAddingRecipe || !isPortionsValid"
                 @click="handleAddRecipe"
               >
                 <span v-if="isAddingRecipe" class="loading" />
@@ -850,8 +850,14 @@ function closeRecipeSheet() {
   setTimeout(() => { selectedRecipe.value = null }, 420)
 }
 
+const isPortionsValid = computed(() => isValidQuantity(recipePortions.value, 99))
+
+function adjustPortions(delta: number) {
+  recipePortions.value = Math.min(99, Math.max(0.5, (Number(recipePortions.value) || 0) + delta))
+}
+
 async function handleAddRecipe() {
-  if (!selectedRecipe.value || isAddingRecipe.value) return
+  if (!selectedRecipe.value || isAddingRecipe.value || !isPortionsValid.value) return
   isAddingRecipe.value = true
   try {
     if (logMode.value === 'recipe') {
@@ -925,8 +931,10 @@ function adjustAmount(delta: number) {
   sheetAmount.value = Math.max(1, (sheetAmount.value || 0) + delta)
 }
 
+const isAmountValid = computed(() => isValidQuantity(sheetAmount.value, 9999))
+
 async function handleAdd() {
-  if (!selectedFood.value || isAdding.value) return
+  if (!selectedFood.value || isAdding.value || !isAmountValid.value) return
   isAdding.value = true
   try {
     await diaryStore.addEntry({
@@ -1105,7 +1113,7 @@ onUnmounted(() => {
 
 .diary-add__search {
   position: sticky;
-  top: 0;
+  top: var(--app-header-height);
   z-index: 10;
   padding: calc(#{$spacing} * 0.25) 0;
   background: var(--background);

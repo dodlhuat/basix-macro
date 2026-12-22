@@ -1,9 +1,15 @@
 import { db, makeUser, resetState } from './helpers/db'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useActivityStore } from '../app/stores/activity'
+import { useAuthStore } from '../app/stores/auth'
 import { useBodyFatStore } from '../app/stores/bodyFat'
+import { useSyncStore } from '../app/stores/sync'
 import { useUserStore } from '../app/stores/user'
 import { useWeightStore } from '../app/stores/weight'
+
+const { post } = vi.hoisted(() => ({ post: vi.fn() }))
+mockNuxtImport('useApi', () => () => ({ post }))
 
 beforeEach(resetState)
 
@@ -68,5 +74,17 @@ describe('user store', () => {
     await store.resetAllData()
     expect(await Promise.all(db.tables.map(t => t.count()))).toEqual(db.tables.map(() => 0))
     expect(store.isOnboarded).toBe(false)
+  })
+
+  it('logs out on reset, so the empty device cannot overwrite the account', async () => {
+    post.mockReturnValue(new Promise(() => {})) // offline: must not block the reset
+    useAuthStore().token = 'token'
+    useSyncStore().setLastSyncedAt('2026-03-01T00:00:00.000Z')
+    await useUserStore().resetAllData()
+
+    expect(post).toHaveBeenCalledExactlyOnceWith('/auth/logout')
+    expect(useAuthStore()).toMatchObject({ isAuthenticated: false, sessionExpired: false })
+    expect(useSyncStore().lastSyncedAt).toBeNull()
+    expect(localStorage.length).toBe(0)
   })
 })

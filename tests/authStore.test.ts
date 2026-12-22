@@ -83,4 +83,23 @@ describe('auth store', () => {
     expect(reload().isAuthenticated).toBe(false)
     expect(localStorage.getItem('basixmacro.auth')).toBeNull()
   })
+
+  it('remembers an expired session across a reload until the next login', async () => {
+    const store = useAuthStore()
+    store.token = 'token'
+    store.expireSession()
+    expect(reload()).toMatchObject({ isAuthenticated: false, sessionExpired: true })
+
+    mockApi(() => Promise.resolve(syncOk))
+    await useAuthStore().login('a', 'b')
+    expect(reload().sessionExpired).toBe(false)
+  })
+
+  it('does not treat a logout as an expired session', async () => {
+    const store = useAuthStore()
+    store.token = 'token'
+    post.mockResolvedValue(undefined)
+    await store.logout()
+    expect(reload().sessionExpired).toBe(false)
+  })
 })

@@ -378,7 +378,7 @@
       "syncNow": "Jetzt synchronisieren",
       "syncNowHint": "Manuell synchronisieren",
       "syncingNow": "Synchronisiere …",
-      "pendingChanges": "{count} ausstehende Änderungen",
+      "pendingChanges": "{count} ausstehende Änderung | {count} ausstehende Änderungen",
       "lastSynced": "Zuletzt synchronisiert",
       "otherSessions": {
         "action": "Andere Geräte abmelden",
@@ -401,10 +401,6 @@
     "adjustInProfile": "Im Profil anpassen",
     "display": "Darstellung",
     "darkMode": "Dunkelmodus",
-    "units": "Einheiten",
-    "unitsSub": "Wirkt sich auf Gewichtsanzeigen aus",
-    "metric": "Metrisch",
-    "imperial": "Imperial",
     "language": "Sprache",
     "data": "Daten",
     "exportJSON": "Export als JSON",
@@ -413,9 +409,16 @@
     "about": "Über die App",
     "privacy": "Datenschutz",
     "deleteModal": {
-      "title": "Daten löschen",
-      "body": "Diese Aktion löscht alle lokalen Daten unwiderruflich. Dieser Vorgang kann nicht rückgängig gemacht werden.",
-      "confirm": "Alles löschen"
+      "title": "Alle Daten löschen?",
+      "account": "Gelöscht wird nur auf diesem Gerät, und du wirst abgemeldet. Dein Konto behält die synchronisierten Daten; nach der nächsten Anmeldung sind sie wieder da.",
+      "expired": "Deine Sitzung ist abgelaufen. Gelöscht wird auf diesem Gerät: Was vorher synchronisiert wurde, bleibt im Konto, alles seither ist endgültig weg.",
+      "guest": "Alle Daten werden endgültig gelöscht. Sie liegen nur auf diesem Gerät und lassen sich nicht wiederherstellen.",
+      "unsynced": "{count} Änderung ist noch nicht hochgeladen und geht verloren. | {count} Änderungen sind noch nicht hochgeladen und gehen verloren.",
+      "export": "Vorher als JSON exportieren",
+      "exportNote": "Der Export enthält Tagebuch, Lebensmittel und Messwerte, aber weder Rezepte noch Profil.",
+      "confirm": "Alles löschen",
+      "confirmAccount": "Löschen & abmelden",
+      "failed": "Löschen fehlgeschlagen. Bitte versuche es erneut."
     }
   },
   "profile": {
@@ -463,12 +466,25 @@
       "maintain": "Kalorienbedarf exakt decken. Gewicht und Muskelmasse stabil halten.",
       "leanBulk": "250 g Muskelaufbau pro Woche bei minimaler Fettzunahme. Empfohlen 8–16 Wochen.",
       "bulk": "500 g Gewichtszunahme pro Woche, maximaler Muskelaufbau. Empfohlen 8–12 Wochen."
+    },
+    "offer": {
+      "title": "Neues Ziel: {kcal} kcal",
+      "current": "Im Feld stehen noch {kcal} kcal.",
+      "apply": "Übernehmen",
+      "applied": "{kcal} kcal übernommen. Noch speichern."
     }
   },
   "onboarding": {
     "title": "BasixMacro",
     "subtitle": "Lass uns dein Profil einrichten",
-    "steps": ["Name", "Körper", "Aktivität", "Ziel"],
+    "signedInAs": "Angemeldet als {email}",
+    "noProfileYet": "Für dieses Konto gibt es noch kein Profil. Richte es einmal ein, dann geht es zum Dashboard.",
+    "steps": [
+      "Name",
+      "Körper",
+      "Aktivität",
+      "Ziel"
+    ],
     "step1Title": "Wie heißt du?",
     "step2Title": "Deine Körperdaten",
     "step3Title": "Wie aktiv bist du?",
@@ -488,7 +504,7 @@
     "title": "Rezepte",
     "searchPlaceholder": "Rezept suchen …",
     "clearSearch": "Suche löschen",
-    "servings": "Portion | Portionen",
+    "servings": "{n} Portion | {n} Portionen",
     "create": "Rezept erstellen",
     "empty": {
       "noResults": "Keine Treffer",
@@ -704,39 +720,48 @@
       "syncing": "Synchronisiere",
       "offline": "Offline",
       "error": "Synchronisierung fehlgeschlagen",
-      "pending": "Änderungen warten auf Synchronisierung"
+      "pending": "Änderungen warten auf Synchronisierung",
+      "expired": "Sitzung abgelaufen"
     },
     "labelWithCount": {
       "offline": "Offline, {count} Änderung ausstehend | Offline, {count} Änderungen ausstehend",
       "pending": "{count} Änderung wartet auf Synchronisierung | {count} Änderungen warten auf Synchronisierung",
-      "error": "Synchronisierung fehlgeschlagen, {count} Änderung ausstehend | Synchronisierung fehlgeschlagen, {count} Änderungen ausstehend"
+      "error": "Synchronisierung fehlgeschlagen, {count} Änderung ausstehend | Synchronisierung fehlgeschlagen, {count} Änderungen ausstehend",
+      "expired": "Sitzung abgelaufen, {count} Änderung nicht hochgeladen | Sitzung abgelaufen, {count} Änderungen nicht hochgeladen"
     },
     "live": {
       "syncing": "Synchronisiere",
       "offline": "Offline",
       "error": "Synchronisierung fehlgeschlagen",
-      "pending": "Änderungen warten auf Synchronisierung"
+      "pending": "Änderungen warten auf Synchronisierung",
+      "expired": "Sitzung abgelaufen"
     },
     "headline": {
       "syncing": "Synchronisiere …",
       "offline": "Offline",
       "error": "Synchronisierung fehlgeschlagen",
       "pending": "Änderungen ausstehend",
-      "done": "Alles synchron"
+      "done": "Alles synchron",
+      "expired": "Sitzung abgelaufen"
     },
     "description": {
       "syncing": "Deine Änderungen werden gerade übertragen.",
       "offline": "Du bist offline – Änderungen werden gespeichert und später synchronisiert.",
-      "error": "Die Synchronisierung ist fehlgeschlagen. Deine Daten bleiben lokal gespeichert.",
       "pending": "Deine Änderungen sind lokal gespeichert und noch nicht synchronisiert.",
-      "done": "Alle Änderungen sind synchronisiert."
+      "done": "Alle Änderungen sind synchronisiert.",
+      "expired": "Neue Einträge werden nur noch auf diesem Gerät gespeichert. Melde dich neu an, damit sie wieder synchronisiert werden."
     },
     "pendingCount": "{count} Änderung wartet auf Synchronisierung | {count} Änderungen warten auf Synchronisierung",
-    "errorDetail": "Fehlermeldung",
     "lastSynced": "Zuletzt synchronisiert",
     "never": "Noch nie",
     "syncNow": "Jetzt synchronisieren",
     "syncing": "Synchronisiere …",
-    "offlineHint": "Zum Synchronisieren wird eine Internetverbindung benötigt."
+    "offlineHint": "Zum Synchronisieren wird eine Internetverbindung benötigt.",
+    "errors": {
+      "connection": "Der Server ist nicht erreichbar. Prüfe deine Internetverbindung. Deine Daten bleiben auf diesem Gerät gespeichert.",
+      "failed": "Beim Synchronisieren ist ein Fehler aufgetreten, deine Verbindung ist nicht die Ursache. Deine Daten bleiben auf diesem Gerät gespeichert. Versuche es später erneut."
+    },
+    "loginAgain": "Neu anmelden",
+    "continueWithout": "Ohne Konto weiter"
   }
 }

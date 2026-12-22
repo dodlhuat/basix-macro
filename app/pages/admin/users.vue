@@ -61,13 +61,15 @@
   </div>
 
   <!-- FAB -->
-  <button
-    class="admin-users__fab"
-    :aria-label="$t('admin.users.add.cta')"
-    @click="openAddSheet"
-  >
-    <AppIcon name="person_add" size="1.4rem" />
-  </button>
+  <Teleport to="body">
+    <button
+      class="admin-users__fab app-fab"
+      :aria-label="$t('admin.users.add.cta')"
+      @click="openAddSheet"
+    >
+      <AppIcon name="person_add" size="1.4rem" />
+    </button>
+  </Teleport>
 
   <!-- Add/edit bottom sheet -->
   <Teleport to="body">
@@ -685,7 +687,7 @@ onUnmounted(() => {
     0 1px 4px rgba(0, 0, 0, 0.12);
   animation: adminFabPop 400ms $ease-out-soft 200ms both;
   transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 50;
+  z-index: 7;
 
   &:hover,
   &:focus-visible {

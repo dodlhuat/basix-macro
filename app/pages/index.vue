@@ -176,15 +176,18 @@
           <span class="dashboard__water-amount">
             {{ totalWater }}<span class="dashboard__water-unit">ml</span>
           </span>
-          <span class="dashboard__water-goal">/ {{ WATER_GOAL }} ml</span>
+          <span class="dashboard__water-goal">/ {{ waterGoal }} ml</span>
         </div>
         <div class="progress dashboard__water-progress">
           <div
             class="progress-bar accent"
             :style="{ width: waterPercent + '%' }"
             role="progressbar"
-            :aria-valuenow="totalWater"
-            :aria-valuemax="WATER_GOAL"
+            :aria-valuenow="Math.min(totalWater, waterGoal)"
+            aria-valuemin="0"
+            :aria-valuemax="waterGoal"
+            :aria-valuetext="`${totalWater} / ${waterGoal} ml`"
+            :aria-label="$t('diary.diaryPage.waterProgress')"
           />
         </div>
         <div class="dashboard__water-actions">
@@ -287,7 +290,7 @@
   <!-- FAB -->
   <Teleport to="body">
     <button
-      class="dashboard__fab"
+      class="dashboard__fab app-fab"
       :aria-label="$t('dashboard.addEntry')"
       @click="openFab"
     >
@@ -480,7 +483,7 @@ const calorieGoal = computed(() => userStore.user?.calorie_goal ?? 2000)
 const proteinGoal = computed(() => userStore.user?.protein_goal_g ?? 150)
 const carbsGoal   = computed(() => userStore.user?.carbs_goal_g ?? 250)
 const fatGoal     = computed(() => userStore.user?.fat_goal_g ?? 65)
-const WATER_GOAL  = 2000
+const waterGoal   = computed(() => userStore.user?.water_goal_ml || 2000)
 
 // ─── Calorie hero ─────────────────────────────────────────────────────────────
 
@@ -580,7 +583,7 @@ const macros = computed(() => [
 // ─── Water ────────────────────────────────────────────────────────────────────
 
 const waterPercent = computed(() =>
-  Math.min(100, (totalWater.value / WATER_GOAL) * 100)
+  Math.min(100, (totalWater.value / waterGoal.value) * 100)
 )
 
 async function addWaterAmount(amount: number) {
@@ -1335,7 +1338,7 @@ watch(currentDate, date => loadDate(date))
     0 1px 4px rgba(0, 0, 0, 0.12);
   animation: fabPop 400ms $ease-spring 350ms both;
   transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 50;
+  z-index: 7;
 
   &:hover,
   &:focus-visible {

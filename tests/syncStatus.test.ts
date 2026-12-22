@@ -3,6 +3,7 @@ import { deriveSyncIndicatorState, type SyncStatusInput } from '../app/utils/syn
 
 const base: SyncStatusInput = {
   authenticated: true,
+  sessionExpired: false,
   online: true,
   isSyncing: false,
   pendingCount: 0,
@@ -15,7 +16,11 @@ describe('deriveSyncIndicatorState', () => {
   })
 
   it('is always hidden for logged-out users', () => {
-    expect(deriveSyncIndicatorState({ ...base, authenticated: false, online: false, pendingCount: 5, syncError: 'x' })).toBe('hidden')
+    expect(deriveSyncIndicatorState({ ...base, authenticated: false, online: false, pendingCount: 5, syncError: 'failed' })).toBe('hidden')
+  })
+
+  it('keeps telling the user when the server ended the session', () => {
+    expect(deriveSyncIndicatorState({ ...base, authenticated: false, sessionExpired: true, online: false })).toBe('expired')
   })
 
   it('shows pending when changes wait for sync', () => {
@@ -31,10 +36,10 @@ describe('deriveSyncIndicatorState', () => {
   })
 
   it('ranks offline above error and pending', () => {
-    expect(deriveSyncIndicatorState({ ...base, online: false, syncError: 'x', pendingCount: 2 })).toBe('offline')
+    expect(deriveSyncIndicatorState({ ...base, online: false, syncError: 'failed', pendingCount: 2 })).toBe('offline')
   })
 
   it('shows error when online and the last sync failed', () => {
-    expect(deriveSyncIndicatorState({ ...base, syncError: 'boom', pendingCount: 2 })).toBe('error')
+    expect(deriveSyncIndicatorState({ ...base, syncError: 'connection', pendingCount: 2 })).toBe('error')
   })
 })

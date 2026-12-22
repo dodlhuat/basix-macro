@@ -36,7 +36,7 @@
           <button
             type="button"
             class="button button-outline meal-entry__step-btn"
-            :disabled="value - step < MIN"
+            :disabled="value - step < min"
             :aria-label="$t('diary.sheet.decrease')"
             @click="adjust(-step)"
           >
@@ -48,11 +48,11 @@
                 ref="inputEl"
                 v-model.number="value"
                 type="number"
-                :inputmode="isQuick || isRecipe ? 'numeric' : 'decimal'"
+                :inputmode="isQuick ? 'numeric' : 'decimal'"
                 enterkeyhint="done"
-                :min="MIN"
+                :min="min"
                 :max="max"
-                step="1"
+                :step="isRecipe ? 0.5 : 1"
                 :aria-label="fieldLabel"
                 class="meal-entry__input"
               >
@@ -112,8 +112,6 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const MIN = 1
-
 const { t } = useI18n()
 const diaryStore = useDiaryStore()
 const dateRef = computed(() => props.date)
@@ -151,7 +149,9 @@ const unit = computed(() => {
   return isRecipe.value ? t('diary.sheet.portion') : 'g'
 })
 
-const step = computed(() => (isRecipe.value && !isQuick.value ? 1 : 10))
+// Recipes are logged in half servings.
+const min = computed(() => (isRecipe.value && !isQuick.value ? 0.5 : 1))
+const step = computed(() => (isRecipe.value && !isQuick.value ? 0.5 : 10))
 const max = computed(() => {
   if (isQuick.value) return 99999
   return isRecipe.value ? 99 : 9999
@@ -159,7 +159,7 @@ const max = computed(() => {
 
 const value = ref<number>(0)
 
-const isValid = computed(() => Number.isFinite(value.value) && value.value >= MIN)
+const isValid = computed(() => Number.isFinite(value.value) && value.value >= min.value)
 
 function initialValue(): number {
   if (isQuick.value) return Math.round(props.entry.calories_total)
@@ -168,7 +168,7 @@ function initialValue(): number {
 
 function adjust(delta: number): void {
   const current = Number.isFinite(value.value) ? value.value : 0
-  value.value = Math.min(max.value, Math.max(MIN, current + delta))
+  value.value = Math.min(max.value, Math.max(min.value, current + delta))
 }
 
 // Opening: seed the field and move focus into it. Closing is handled by the
@@ -193,7 +193,7 @@ function close(): void {
 
 async function save(): Promise<void> {
   if (!isValid.value) return
-  const next = isQuick.value || !isRecipe.value ? Math.round(value.value * 100) / 100 : Math.round(value.value)
+  const next = Math.round(value.value * 100) / 100
   if (isQuick.value) {
     await diaryStore.updateQuickEntryCalories(props.entry.id, Math.round(next))
   } else {

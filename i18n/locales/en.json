@@ -378,7 +378,7 @@
       "syncNow": "Sync now",
       "syncNowHint": "Sync manually",
       "syncingNow": "Syncing …",
-      "pendingChanges": "{count} pending changes",
+      "pendingChanges": "{count} pending change | {count} pending changes",
       "lastSynced": "Last synced",
       "otherSessions": {
         "action": "Log out other devices",
@@ -401,10 +401,6 @@
     "adjustInProfile": "Adjust in profile",
     "display": "Display",
     "darkMode": "Dark mode",
-    "units": "Units",
-    "unitsSub": "Affects weight displays",
-    "metric": "Metric",
-    "imperial": "Imperial",
     "language": "Language",
     "data": "Data",
     "exportJSON": "Export as JSON",
@@ -413,9 +409,16 @@
     "about": "About",
     "privacy": "Privacy",
     "deleteModal": {
-      "title": "Delete data",
-      "body": "This action permanently deletes all local data and cannot be undone.",
-      "confirm": "Delete everything"
+      "title": "Delete all data?",
+      "account": "This only deletes the data on this device and logs you out. Your account keeps the synced data; it returns after your next login.",
+      "expired": "Your session has expired. This deletes the data on this device: what was synced before stays in your account, everything since then is gone for good.",
+      "guest": "All data is deleted for good. It only exists on this device and cannot be restored.",
+      "unsynced": "{count} change has not been uploaded and will be lost. | {count} changes have not been uploaded and will be lost.",
+      "export": "Export as JSON first",
+      "exportNote": "The export contains diary, foods and measurements, but no recipes or profile.",
+      "confirm": "Delete everything",
+      "confirmAccount": "Delete & log out",
+      "failed": "Deleting failed. Please try again."
     }
   },
   "profile": {
@@ -463,12 +466,25 @@
       "maintain": "Match calorie needs exactly. Keep weight and muscle mass stable.",
       "leanBulk": "250 g muscle gain per week with minimal fat gain. Recommended 8–16 weeks.",
       "bulk": "500 g weight gain per week, maximum muscle growth. Recommended 8–12 weeks."
+    },
+    "offer": {
+      "title": "New goal: {kcal} kcal",
+      "current": "The field still says {kcal} kcal.",
+      "apply": "Apply",
+      "applied": "{kcal} kcal applied. Now save."
     }
   },
   "onboarding": {
     "title": "BasixMacro",
     "subtitle": "Let's set up your profile",
-    "steps": ["Name", "Body", "Activity", "Goal"],
+    "signedInAs": "Signed in as {email}",
+    "noProfileYet": "This account has no profile yet. Set it up once and you'll go straight to the dashboard.",
+    "steps": [
+      "Name",
+      "Body",
+      "Activity",
+      "Goal"
+    ],
     "step1Title": "What's your name?",
     "step2Title": "Your body data",
     "step3Title": "How active are you?",
@@ -488,7 +504,7 @@
     "title": "Recipes",
     "searchPlaceholder": "Search recipe …",
     "clearSearch": "Clear search",
-    "servings": "serving | servings",
+    "servings": "{n} serving | {n} servings",
     "create": "Create recipe",
     "empty": {
       "noResults": "No results",
@@ -704,39 +720,48 @@
       "syncing": "Syncing",
       "offline": "Offline",
       "error": "Sync failed",
-      "pending": "Changes waiting to sync"
+      "pending": "Changes waiting to sync",
+      "expired": "Session expired"
     },
     "labelWithCount": {
       "offline": "Offline, {count} change pending | Offline, {count} changes pending",
       "pending": "{count} change waiting to sync | {count} changes waiting to sync",
-      "error": "Sync failed, {count} change pending | Sync failed, {count} changes pending"
+      "error": "Sync failed, {count} change pending | Sync failed, {count} changes pending",
+      "expired": "Session expired, {count} change not uploaded | Session expired, {count} changes not uploaded"
     },
     "live": {
       "syncing": "Syncing",
       "offline": "Offline",
       "error": "Sync failed",
-      "pending": "Changes waiting to sync"
+      "pending": "Changes waiting to sync",
+      "expired": "Session expired"
     },
     "headline": {
       "syncing": "Syncing …",
       "offline": "Offline",
       "error": "Sync failed",
       "pending": "Changes pending",
-      "done": "All synced"
+      "done": "All synced",
+      "expired": "Session expired"
     },
     "description": {
       "syncing": "Your changes are being uploaded.",
       "offline": "You are offline – changes are saved and will sync later.",
-      "error": "Sync failed. Your data stays safely stored on this device.",
       "pending": "Your changes are saved locally and not synced yet.",
-      "done": "All changes are synced."
+      "done": "All changes are synced.",
+      "expired": "New entries are only saved on this device. Log in again to resume syncing."
     },
     "pendingCount": "{count} change waiting to sync | {count} changes waiting to sync",
-    "errorDetail": "Error message",
     "lastSynced": "Last synced",
     "never": "Never",
     "syncNow": "Sync now",
     "syncing": "Syncing …",
-    "offlineHint": "An internet connection is needed to sync."
+    "offlineHint": "An internet connection is needed to sync.",
+    "errors": {
+      "connection": "The server can't be reached. Check your internet connection. Your data stays saved on this device.",
+      "failed": "Something went wrong while syncing; your connection is not the cause. Your data stays saved on this device. Please try again later."
+    },
+    "loginAgain": "Log in again",
+    "continueWithout": "Continue without account"
   }
 }

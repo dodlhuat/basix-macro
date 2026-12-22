@@ -197,11 +197,35 @@ describe('performSync: failure', () => {
     useSyncStore().setLastSyncedAt(T0)
     useAuthStore().initialSyncPending = true
     await db.food_items.add(makeFood({ sync_status: 'dirty' }))
-    post.mockRejectedValue({ response: { status: 500 }, data: { message: 'kaputt' } })
+    post.mockRejectedValue({ status: 500, message: 'Server Error' })
 
-    expect(await performSync()).toEqual({ ok: false, error: 'kaputt' })
-    expect(useSyncStore()).toMatchObject({ syncError: 'kaputt', isSyncing: false, lastSyncedAt: T0 })
+    expect(await performSync()).toEqual({ ok: false, error: 'failed' })
+    expect(useSyncStore()).toMatchObject({ syncError: 'failed', isSyncing: false, lastSyncedAt: T0 })
     expect(useAuthStore().initialSyncPending).toBe(true)
     expect((await db.food_items.get('food-1'))!.sync_status).toBe('dirty')
+  })
+
+  it('tells a missing connection from a server error', async () => {
+    post.mockRejectedValue({ status: null, message: 'Keine Verbindung zum Server.' })
+    expect((await performSync()).error).toBe('connection')
+  })
+
+  it('does not report an ended session as a sync error', async () => {
+    post.mockRejectedValue({ status: 401, message: 'Unauthenticated.' })
+    expect((await performSync()).ok).toBe(false)
+    expect(useSyncStore().syncError).toBeNull()
+  })
+
+  it('ignores the answer if the data was deleted while the request was running', async () => {
+    await useUserStore().saveUser(makeUser())
+    post.mockImplementation(async (path: string) => {
+      if (path !== '/sync') return
+      await useUserStore().resetAllData()
+      return respond({}, { food_items: [{ id: 'remote', name: 'Remote', updated_at: LATER }] })
+    })
+    expect((await performSync()).ok).toBe(false)
+
+    expect(await db.food_items.count()).toBe(0)
+    expect(useSyncStore().lastSyncedAt).toBeNull()
   })
 })

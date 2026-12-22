@@ -70,7 +70,7 @@
                 :aria-label="$t('diary.sheet.portionsCount')"
                 @blur="handleSaveMeta"
               >
-              <span class="recipe-edit__qty-unit">{{ $t('diary.sheet.servings') }}</span>
+              <span class="recipe-edit__qty-unit">{{ $t('diary.sheet.portion') }}</span>
             </div>
             <button
               class="button button-outline recipe-edit__qty-btn"
@@ -104,7 +104,7 @@
         <div v-if="hasPendingChanges" class="recipe-edit__save-row">
           <button
             class="button button-primary recipe-edit__save-btn"
-            :disabled="isSaving"
+            :disabled="isSaving || !isServingsValid"
             type="button"
             @click="handleSaveMeta"
           >
@@ -430,7 +430,7 @@
               <button class="button" @click="closeIngSheet">{{ $t('common.cancel') }}</button>
               <button
                 class="button button-primary"
-                :disabled="isIngLoading"
+                :disabled="isIngLoading || !isValidQuantity(ingAmount, 9999)"
                 @click="handleConfirmIngredient"
               >
                 <span v-if="isIngLoading" class="loading" />
@@ -497,9 +497,9 @@
             <div class="recipe-log-sheet__qty-row">
               <button
                 class="button button-outline recipe-log-sheet__qty-btn"
-                :disabled="logServings <= 0.5"
+                :disabled="!(logServings > 0.5)"
                 :aria-label="$t('diary.sheet.portionsLess')"
-                @click="logServings = Math.max(0.5, +(logServings - 0.5).toFixed(1))"
+                @click="logServings = Math.max(0.5, (Number(logServings) || 0) - 0.5)"
               >
                 <AppIcon name="remove" size="1rem" />
               </button>
@@ -515,12 +515,12 @@
                   :aria-label="$t('diary.sheet.portionsCount')"
                   class="recipe-log-sheet__qty-input"
                 >
-                <span class="recipe-log-sheet__qty-unit">{{ $t('diary.sheet.servings') }}</span>
+                <span class="recipe-log-sheet__qty-unit">{{ $t('diary.sheet.portion') }}</span>
               </div>
               <button
                 class="button button-outline recipe-log-sheet__qty-btn"
                 :aria-label="$t('diary.sheet.portionsMore')"
-                @click="logServings = Math.min(20, +(logServings + 0.5).toFixed(1))"
+                @click="logServings = Math.min(20, (Number(logServings) || 0) + 0.5)"
               >
                 <AppIcon name="add" size="1rem" />
               </button>
@@ -561,7 +561,7 @@
             <button class="button" @click="closeLogSheet">{{ $t('common.cancel') }}</button>
             <button
               class="button button-primary"
-              :disabled="isLogging"
+              :disabled="isLogging || !isValidQuantity(logServings, 99)"
               @click="handleLog"
             >
               <span v-if="isLogging" class="loading" />
@@ -650,8 +650,13 @@ const hasPendingChanges = computed(() =>
   ),
 )
 
+// A recipe yields a whole number of servings.
+const isServingsValid = computed(() =>
+  isValidQuantity(editServings.value, 99) && Number.isInteger(editServings.value),
+)
+
 async function handleSaveMeta() {
-  if (!recipe.value || !hasPendingChanges.value || isSaving.value) return
+  if (!recipe.value || !hasPendingChanges.value || isSaving.value || !isServingsValid.value) return
   isSaving.value = true
   try {
     await recipesStore.updateRecipe(recipe.value.id, {
@@ -804,7 +809,7 @@ function selectFoodFromSheet(food: FoodItem) {
 }
 
 async function handleConfirmIngredient() {
-  if (!selectedFood.value || isIngLoading.value) return
+  if (!selectedFood.value || isIngLoading.value || !isValidQuantity(ingAmount.value, 9999)) return
   isIngLoading.value = true
   try {
     if (editingIngredientId.value) {
@@ -852,7 +857,7 @@ const isLogging       = ref(false)
 function openLogSheet() {
   logDate.value         = toLocalDateStr(new Date())
   logMeal.value         = getDefaultMeal()
-  logServings.value     = recipe.value?.servings ?? 1
+  logServings.value     = 1
   logSheetVisible.value = true
   document.body.style.overflow = 'hidden'
 }
@@ -863,7 +868,7 @@ function closeLogSheet() {
 }
 
 async function handleLog() {
-  if (!recipe.value || isLogging.value) return
+  if (!recipe.value || isLogging.value || !isValidQuantity(logServings.value, 99)) return
   isLogging.value = true
   try {
     await diaryStore.addRecipeEntry({

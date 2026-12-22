@@ -1,6 +1,6 @@
 <template>
   <div class="login">
-    <NuxtLink to="/onboarding" class="button button-icon login__back" :aria-label="$t('common.back')" @click="handleBack">
+    <NuxtLink :to="userStore.isOnboarded ? returnTo : '/onboarding'" class="button button-icon login__back" :aria-label="$t('common.back')" @click="handleBack">
       <AppIcon name="arrow_back" size="1.25rem" />
     </NuxtLink>
 
@@ -89,6 +89,13 @@ const userStore = useUserStore()
 const syncStore = useSyncStore()
 const { t } = useI18n()
 
+const route = useRoute()
+// Set by the "session expired" sheet. Only in-app paths, no other origins.
+const returnTo = computed(() => {
+  const target = route?.query.redirect
+  return typeof target === 'string' && /^\/(?![/\\])/.test(target) ? target : '/'
+})
+
 const loginEmail = ref('')
 const loginPassword = ref('')
 const loginError = ref<string | null>(null)
@@ -102,7 +109,7 @@ onMounted(async () => {
   if (!userStore.isOnboarded) await userStore.loadUser()
 
   if (userStore.isOnboarded) {
-    await navigateTo('/')
+    await navigateTo(returnTo.value)
   } else if (authStore.initialSyncPending) {
     // Reloaded, or sent back here by the onboarding middleware: retry right away.
     syncFailed.value = true
@@ -122,7 +129,7 @@ async function handleSubmit() {
       : await authStore.login(loginEmail.value, loginPassword.value, { awaitSync: true })
 
     if (userStore.isOnboarded) {
-      await navigateTo('/')
+      await navigateTo(returnTo.value)
     } else if (outcome?.ok) {
       await navigateTo('/onboarding')
     } else if (!authStore.isAuthenticated) {

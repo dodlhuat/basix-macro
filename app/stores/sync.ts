@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { SyncError } from '~/composables/useSyncEngine'
 
 const STORAGE_KEY = 'basixmacro.sync'
 
@@ -6,7 +7,7 @@ export const useSyncStore = defineStore('sync', () => {
   const isSyncing = ref(false)
   const lastSyncedAt = ref<string | null>(null)
   const pendingCount = ref(0)
-  const syncError = ref<string | null>(null)
+  const syncError = ref<SyncError | null>(null)
 
   function persist() {
     if (!import.meta.client) return
@@ -27,9 +28,17 @@ export const useSyncStore = defineStore('sync', () => {
     persist()
   }
 
+  /** Forgets everything about earlier syncs, e.g. after deleting all local data. */
+  function reset() {
+    lastSyncedAt.value = null
+    pendingCount.value = 0
+    syncError.value = null
+    persist()
+  }
+
   async function syncNow(options: { full?: boolean } = {}) {
     return performSync(options)
   }
 
-  return { isSyncing, lastSyncedAt, pendingCount, syncError, hydrate, setLastSyncedAt, syncNow }
+  return { isSyncing, lastSyncedAt, pendingCount, syncError, hydrate, setLastSyncedAt, reset, syncNow }
 })

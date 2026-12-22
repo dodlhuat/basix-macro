@@ -9,6 +9,7 @@ export interface AuthUser {
 }
 
 const STORAGE_KEY = 'basixmacro.auth'
+const EXPIRED_KEY = 'basixmacro.session-expired'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null)
@@ -16,6 +17,9 @@ export const useAuthStore = defineStore('auth', () => {
   // True from login until the first sync of this session succeeds. Until then we don't
   // know whether the account already has a profile (see onboarding.global.ts).
   const initialSyncPending = ref(false)
+  // The server ended the session (as opposed to a logout by the user), so changes are no
+  // longer uploaded. Kept across reloads until the user logs in again or dismisses it.
+  const sessionExpired = ref(false)
 
   const isAuthenticated = computed(() => token.value !== null)
   const isAdmin = computed(() => user.value?.role === 'admin')
@@ -33,8 +37,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  function setSessionExpired(expired: boolean) {
+    sessionExpired.value = expired
+    if (!import.meta.client) return
+    if (expired) localStorage.setItem(EXPIRED_KEY, '1')
+    else localStorage.removeItem(EXPIRED_KEY)
+  }
+
   function hydrate() {
     if (!import.meta.client) return
+    sessionExpired.value = localStorage.getItem(EXPIRED_KEY) !== null
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return
     try {
@@ -47,7 +59,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /** Clears the local session without calling the backend (e.g. after a 401). */
+  /** The backend no longer accepts the token (401). */
+  function expireSession() {
+    clearSession()
+    setSessionExpired(true)
+  }
+
+  /** The user chose to go on without an account. */
+  function dismissSessionExpired() {
+    setSessionExpired(false)
+  }
+
+  /** Clears the local session without calling the backend. */
   function clearSession() {
     token.value = null
     user.value = null
@@ -72,6 +95,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = response.user
     initialSyncPending.value = true
     persist()
+    setSessionExpired(false)
 
     // Upload/merge whatever this device already has locally, then pull the rest of the account's data.
     // Fire-and-forget by default so callers (e.g. settings' login form) get instant UI
@@ -120,11 +144,14 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdmin,
     initialSyncPending,
+    sessionExpired,
     hydrate,
     login,
     logout,
     endOtherSessions,
     clearSession,
+    expireSession,
+    dismissSessionExpired,
     markInitialSyncDone,
     requestPasswordReset,
     confirmPasswordReset,

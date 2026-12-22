@@ -57,7 +57,17 @@ export const useUserStore = defineStore('user', () => {
     user.value = merged
   }
 
+  /**
+   * Deletes everything on this device. Data in the account is kept, so the device is logged
+   * out first; otherwise the next sync would overwrite the account with the empty device.
+   */
   async function resetAllData(): Promise<void> {
+    const authStore = useAuthStore()
+    // Ends the local session right away; no need to wait for the server.
+    if (authStore.isAuthenticated) void authStore.logout()
+    authStore.dismissSessionExpired()
+    useSyncStore().reset()
+
     const { db } = await import('../../db')
     await Promise.all([
       db.users.clear(),

@@ -56,13 +56,9 @@
             </span>
             <div class="sync-sheet__text" aria-live="polite">
               <p class="sync-sheet__headline">{{ $t(`syncStatus.headline.${sheetKind}`) }}</p>
-              <p class="sync-sheet__description">{{ $t(`syncStatus.description.${sheetKind}`) }}</p>
+              <p class="sync-sheet__description">{{ description }}</p>
               <p v-if="showPendingLine" class="sync-sheet__pending">
                 {{ $t('syncStatus.pendingCount', { count: pendingCount }, pendingCount) }}
-              </p>
-              <p v-if="sheetKind === 'error' && syncError" class="sync-sheet__error">
-                <span class="sync-sheet__error-label">{{ $t('syncStatus.errorDetail') }}</span>
-                {{ syncError }}
               </p>
             </div>
           </div>
@@ -73,7 +69,19 @@
           </dl>
         </div>
 
-        <div v-if="sheetKind !== 'done'" class="bottom-sheet-footer">
+        <div v-if="sheetKind === 'expired'" class="bottom-sheet-footer">
+          <div class="sync-sheet__footer-stack">
+            <button type="button" class="button button-primary sync-sheet__action" @click="handleLoginAgain">
+              <AppIcon name="login" size="1.125rem" />
+              {{ $t('syncStatus.loginAgain') }}
+            </button>
+            <button type="button" class="button button-outline sync-sheet__action sync-sheet__action--secondary" @click="handleContinueAsGuest">
+              {{ $t('syncStatus.continueWithout') }}
+            </button>
+          </div>
+        </div>
+
+        <div v-else-if="sheetKind !== 'done'" class="bottom-sheet-footer">
           <div class="sync-sheet__footer-stack">
           <p v-if="sheetKind === 'offline'" class="sync-sheet__hint">{{ $t('syncStatus.offlineHint') }}</p>
           <button
@@ -99,23 +107,26 @@
 <script setup lang="ts">
 /**
  * Header sync indicator + detail bottom sheet. Renders nothing while `state` is
- * 'hidden' (everything synced or logged out). Offline is a normal local-first
- * state, so only `error` uses a warning color.
+ * 'hidden' (everything synced, or no account). Offline is a normal local-first
+ * state, so only `error` and `expired` use a warning color.
  */
 const { t, locale } = useI18n()
 const { state, online, pendingCount, lastSyncedAt, syncError, isSyncing, syncNow } = useSyncStatus()
+
+const authStore = useAuthStore()
+const route = useRoute()
 
 const triggerEl = ref<HTMLButtonElement | null>(null)
 const closeEl = ref<HTMLButtonElement | null>(null)
 
 // ─── Trigger ────────────────────────────────────────────────────────────────
 
-const ICONS = { syncing: 'sync', offline: 'cloud_off', error: 'warning', pending: 'cloud_upload', done: 'check_circle' } as const
+const ICONS = { expired: 'lock_reset', syncing: 'sync', offline: 'cloud_off', error: 'warning', pending: 'cloud_upload', done: 'check_circle' } as const
 
 const iconName = computed(() => (state.value === 'hidden' ? ICONS.pending : ICONS[state.value]))
 
 const showBadge = computed(() =>
-  (state.value === 'pending' || state.value === 'offline') && pendingCount.value > 0,
+  (state.value === 'pending' || state.value === 'offline' || state.value === 'expired') && pendingCount.value > 0,
 )
 const badgeText = computed(() => (pendingCount.value > 99 ? '99+' : String(pendingCount.value)))
 
@@ -138,15 +149,42 @@ const sheetVisible = ref(false)
 let unmountTimer: ReturnType<typeof setTimeout> | undefined
 let doneTimer: ReturnType<typeof setTimeout> | undefined
 
-// When the last change syncs, the indicator (state -> hidden) disappears; the open
-// sheet keeps showing a brief "all synced" confirmation instead of going empty.
-const sheetKind = computed<'syncing' | 'offline' | 'error' | 'pending' | 'done'>(() =>
-  state.value === 'hidden' ? 'done' : state.value,
-)
+type SheetKind = 'expired' | 'syncing' | 'offline' | 'error' | 'pending' | 'done'
+
+// What the sheet shows. The indicator disappears when the state becomes
+// 'hidden'; "all synced" is only true then if there is an account and nothing
+// is pending. Otherwise (session dismissed, logout) the sheet just closes and
+// keeps its content while sliding out.
+const sheetKind = ref<SheetKind>('done')
+
+watch([state, pendingCount, () => authStore.isAuthenticated], () => {
+  if (state.value !== 'hidden') sheetKind.value = state.value
+  else if (authStore.isAuthenticated && pendingCount.value === 0) sheetKind.value = 'done'
+  else if (sheetVisible.value) closeSheet()
+}, { immediate: true })
+
 const sheetIconName = computed(() => ICONS[sheetKind.value])
-const showPendingLine = computed(() =>
-  pendingCount.value > 0 && (sheetKind.value === 'offline' || sheetKind.value === 'error'),
+const description = computed(() =>
+  sheetKind.value === 'error'
+    ? t(`syncStatus.errors.${syncError.value ?? 'failed'}`)
+    : t(`syncStatus.description.${sheetKind.value}`),
 )
+const showPendingLine = computed(() =>
+  pendingCount.value > 0 && ['expired', 'offline', 'error'].includes(sheetKind.value),
+)
+
+function handleLoginAgain() {
+  closeSheet()
+  // Come back to this page after the login.
+  void navigateTo({ path: '/login', query: route.path === '/login' ? {} : { redirect: route.fullPath } })
+}
+
+function handleContinueAsGuest() {
+  closeSheet()
+  authStore.dismissSessionExpired()
+  // The trigger disappears with the state; hand focus to the menu button.
+  document.getElementById('push-menu-toggle')?.focus()
+}
 
 const lastSyncedLabel = computed(() =>
   lastSyncedAt.value ? formatLocalDateTime(lastSyncedAt.value, locale.value) : t('syncStatus.never'),
@@ -247,6 +285,12 @@ onBeforeUnmount(() => {
     color: var(--app-warning-text);
   }
 
+  // Needs an action from the user, so it gets a tinted surface on top.
+  &--expired {
+    color: var(--app-warning-text);
+    background: var(--warning-tint);
+  }
+
   &--syncing &__icon {
     animation: sync-spin 1.2s linear infinite;
   }
@@ -285,7 +329,8 @@ onBeforeUnmount(() => {
     align-items: flex-start;
     color: var(--secondary-text);
 
-    &--error {
+    &--error,
+    &--expired {
       --sync-tone: var(--app-warning-text);
     }
 
@@ -329,22 +374,6 @@ onBeforeUnmount(() => {
     color: var(--secondary-text);
   }
 
-  &__error {
-    margin: 0.5rem 0 0;
-    font-size: var(--fs-base-sm);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-    color: var(--app-warning-text);
-  }
-
-  &__error-label {
-    display: block;
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
   &__meta {
     display: flex;
     justify-content: space-between;
@@ -382,6 +411,10 @@ onBeforeUnmount(() => {
   &__action {
     width: 100%;
     min-height: 2.75rem;
+
+    &--secondary {
+      margin-top: 0.5rem;
+    }
   }
 }
 

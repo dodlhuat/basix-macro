@@ -40,6 +40,7 @@ export function useApi() {
     path: string,
     options: { body?: unknown, query?: Record<string, unknown> } = {},
   ): Promise<T> {
+    const { token } = authStore
     try {
       return await $fetch(path, {
         baseURL: config.public.apiBase,
@@ -48,13 +49,14 @@ export function useApi() {
         query: options.query,
         headers: {
           Accept: 'application/json',
-          ...buildAuthHeader(authStore.token),
+          ...buildAuthHeader(token),
         },
       }) as T
     } catch (error) {
       const normalized = normalizeApiError(error)
-      if (normalized.status === 401) {
-        authStore.clearSession()
+      // A late 401 for an earlier session must not end the current one.
+      if (normalized.status === 401 && token && token === authStore.token) {
+        authStore.expireSession()
       }
       throw normalized
     }

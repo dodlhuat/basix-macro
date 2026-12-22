@@ -61,27 +61,30 @@ const { toggle } = usePushMenu()
   outline-offset: -4px;
 }
 
+// The header is a fixed sibling of .push-content (see app.vue). Below the
+// notch / status bar it keeps its Basix height and adds the inset on top.
+.main-header {
+  height: var(--app-header-height);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+// Basix shrinks the header to `100% - menu width` while the menu is open, which
+// leaves 40px at 320px. Slide it along with the page content instead.
+.main-header.pushed {
+  width: 100%;
+  transform: translateX($sidebar-width);
+}
+
 // ─── Desktop: persistent sidebar replaces the hamburger overlay ────────────
-// The header no longer needs a menu toggle, and it now sits to the right of
-// the fixed sidebar rather than spanning the full viewport width. Selectors
-// below repeat both the base and `.pushed` variant of .main-header (owned by
-// push-menu.scss) so this scoped, higher-specificity override wins outright
-// regardless of any leftover toggle state — see main.scss / AppPushMenu.vue
-// for the matching sidebar/content-offset half of this change.
-//
-// `left: 0` (not `$sidebar-width`) is intentional: .main-header's parent
-// .push-content has `will-change: transform` (push-menu.scss, for the mobile
-// slide animation), which makes it the containing block for this `position:
-// fixed` header instead of the viewport. .push-content itself already carries
-// `margin-left: $sidebar-width` on desktop (main.scss), so `left` here is
-// relative to that already-shifted box — using $sidebar-width again would
-// double the offset and leave a gap between the sidebar and the header.
+// The header needs no menu toggle and starts to the right of the fixed sidebar.
+// `.pushed` is repeated so a leftover open state (resize without reload) cannot
+// shift it.
 @media (min-width: $breakpoint-desktop) {
   .main-header,
   .main-header.pushed {
-    left: 0;
-    right: 0;
+    left: $sidebar-width;
     width: auto;
+    transform: none;
   }
 
   .navigation-controls {

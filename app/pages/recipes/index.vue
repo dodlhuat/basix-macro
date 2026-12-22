@@ -44,7 +44,7 @@
           <span v-if="recipe.description" class="recipe-list__item-desc">{{ recipe.description }}</span>
           <span class="recipe-list__item-servings">
             <AppIcon name="group" size="0.8rem" />
-            {{ $t('recipes.servings', { n: recipe.servings }) }}
+            {{ $t('recipes.servings', recipe.servings) }}
           </span>
         </div>
         <AppIcon name="chevron_right" size="1.125rem" class="recipe-list__item-arrow" />
@@ -77,7 +77,7 @@
   <!-- FAB -->
   <Teleport to="body">
     <button
-      class="recipe-list__fab"
+      class="recipe-list__fab app-fab"
       :aria-label="$t('recipes.create')"
       @click="navigateTo('/recipes/add')"
     >
@@ -157,7 +157,7 @@ onMounted(async () => {
 
 .recipe-list__search {
   position: sticky;
-  top: 0;
+  top: var(--app-header-height);
   z-index: 10;
   padding: calc(#{$spacing} * 0.5) 0 calc(#{$spacing} * 0.25);
   background: var(--background);
@@ -356,7 +356,7 @@ onMounted(async () => {
     0 1px 4px rgba(0, 0, 0, 0.12);
   animation: fabPop 400ms $ease-out-soft 200ms both;
   transition: transform $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-  z-index: 50;
+  z-index: 7;
 
   &:hover,
   &:focus-visible {

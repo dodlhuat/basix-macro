@@ -3,7 +3,17 @@
     <div class="onboarding__header">
       <h1 class="onboarding__title">BasixMacro</h1>
       <p class="onboarding__subtitle">{{ $t('onboarding.subtitle') }}</p>
-      <p class="onboarding__account-hint">
+      <!-- Admin-created accounts have no profile yet: say that the login worked. -->
+      <div v-if="authStore.isAuthenticated" class="alert alert-info onboarding__session" role="status">
+        <strong class="onboarding__session-user">{{ $t('onboarding.signedInAs', { email: authStore.user?.email }) }}</strong>
+        <p class="onboarding__session-text">{{ $t('onboarding.noProfileYet') }}</p>
+        <button
+          type="button"
+          class="button button-outline button-sm onboarding__session-logout"
+          @click="authStore.logout()"
+        >{{ $t('settings.account.logoutButton') }}</button>
+      </div>
+      <p v-else class="onboarding__account-hint">
         {{ $t('onboarding.hasAccount') }}
         <NuxtLink to="/login" class="onboarding__account-link">{{ $t('onboarding.hasAccountLink') }}</NuxtLink>
       </p>
@@ -210,6 +220,8 @@ definePageMeta({ layout: false })
 const { calculate, calcMacros } = useCalorieCalculator()
 const userStore = useUserStore()
 const weightStore = useWeightStore()
+const authStore = useAuthStore()
+const syncStore = useSyncStore()
 const router = useRouter()
 const { t } = useI18n()
 
@@ -351,8 +363,11 @@ async function finish() {
     sync_status: 'local',
   })
 
-  const today = now.slice(0, 10)
+  const today = toLocalDateStr(new Date())
   await weightStore.addEntry(form.weight_kg, today)
+
+  // Upload right away: until the account has a profile, every other device ends up here too.
+  if (authStore.isAuthenticated) void syncStore.syncNow()
 
   await router.replace('/')
 }
@@ -409,6 +424,33 @@ async function finish() {
     &:active {
       opacity: 0.7;
     }
+  }
+
+  &__session {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc($spacing * 0.375);
+    margin-top: $spacing;
+    text-align: left;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+  }
+
+  &__session-user {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  &__session-text {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  &__session-logout {
+    min-height: 2.75rem;
+    margin: calc($spacing * 0.25) 0 0;
   }
 
   .stepper {

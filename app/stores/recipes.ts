@@ -89,6 +89,7 @@ export const useRecipesStore = defineStore('recipes', () => {
   async function createRecipeWithIngredients(
     name: string,
     ingredients: { food_item_id: string, amount_g: number }[],
+    details: { servings?: number, description?: string } = {},
   ): Promise<string> {
     const { db } = await import('../../db')
     const now = new Date().toISOString()
@@ -98,7 +99,8 @@ export const useRecipesStore = defineStore('recipes', () => {
       await db.recipes.add({
         id,
         name,
-        servings: 1,
+        servings: details.servings ?? 1,
+        description: details.description,
         created_at: now,
         updated_at: now,
         sync_status: 'local',
