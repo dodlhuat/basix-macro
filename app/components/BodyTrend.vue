@@ -1,41 +1,47 @@
-<!-- A body measurement over time (weight, body fat): period filter and chart. -->
+<!-- A body measurement (weight, body fat) in one card: the current value, then its history. -->
 <template>
   <section class="body-trend app-card" :aria-label="label">
-    <div class="chips body-trend__periods" role="group" :aria-label="$t('chart.period')">
-      <button
-        v-for="option in PERIODS"
-        :key="option.key"
-        type="button"
-        class="chip clickable"
-        :class="{ selected: period === option.days }"
-        :aria-pressed="period === option.days"
-        @click="period = option.days"
-      >
-        {{ $t(`chart.periods.${option.key}`) }}
-      </button>
+    <div class="body-trend__current" role="group" :aria-label="currentLabel">
+      <slot name="current" />
     </div>
 
-    <slot />
+    <div v-if="entries.length || loading" class="body-trend__history">
+      <div class="chips body-trend__periods" role="group" :aria-label="$t('chart.period')">
+        <button
+          v-for="option in PERIODS"
+          :key="option.key"
+          type="button"
+          class="chip clickable"
+          :class="{ selected: period === option.days }"
+          :aria-pressed="period === option.days"
+          @click="period = option.days"
+        >
+          {{ $t(`chart.periods.${option.key}`) }}
+        </button>
+      </div>
 
-    <TrendChart
-      v-if="shown.length"
-      kind="line"
-      :points="points"
-      :average="averages"
-      :max-gap-days="weekly ? 14 : undefined"
-      :from="from"
-      :to="today"
-      :label="label"
-      :summary="summary"
-      :table="table"
-    />
-    <div v-else-if="loading" class="body-trend__loading skeleton-delayed" :class="{ 'body-trend__loading--weekly': weekly }" aria-busy="true" role="status" :aria-label="$t('common.loading')">
-      <span class="skeleton body-trend__skeleton" aria-hidden="true" />
+      <TrendChart
+        v-if="shown.length"
+        kind="line"
+        :points="points"
+        :average="averages"
+        :max-gap-days="weekly ? 14 : undefined"
+        :from="from"
+        :to="today"
+        :label="label"
+        :summary="summary"
+        :table="table"
+        :idle="overview"
+      />
+      <div v-else-if="loading" class="body-trend__loading skeleton-delayed" :class="{ 'body-trend__loading--weekly': weekly }" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+        <span class="skeleton body-trend__skeleton" aria-hidden="true" />
+      </div>
+      <div v-else class="body-trend__empty">
+        <AppIcon name="show_chart" size="1.5rem" />
+        <span>{{ $t('chart.emptyPeriod') }}</span>
+      </div>
     </div>
-    <div v-else class="body-trend__empty">
-      <AppIcon name="show_chart" size="1.5rem" />
-      <span>{{ $t(entries.length ? 'chart.emptyPeriod' : 'chart.empty') }}</span>
-    </div>
+    <p v-else class="body-trend__hint">{{ $t('chart.empty') }}</p>
   </section>
 </template>
 
@@ -46,6 +52,8 @@ const props = defineProps<{
   entries: { date: string, value: number }[]
   unit: string
   label: string
+  /** Names the block with the current value. */
+  currentLabel: string
   /** Draws the weekly average over the single values. */
   weekly?: boolean
   /** The entries are on their way: no entries does not mean there are none. */
@@ -103,6 +111,12 @@ const points = computed<TrendPoint[]>(() => {
   })
 })
 
+/** What the chart covers, until a point is chosen: the current value stands above. */
+const overview = computed(() => ({
+  title: from.value === today ? shortDay(today) : `${shortDay(from.value)} – ${shortDay(today)}`,
+  text: t('chart.count', { n: shown.value.length }, shown.value.length),
+}))
+
 const summary = computed(() => {
   const list = shown.value
   if (!list.length) return ''
@@ -131,30 +145,43 @@ const table = computed(() => props.weekly && shown.value.length > TABLE_LIMIT
 @use "~/assets/scss/variables" as *;
 
 .body-trend {
-  // Less at the sides: the chart and the period chips need the width.
+  // Less at the sides: the chart and the period chips need the width. Text gets the
+  // rest back through --inset, so everything starts on one line.
+  --inset: calc(var(--app-card-pad) * 0.375);
   padding: var(--app-card-pad) calc(var(--app-card-pad) * 0.625);
+}
+
+.body-trend__current {
+  padding-inline: var(--inset);
+  container: body-current / inline-size;
+}
+
+.body-trend__history {
+  margin-top: var(--app-card-pad);
+  padding-top: calc(#{$spacing} * 0.875);
+  border-top: 1px solid var(--divider);
 }
 
 .body-trend__periods {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem 0.25rem;
   margin-bottom: calc(#{$spacing} * 0.875);
+  padding-inline: var(--inset);
 
   .chip {
+    margin: 0;
     padding-inline: 0.625rem;
   }
 }
 
-// About as tall as the chart with its detail line and legend.
+// About as tall as the chart with its readout (and legend).
 .body-trend__loading {
   display: flex;
-  min-height: 16.125rem;
-  padding: 0 calc(#{$spacing} * 0.375);
+  min-height: 15.125rem;
+  padding: 0 var(--inset);
 
-  // With the weekly change above the chart.
-  &--weekly { min-height: 20.75rem; }
+  &--weekly { min-height: 16.75rem; }
 }
 
 .body-trend__skeleton { flex: 1; }
@@ -169,6 +196,14 @@ const table = computed(() => props.weekly && shown.value.length > TABLE_LIMIT
   padding: 0 $spacing;
   text-align: center;
   font-size: var(--fs-sm);
+  color: var(--secondary-text);
+}
+
+.body-trend__hint {
+  margin: calc(#{$spacing} * 0.625) 0 0;
+  padding-inline: var(--inset);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
   color: var(--secondary-text);
 }
 </style>

@@ -1,53 +1,58 @@
 <template>
   <div class="weight page-content">
-    <!-- ─── Hero: current weight ─────────────────────────────────────────────── -->
-    <section
-      class="weight__hero app-card"
-      :aria-label="$t('weight.currentLabel')"
+    <!-- ─── Current weight, daily values and weekly average ──────────────────── -->
+    <BodyTrend
+      class="weight__overview"
+      :entries="trendEntries"
+      unit="kg"
+      :label="$t('weight.chartLabel')"
+      :current-label="$t('weight.currentLabel')"
+      :loading="isLoading"
+      weekly
     >
-      <template v-if="latestEntry">
-        <div class="weight__hero-body">
-          <div class="weight__current">
-            <span class="weight__current-value">{{ formatNumber(latestEntry.weight_kg, locale, 1) }}</span>
-            <span class="weight__current-unit">kg</span>
+      <template #current>
+        <template v-if="latestEntry">
+          <p class="weight__eyebrow">{{ currentDate }}</p>
+          <div class="weight__hero-body">
+            <div class="weight__current">
+              <span class="weight__current-value">{{ formatNumber(latestEntry.weight_kg, locale, 1) }}</span>
+              <span class="weight__current-unit">kg</span>
+            </div>
+            <div class="weight__hero-meta">
+              <span
+                v-if="bmi"
+                class="badge"
+                :class="bmiBadgeClass"
+                :aria-label="$t('weight.bmiAria', { value: formatNumber(bmi.value, locale, 1), label: bmiLabel })"
+              >
+                BMI {{ formatNumber(bmi.value, locale, 1) }} · {{ bmiLabel }}
+              </span>
+              <WeightDelta v-if="heroDelta !== null" :delta-kg="heroDelta" :text="deltaDisplay" />
+            </div>
           </div>
-          <div class="weight__hero-meta">
-            <span
-              v-if="bmi"
-              class="badge"
-              :class="bmiBadgeClass"
-              :aria-label="$t('weight.bmiAria', { value: formatNumber(bmi.value, locale, 1), label: bmiLabel })"
-            >
-              BMI {{ formatNumber(bmi.value, locale, 1) }} · {{ bmiLabel }}
-            </span>
-            <WeightDelta v-if="heroDelta !== null" :delta-kg="heroDelta" :text="deltaDisplay" />
+          <div v-if="weeklyTrendDelta" class="weight__weekly-trend">
+            <WeightDelta :delta-kg="weeklyTrendDelta.kg" :text="weeklyTrendDisplay" />
+            <span class="weight__weekly-trend-label">{{ $t('weight.weeklyTrendVsPrev') }}</span>
           </div>
-        </div>
+        </template>
+        <template v-else-if="isLoading">
+          <p class="weight__eyebrow skeleton-delayed" aria-hidden="true"><SkeletonLine class="weight__eyebrow-skel" /></p>
+          <div class="weight__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+            <div class="weight__current">
+              <SkeletonLine class="weight__current-value" />
+            </div>
+            <div class="weight__hero-meta">
+              <SkeletonLine v-for="line in 2" :key="line" class="weight__skel-meta" />
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="weight__hero-empty">
+            <AppIcon name="monitor_weight" size="2rem" />
+            <p>{{ $t('weight.noEntry') }}</p>
+          </div>
+        </template>
       </template>
-      <template v-else-if="isLoading">
-        <div class="weight__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
-          <div class="weight__current">
-            <SkeletonLine class="weight__current-value" />
-          </div>
-          <div class="weight__hero-meta">
-            <SkeletonLine v-for="line in 2" :key="line" class="weight__skel-meta" />
-          </div>
-        </div>
-      </template>
-      <template v-else>
-        <div class="weight__hero-empty">
-          <AppIcon name="monitor_weight" size="2rem" />
-          <p>{{ $t('weight.noEntry') }}</p>
-        </div>
-      </template>
-    </section>
-
-    <!-- ─── Chart: daily values and weekly average ──────────────────────────── -->
-    <BodyTrend :entries="trendEntries" unit="kg" :label="$t('weight.chartLabel')" :loading="isLoading" weekly>
-      <div v-if="weeklyTrendDelta" class="weight__weekly-trend">
-        <WeightDelta :delta-kg="weeklyTrendDelta.kg" :text="weeklyTrendDisplay" />
-        <span class="weight__weekly-trend-label">{{ $t('weight.weeklyTrendVsPrev') }}</span>
-      </div>
     </BodyTrend>
 
     <!-- ─── Add entry form ───────────────────────────────────────────────────── -->
@@ -247,6 +252,10 @@ const deltaDisplay = computed(() => heroDelta.value === null ? '' : formatKgDelt
 
 const formatKgDelta = (kg: number) => `${formatDelta(kg, locale.value)}\u00a0kg`
 
+const currentDate = computed(() => latestEntry.value
+  ? formatDay(latestEntry.value.date, locale.value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  : '')
+
 // ─── Weekly trend indicator ─────────────────────────────────────────────────────
 
 const weeklyTrendDelta = computed<{ kg: number; percent: number | null } | null>(() => {
@@ -424,8 +433,7 @@ onMounted(async () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .weight__hero,
-  .body-trend,
+  .weight__overview,
   .weight__form,
   .weight__history,
   .weight__item {
@@ -442,11 +450,21 @@ onMounted(async () => {
   padding-bottom: calc(#{$spacing} * 3);
 }
 
-// ─── Hero ─────────────────────────────────────────────────────────────────────
+// ─── Current value ────────────────────────────────────────────────────────────
 
-.weight__hero {
-  padding: var(--app-card-pad);
+.weight__overview {
   animation: fadeSlideUp 500ms $ease-out-soft both;
+}
+
+.weight__eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--secondary-text);
+}
+
+.weight__eyebrow-skel {
+  --skeleton-width: 8rem;
 }
 
 // BMI and change drop below the weight when both do not fit beside it.
@@ -492,6 +510,22 @@ onMounted(async () => {
   padding-top: 0.25rem;
 }
 
+// Too narrow for two columns: the badges follow the value in one row.
+@container body-current (max-width: 19rem) {
+  .weight__hero-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    margin-left: 0;
+    padding-top: 0;
+  }
+
+  .weight__hero-body {
+    gap: calc(#{$spacing} * 0.625);
+  }
+}
+
 .weight__current-value.skeleton-line {
   --skeleton-width: 2.75em;
 }
@@ -524,7 +558,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   align-items: baseline;
   gap: calc(#{$spacing} * 0.5);
-  padding: 0 calc(#{$spacing} * 0.375) calc(#{$spacing} * 0.75);
+  margin-top: calc(#{$spacing} * 0.75);
 }
 
 .weight__weekly-trend-label {
@@ -538,7 +572,7 @@ onMounted(async () => {
 
 // One rhythm from the heading to the button.
 .weight__form {
-  animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
+  animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
 }
 
 .weight__form-row {
@@ -592,7 +626,7 @@ onMounted(async () => {
 // ─── History ──────────────────────────────────────────────────────────────────
 
 .weight__history {
-  animation: fadeSlideUp 500ms $ease-out-soft 360ms both;
+  animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
 
 

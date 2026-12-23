@@ -518,23 +518,17 @@
       "bulk": "Zunehmen"
     },
     "goalDesc": {
-      "cut": "500 g Fettverlust pro Woche. Empfohlen für max. 12 Wochen, dann Diätpause.",
-      "lightCut": "250 g Fettverlust pro Woche. Schonend, gut für Einsteiger, bis zu 20 Wochen.",
-      "maintain": "Kalorienbedarf exakt decken. Gewicht und Muskelmasse stabil halten.",
-      "leanBulk": "250 g Muskelaufbau pro Woche bei minimaler Fettzunahme. Empfohlen 8–16 Wochen.",
-      "bulk": "500 g Gewichtszunahme pro Woche, maximaler Muskelaufbau. Empfohlen 8–12 Wochen."
+      "cut": "0,5 kg pro Woche weniger. Höchstens 12 Wochen am Stück.",
+      "lightCut": "0,25 kg pro Woche weniger. Schonend, bis 20 Wochen.",
+      "maintain": "Gewicht und Muskeln bleiben stabil.",
+      "leanBulk": "0,25 kg pro Woche mehr. 8 bis 16 Wochen.",
+      "bulk": "0,5 kg pro Woche mehr. 8 bis 12 Wochen."
     },
     "offer": {
       "title": "Neues Ziel: {kcal} kcal",
       "current": "Im Feld stehen noch {kcal} kcal.",
       "apply": "Übernehmen",
       "applied": "{kcal} kcal übernommen. Noch speichern."
-    },
-    "goalTerms": {
-      "cut": "Cut",
-      "lightCut": "Leichter Cut",
-      "leanBulk": "Lean Bulk",
-      "bulk": "Bulk"
     }
   },
   "onboarding": {
@@ -902,6 +896,7 @@
       "all": "Alles"
     },
     "weekAverage": "Wochenschnitt {value}",
+    "count": "{n} Eintrag | {n} Einträge",
     "weekFrom": "Woche ab",
     "value": "Wert",
     "empty": "Sobald du Werte einträgst, erscheint hier dein Verlauf.",

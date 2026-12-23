@@ -8,21 +8,21 @@
   is ever stretched.
 -->
 <template>
-  <div class="trend-chart" :class="`trend-chart--${kind}`">
+  <div class="trend-chart" :class="[`trend-chart--${kind}`, { 'trend-chart--quiet': idle }]">
     <!-- Always the same height, so choosing a day never moves the chart -->
     <div class="trend-chart__readout">
-      <template v-if="active">
+      <template v-if="readout">
         <p class="trend-chart__when">
-          <span>{{ active.title }}</span>
-          <span v-if="active.status" class="trend-chart__status" :class="`trend-chart__status--${active.status}`">
-            <AppIcon :name="STATUS_ICON[active.status]" size="0.875rem" />
-            {{ $t(`status.${active.status}`) }}
+          <span>{{ readout.title }}</span>
+          <span v-if="readout.status" class="trend-chart__status" :class="`trend-chart__status--${readout.status}`">
+            <AppIcon :name="STATUS_ICON[readout.status]" size="0.875rem" />
+            {{ $t(`status.${readout.status}`) }}
           </span>
         </p>
-        <p class="trend-chart__value">{{ active.text }}</p>
+        <p class="trend-chart__value" :class="{ 'trend-chart__value--idle': !chosen }">{{ readout.text }}</p>
         <div class="trend-chart__foot">
-          <p v-for="line in active.details" :key="line" class="trend-chart__detail">{{ line }}</p>
-          <NuxtLink v-if="active.href" :to="active.href" class="trend-chart__link">
+          <p v-for="line in readout.details" :key="line" class="trend-chart__detail">{{ line }}</p>
+          <NuxtLink v-if="readout.href" :to="readout.href" class="trend-chart__link">
             {{ $t('chart.showDay') }}
             <AppIcon name="chevron_right" size="1rem" />
           </NuxtLink>
@@ -60,7 +60,7 @@
         </g>
         <text v-for="tick in dateTicks" :key="tick.date" :x="tick.x" :y="HEIGHT - 4" class="trend-chart__axis trend-chart__axis--x">{{ tick.text }}</text>
 
-        <rect v-if="cursor" :x="cursor.x - cursor.w / 2" :y="TOP" :width="cursor.w" :height="BOTTOM - TOP" rx="3" class="trend-chart__cursor" />
+        <rect v-if="cursor && chosen" :x="cursor.x - cursor.w / 2" :y="TOP" :width="cursor.w" :height="BOTTOM - TOP" rx="3" class="trend-chart__cursor" />
 
         <g v-if="kind === 'bar'" :key="`${from}-${points.length}`" class="trend-chart__bars">
           <rect
@@ -155,6 +155,8 @@ const props = defineProps<{
   summary: string
   table: { head: string[], rows: string[][] }
   goal?: { value: number, label: string }
+  /** Shown until the user picks a point. Without it the latest point is read out. */
+  idle?: { title: string, text: string }
   /** Weekly averages, drawn as the strong line over the daily values. */
   average?: { date: string, value: number }[]
   /** Lines are not drawn across longer breaks than this, so that gaps show. */
@@ -305,6 +307,9 @@ watch(() => [props.from, props.to, props.points.length], () => {
 const activeIndex = computed(() => Math.min(hovered.value ?? selected.value ?? latest.value, props.points.length - 1))
 const active = computed(() => props.points[activeIndex.value])
 
+const chosen = computed(() => !props.idle || hovered.value !== null || selected.value !== null)
+const readout = computed<Partial<TrendPoint> | undefined>(() => chosen.value ? active.value : props.idle)
+
 const valueText = computed(() => {
   const p = active.value
   if (!p) return ''
@@ -336,6 +341,12 @@ function onPointerMove(event: PointerEvent) {
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7 }
 
 function onKeydown(event: KeyboardEvent) {
+  // Back to the overview.
+  if (event.key === 'Escape' && props.idle && chosen.value) {
+    event.preventDefault()
+    selected.value = hovered.value = null
+    return
+  }
   const last = props.points.length - 1
   let next: number
   if (event.key === 'Home') next = 0
@@ -380,6 +391,34 @@ const legend = computed(() => {
 // No status and no link here, so less room is needed.
 .trend-chart--line .trend-chart__readout {
   min-height: 4.25rem;
+}
+
+// Next to a headline value: two compact lines, value and details side by side.
+.trend-chart--line.trend-chart--quiet .trend-chart__readout {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  min-height: 3.25rem;
+
+  .trend-chart__when {
+    flex-basis: 100%;
+    line-height: 1.25rem;
+  }
+
+  .trend-chart__value {
+    font-size: var(--fs-lg);
+    line-height: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .trend-chart__value--idle {
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--secondary-text);
+  }
 }
 
 .trend-chart__when {

@@ -15,7 +15,7 @@
             </div>
           </div>
           <div class="activity__hero-meta">
-            <span v-if="todayCount > 0" class="badge badge-warning">
+            <span v-if="todayCount > 0" class="badge">
               {{ todayCount }} {{ todayCount === 1 ? $t('activity.entryToday') : $t('activity.entriesToday') }}
             </span>
             <span v-if="latestEntry" class="activity__latest">
@@ -387,10 +387,6 @@ onMounted(() => track(activityStore.loadEntries))
 }
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
-// Static warm wash (not category-driven like weight/body-fat) — activity
-// logging has no "good/bad" health category, so the tint just signals
-// "energy" rather than a status judgement.
-
 .activity__hero {
   padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft both;
@@ -421,7 +417,7 @@ onMounted(() => track(activityStore.loadEntries))
 }
 
 .activity__eyebrow-icon {
-  color: var(--macro-calories-text);
+  color: var(--secondary-text);
 }
 
 .activity__value-row {
@@ -583,7 +579,7 @@ onMounted(() => track(activityStore.loadEntries))
 .activity__item-kcal {
   font-size: var(--fs-base);
   font-weight: 700;
-  color: var(--macro-calories-text);
+  color: var(--primary-text);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }

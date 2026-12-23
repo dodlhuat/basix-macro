@@ -1,55 +1,58 @@
 <template>
   <div class="body-fat page-content">
-    <!-- ─── Hero: result or empty state ───────────────────────────────────────── -->
-    <section
-      class="body-fat__hero app-card"
-      :aria-label="$t('bodyFat.resultLabel')"
+    <!-- ─── Result (preview or latest entry) and history ───────────────────────── -->
+    <BodyTrend
+      class="body-fat__overview"
+      :entries="trendEntries"
+      unit="%"
+      :label="$t('bodyFat.chartLabel')"
+      :current-label="$t('bodyFat.resultLabel')"
+      :loading="isLoading"
     >
-      <template v-if="displayResult">
-        <div class="body-fat__hero-body">
-          <div class="body-fat__value-group">
-            <span class="body-fat__eyebrow">{{ $t('bodyFat.title') }}</span>
-            <div class="body-fat__value-row">
-              <span class="body-fat__value">{{ formatNumber(displayResult.value, locale, 1) }}</span>
-              <span class="body-fat__unit">%</span>
+      <template #current>
+        <template v-if="displayResult">
+          <div class="body-fat__hero-body">
+            <div class="body-fat__value-group">
+              <span class="body-fat__eyebrow">{{ eyebrow }}</span>
+              <div class="body-fat__value-row">
+                <span class="body-fat__value">{{ formatNumber(displayResult.value, locale, 1) }}</span>
+                <span class="body-fat__unit">%</span>
+              </div>
+            </div>
+            <div class="body-fat__hero-meta">
+              <span
+                class="badge"
+                :class="badgeClass"
+                :aria-label="$t('bodyFat.categoryAria', { label: resultLabel })"
+              >
+                {{ resultLabel }}
+              </span>
+              <span v-if="result && !justSaved" class="body-fat__preview-tag">
+                {{ $t('bodyFat.previewTag') }}
+              </span>
+              <span v-else-if="heroDelta !== null" class="badge" :class="deltaBadgeClass(heroDelta)">
+                <span class="body-fat__sr">{{ $t('common.deltaVsPrevious') }}</span>
+                {{ deltaDisplay }}
+              </span>
             </div>
           </div>
-          <div class="body-fat__hero-meta">
-            <span
-              class="badge"
-              :class="badgeClass"
-              :aria-label="$t('bodyFat.categoryAria', { label: resultLabel })"
-            >
-              {{ resultLabel }}
-            </span>
-            <span v-if="result && !justSaved" class="body-fat__preview-tag">
-              {{ $t('bodyFat.previewTag') }}
-            </span>
-            <span
-              v-else-if="heroDelta !== null"
-              class="body-fat__delta"
-              :class="deltaClass"
-            >
-              {{ deltaDisplay }}
-            </span>
+        </template>
+        <template v-else-if="isLoading">
+          <div class="body-fat__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+            <div class="body-fat__value-group">
+              <SkeletonLine class="body-fat__eyebrow" />
+              <SkeletonLine class="body-fat__value" />
+            </div>
           </div>
-        </div>
-      </template>
-      <template v-else-if="isLoading">
-        <div class="body-fat__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
-          <div class="body-fat__value-group">
-            <SkeletonLine class="body-fat__eyebrow" />
-            <SkeletonLine class="body-fat__value" />
+        </template>
+        <template v-else>
+          <div class="body-fat__hero-empty">
+            <AppIcon name="monitor_weight" size="2rem" />
+            <p>{{ $t('bodyFat.notCalculated') }}</p>
           </div>
-        </div>
+        </template>
       </template>
-      <template v-else>
-        <div class="body-fat__hero-empty">
-          <AppIcon name="monitor_weight" size="2rem" />
-          <p>{{ $t('bodyFat.notCalculated') }}</p>
-        </div>
-      </template>
-    </section>
+    </BodyTrend>
 
     <!-- ─── No profile fallback ───────────────────────────────────────────────── -->
     <div v-if="!userStore.user && !isLoading" class="body-fat__no-profile">
@@ -64,8 +67,6 @@
     </div>
 
     <template v-else-if="userStore.user">
-
-      <BodyTrend :entries="trendEntries" unit="%" :label="$t('bodyFat.chartLabel')" :loading="isLoading" />
 
       <!-- ─── Input form ─────────────────────────────────────────────────────── -->
       <section class="body-fat__form app-card" :aria-label="$t('bodyFat.measurements')">
@@ -231,7 +232,7 @@
               <span class="body-fat__item-value">
                 {{ formatNumber(entry.body_fat_percent, locale, 1) }}<span class="body-fat__item-unit"> %</span>
               </span>
-              <span v-if="entryDelta(idx) !== null" class="badge" :class="entryDeltaBadgeClass(idx)">
+              <span v-if="entryDelta(idx) !== null" class="badge" :class="deltaBadgeClass(entryDelta(idx))">
                 <span class="body-fat__sr">{{ $t('common.deltaVsPrevious') }}</span>
                 {{ entryDeltaDisplay(idx) }}
               </span>
@@ -427,6 +428,11 @@ async function handleSave() {
 
 onBeforeUnmount(() => clearTimeout(savedNoteTimer))
 
+// The date belongs to the saved entry; a preview has none.
+const eyebrow = computed(() => !result.value && latestEntry.value
+  ? `${t('bodyFat.title')} · ${formatDay(latestEntry.value.date, locale.value, { day: 'numeric', month: 'short', year: 'numeric' })}`
+  : t('bodyFat.title'))
+
 // ─── Hero gradient + badge ────────────────────────────────────────────────────
 
 const badgeClass = computed(() => {
@@ -456,14 +462,6 @@ const heroDelta = computed<number | null>(() => {
 const deltaDisplay = computed(() => {
   const d = heroDelta.value
   return d === null ? '' : `${formatDelta(d, locale.value)}\u00a0%`
-})
-
-const deltaClass = computed(() => {
-  const d = heroDelta.value
-  if (d === null || d === 0) return 'body-fat__delta--neutral'
-  // Declining body fat % is the desired direction — same "down is good"
-  // polarity as the weight page's delta indicator.
-  return d < 0 ? 'body-fat__delta--down' : 'body-fat__delta--up'
 })
 
 // ─── Category reference table ─────────────────────────────────────────────────
@@ -531,10 +529,9 @@ function entryDeltaDisplay(idx: number): string {
   return d === null ? '' : `${formatDelta(d, locale.value)}\u00a0%`
 }
 
-function entryDeltaBadgeClass(idx: number): string {
-  const d = entryDelta(idx)
+function deltaBadgeClass(d: number | null): string {
   if (d === null || d === 0) return ''
-  // Declining body fat % = good, same polarity as the hero delta above.
+  // Declining body fat % = good.
   return d < 0 ? 'badge-success' : 'badge-error'
 }
 
@@ -644,9 +641,8 @@ onMounted(() => track(() => Promise.all([userStore.loadUser(), bodyFatStore.load
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .body-fat__hero,
+  .body-fat__overview,
   .body-fat__no-profile,
-  .body-trend,
   .body-fat__form,
   .body-fat__info,
   .body-fat__table-section,
@@ -674,8 +670,7 @@ onMounted(() => track(() => Promise.all([userStore.loadUser(), bodyFatStore.load
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
-.body-fat__hero {
-  padding: var(--app-card-pad);
+.body-fat__overview {
   animation: fadeSlideUp 500ms $ease-out-soft both;
 }
 
@@ -744,16 +739,6 @@ onMounted(() => track(() => Promise.all([userStore.loadUser(), bodyFatStore.load
   padding: 0.15rem 0.55rem;
 }
 
-.body-fat__delta {
-  font-size: var(--fs-base-sm);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-
-  &--down    { color: var(--app-success-text); }
-  &--up      { color: var(--error); }
-  &--neutral { color: var(--secondary-text); }
-}
-
 .body-fat__value.skeleton-line {
   --skeleton-width: 2.25em;
 }
@@ -794,7 +779,7 @@ onMounted(() => track(() => Promise.all([userStore.loadUser(), bodyFatStore.load
 
 .body-fat__form {
   padding: var(--app-card-pad);
-  animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
+  animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
 }
 
 // Height info chip

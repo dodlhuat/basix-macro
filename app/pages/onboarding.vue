@@ -134,26 +134,8 @@
 
       <!-- Step 4: Goal + Result -->
       <div v-show="currentStep === 3" class="onboarding__step">
-        <h2>{{ $t('onboarding.step4Title') }}</h2>
-        <div class="goal-options">
-          <button
-            v-for="g in goalOptions"
-            :key="g.value"
-            type="button"
-            class="goal-option"
-            :class="{ 'goal-option--selected': form.goal === g.value }"
-            :aria-pressed="form.goal === g.value"
-            @click="form.goal = g.value"
-          >
-            <span class="goal-option__label">
-              {{ g.label }}
-              <span v-if="g.term" class="goal-option__term">{{ g.term }}</span>
-            </span>
-            <div class="goal-option__desc-wrap">
-              <span class="goal-option__desc">{{ g.desc }}</span>
-            </div>
-          </button>
-        </div>
+        <h2 id="goal-title">{{ $t('onboarding.step4Title') }}</h2>
+        <GoalPicker v-model="form.goal" labelledby="goal-title" />
 
         <div v-if="calculatedMacros" class="onboarding__result app-card">
           <p class="onboarding__result-title">{{ $t('onboarding.yourDailyNeeds') }}</p>
@@ -293,14 +275,6 @@ const activityOptions = computed(() => [
   { value: 'moderate' as const,    label: t('profile.activity.moderate'),  desc: t('profile.activityDesc.moderate'),  icon: 'directions_run' },
   { value: 'active' as const,      label: t('profile.activity.active'),    desc: t('profile.activityDesc.active'),    icon: 'fitness_center' },
   { value: 'very_active' as const, label: t('profile.activity.veryActive'),desc: t('profile.activityDesc.veryActive'),icon: 'sports' },
-])
-
-const goalOptions = computed(() => [
-  { value: 'cut' as const,       label: t('profile.goals.cut'),      desc: t('profile.goalDesc.cut'), term: t('profile.goalTerms.cut') },
-  { value: 'light_cut' as const, label: t('profile.goals.lightCut'), desc: t('profile.goalDesc.lightCut'), term: t('profile.goalTerms.lightCut') },
-  { value: 'maintain' as const,  label: t('profile.goals.maintain'), desc: t('profile.goalDesc.maintain') },
-  { value: 'lean_bulk' as const, label: t('profile.goals.leanBulk'), desc: t('profile.goalDesc.leanBulk'), term: t('profile.goalTerms.leanBulk') },
-  { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk'), term: t('profile.goalTerms.bulk') },
 ])
 
 const calculatedMacros = computed(() => {
@@ -779,83 +753,6 @@ async function finish() {
     .button {
       flex: 1;
     }
-  }
-}
-
-.goal-options {
-  display: flex;
-  flex-direction: column;
-  gap: calc($spacing * 0.375);
-}
-
-.goal-option {
-  display: flex;
-  flex-direction: column;
-  padding: calc($spacing * 0.65) calc($spacing * 0.75);
-  border-radius: var(--app-control-radius);
-  border: 1.5px solid var(--app-input-border);
-  background: var(--primary-bg);
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-  color: inherit;
-  -webkit-tap-highlight-color: transparent;
-  transition: border-color $duration-base $ease-standard, background $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-
-  &:active {
-    transform: scale(0.99);
-  }
-
-  &__term {
-    margin-left: 0.35em;
-    font-size: var(--fs-xs);
-    font-weight: 500;
-    color: var(--secondary-text);
-  }
-
-  &__label {
-    font-size: var(--fs-base-sm);
-    font-weight: 600;
-    color: var(--primary-text);
-    transition: color $duration-base $ease-standard;
-  }
-
-  /* Grid-row expand trick: desc collapses to 0 height without max-height hacks */
-  &__desc-wrap {
-    display: grid;
-    grid-template-rows: 0fr;
-    margin-top: 0;
-    transition: grid-template-rows $duration-slow $ease-standard, margin-top $duration-slow $ease-standard;
-  }
-
-  &__desc {
-    overflow: hidden;
-    min-height: 0;
-    font-size: var(--fs-xs);
-    color: var(--secondary-text);
-    line-height: 1.4;
-  }
-
-  &--selected {
-    border-color: var(--accent-color);
-    background: var(--accent-color-tint);
-    box-shadow: 0 0 0 0.5px var(--accent-color);
-
-    .goal-option__label {
-      color: var(--app-accent-text);
-    }
-
-    .goal-option__desc-wrap {
-      grid-template-rows: 1fr;
-      margin-top: 4px;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .goal-option,
-  .goal-option__desc-wrap {
-    transition: none;
   }
 }
 </style>

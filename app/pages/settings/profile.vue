@@ -57,27 +57,9 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
           </div>
         </div>
 
-        <div class="form-group">
-          <label id="goal-label">{{ $t('profile.goal') }}</label>
-          <div class="goal-options" role="group" aria-labelledby="goal-label">
-            <button
-              v-for="g in goalOptions"
-              :key="g.value"
-              type="button"
-              class="goal-option"
-              :class="{ 'goal-option--selected': form.goal === g.value }"
-              :aria-pressed="form.goal === g.value"
-              @click="form.goal = g.value"
-            >
-              <span class="goal-option__label">
-              {{ g.label }}
-              <span v-if="g.term" class="goal-option__term">{{ g.term }}</span>
-            </span>
-              <div class="goal-option__desc-wrap">
-                <span class="goal-option__desc">{{ g.desc }}</span>
-              </div>
-            </button>
-          </div>
+        <div class="profile__goal">
+          <p id="goal-label" class="profile__label">{{ $t('profile.goal') }}</p>
+          <GoalPicker v-model="form.goal" labelledby="goal-label" />
         </div>
       </div>
 
@@ -196,14 +178,6 @@ const activityOptions = computed(() => [
   { value: 'very_active' as const, label: t('profile.activity.veryActive') },
 ])
 
-const goalOptions = computed(() => [
-  { value: 'cut' as const,       label: t('profile.goals.cut'),      desc: t('profile.goalDesc.cut'), term: t('profile.goalTerms.cut') },
-  { value: 'light_cut' as const, label: t('profile.goals.lightCut'), desc: t('profile.goalDesc.lightCut'), term: t('profile.goalTerms.lightCut') },
-  { value: 'maintain' as const,  label: t('profile.goals.maintain'), desc: t('profile.goalDesc.maintain') },
-  { value: 'lean_bulk' as const, label: t('profile.goals.leanBulk'), desc: t('profile.goalDesc.leanBulk'), term: t('profile.goalTerms.leanBulk') },
-  { value: 'bulk' as const,      label: t('profile.goals.bulk'),     desc: t('profile.goalDesc.bulk'), term: t('profile.goalTerms.bulk') },
-])
-
 /** Calorie goal for these body data, 0 while they are incomplete or out of range. */
 function calculatedCalories(data: Pick<typeof form, 'weight_kg' | 'height_cm' | 'age' | 'gender' | 'activity_level' | 'goal'>): number {
   const inRange = (value: number, min: number, max: number) => value >= min && value <= max
@@ -296,6 +270,14 @@ watch(user, (u) => {
     gap: calc($spacing * 0.5);
   }
 
+  // As the form labels; not a <label>, it names a whole group.
+  &__label {
+    margin: 0 0 calc($spacing * 0.375);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--secondary-text);
+  }
+
   &__hint {
     color: var(--secondary-text);
     font-size: var(--fs-base-sm);
@@ -384,80 +366,7 @@ watch(user, (u) => {
   transform: translateY(0.75rem);
 }
 
-.goal-options {
-  display: flex;
-  flex-direction: column;
-  gap: calc($spacing * 0.375);
-}
-
-.goal-option {
-  display: flex;
-  flex-direction: column;
-  padding: calc($spacing * 0.65) calc($spacing * 0.75);
-  border-radius: var(--app-control-radius);
-  border: 1.5px solid var(--app-input-border);
-  background: var(--primary-bg);
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-  color: inherit;
-  -webkit-tap-highlight-color: transparent;
-  transition: border-color $duration-base $ease-standard, background $duration-base $ease-standard, box-shadow $duration-base $ease-standard;
-
-  &:active {
-    transform: scale(0.99);
-  }
-
-  &__term {
-    margin-left: 0.35em;
-    font-size: var(--fs-xs);
-    font-weight: 500;
-    color: var(--secondary-text);
-  }
-
-  &__label {
-    font-size: var(--fs-base-sm);
-    font-weight: 600;
-    color: var(--primary-text);
-    transition: color $duration-base $ease-standard;
-  }
-
-  // Grid-row expand trick: desc collapses to 0 height without max-height hacks
-  &__desc-wrap {
-    display: grid;
-    grid-template-rows: 0fr;
-    margin-top: 0;
-    transition: grid-template-rows $duration-slow $ease-standard, margin-top $duration-slow $ease-standard;
-  }
-
-  &__desc {
-    overflow: hidden;
-    min-height: 0;
-    font-size: var(--fs-xs);
-    color: var(--secondary-text);
-    line-height: 1.4;
-    white-space: break-spaces;
-  }
-
-  &--selected {
-    border-color: var(--accent-color);
-    background: var(--accent-color-tint);
-    box-shadow: 0 0 0 0.5px var(--accent-color);
-
-    .goal-option__label {
-      color: var(--app-accent-text);
-    }
-
-    .goal-option__desc-wrap {
-      grid-template-rows: 1fr;
-      margin-top: 4px;
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .goal-option,
-  .goal-option__desc-wrap,
   .profile-offer-enter-active {
     transition: none;
   }

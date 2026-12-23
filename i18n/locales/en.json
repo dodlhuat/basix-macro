@@ -518,23 +518,17 @@
       "bulk": "Gain weight"
     },
     "goalDesc": {
-      "cut": "500 g fat loss per week. Recommended for max. 12 weeks, then diet break.",
-      "lightCut": "250 g fat loss per week. Gentle, good for beginners, up to 20 weeks.",
-      "maintain": "Match calorie needs exactly. Keep weight and muscle mass stable.",
-      "leanBulk": "250 g muscle gain per week with minimal fat gain. Recommended 8–16 weeks.",
-      "bulk": "500 g weight gain per week, maximum muscle growth. Recommended 8–12 weeks."
+      "cut": "Lose 0.5 kg a week. No more than 12 weeks in a row.",
+      "lightCut": "Lose 0.25 kg a week. Gentle, up to 20 weeks.",
+      "maintain": "Keep your weight and muscle stable.",
+      "leanBulk": "Gain 0.25 kg a week. 8 to 16 weeks.",
+      "bulk": "Gain 0.5 kg a week. 8 to 12 weeks."
     },
     "offer": {
       "title": "New goal: {kcal} kcal",
       "current": "The field still says {kcal} kcal.",
       "apply": "Apply",
       "applied": "{kcal} kcal applied. Now save."
-    },
-    "goalTerms": {
-      "cut": "Cut",
-      "lightCut": "Light cut",
-      "leanBulk": "Lean bulk",
-      "bulk": "Bulk"
     }
   },
   "onboarding": {
@@ -902,6 +896,7 @@
       "all": "All"
     },
     "weekAverage": "Weekly average {value}",
+    "count": "{n} entry | {n} entries",
     "weekFrom": "Week of",
     "value": "Value",
     "empty": "Your trend appears here once you log values.",
