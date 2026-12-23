@@ -3,7 +3,7 @@
     <PageBack fallback="/settings" />
     <div v-if="user" class="profile">
       <div class="app-card profile__section">
-        <h2>{{ $t('profile.personal') }}</h2>
+        <h2 class="section-title">{{ $t('profile.personal') }}</h2>
 
         <div class="form-group">
           <label for="name">{{ $t('profile.name') }}</label>
@@ -45,7 +45,7 @@ v-for="g in genderOptions" :key="g.value" type="button" class="chip clickable"
       </div>
 
       <div class="app-card profile__section">
-        <h2>{{ $t('profile.activityGoal') }}</h2>
+        <h2 class="section-title">{{ $t('profile.activityGoal') }}</h2>
 
         <div class="form-group">
           <label id="activity_level-label">{{ $t('profile.activityLevel') }}</label>
@@ -83,8 +83,8 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
       </div>
 
       <div class="app-card profile__section">
-        <h2>{{ $t('profile.calorieGoal') }}</h2>
-        <p class="profile__hint">{{ $t('profile.autoCalc') }}: <strong>{{ autoCalories || '—' }} kcal</strong></p>
+        <h2 class="section-title">{{ $t('profile.calorieGoal') }}</h2>
+        <p class="profile__hint">{{ $t('profile.autoCalc') }}: <strong>{{ autoCalories || '—' }}&nbsp;kcal</strong></p>
 
         <div class="form-group">
           <label for="calorie-goal">{{ $t('profile.calorieGoalLabel') }}</label>
@@ -282,19 +282,17 @@ watch(user, (u) => {
 .profile {
   display: flex;
   flex-direction: column;
-  gap: $spacing;
+  gap: var(--app-card-gap);
   margin-top: $spacing;
 
   &__section {
-    padding: $spacing;
+    padding: var(--app-card-pad);
     display: flex;
     flex-direction: column;
-    gap: calc($spacing * 0.75);
+    gap: var(--app-card-gap);
 
-    h2 {
-      font-size: var(--fs-base);
-      font-weight: 700;
-      margin: 0;
+    > .section-title {
+      margin-bottom: calc(0.4rem - var(--app-card-gap));
     }
   }
 
@@ -338,7 +336,7 @@ watch(user, (u) => {
     gap: calc($spacing * 0.75);
     padding: calc($spacing * 0.75);
     border: 1.5px solid var(--accent-color);
-    border-radius: var(--radius-lg);
+    border-radius: var(--app-card-radius);
     background: var(--accent-color-tint);
   }
 
@@ -408,7 +406,7 @@ watch(user, (u) => {
   display: flex;
   flex-direction: column;
   padding: calc($spacing * 0.65) calc($spacing * 0.75);
-  border-radius: var(--radius-md);
+  border-radius: var(--app-control-radius);
   border: 1.5px solid var(--app-input-border);
   background: var(--primary-bg);
   cursor: pointer;

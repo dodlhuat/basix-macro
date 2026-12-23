@@ -10,7 +10,7 @@
           <div class="body-fat__value-group">
             <span class="body-fat__eyebrow">{{ $t('bodyFat.title') }}</span>
             <div class="body-fat__value-row">
-              <span class="body-fat__value">{{ displayResult.value.toFixed(1) }}</span>
+              <span class="body-fat__value">{{ formatNumber(displayResult.value, locale, 1) }}</span>
               <span class="body-fat__unit">%</span>
             </div>
           </div>
@@ -67,7 +67,7 @@
         <div class="body-fat__height-info" :aria-label="$t('bodyFat.heightFromProfile')">
           <AppIcon name="height" size="1rem" class="body-fat__height-icon" />
           <span class="body-fat__height-text">
-            {{ $t('bodyFat.height') }}: <strong>{{ userStore.user.height_cm }}&thinsp;cm</strong>
+            {{ $t('bodyFat.height') }}: <strong>{{ formatUnit(userStore.user.height_cm, 'cm', locale) }}</strong>
           </span>
         </div>
 
@@ -85,7 +85,7 @@
                 step="0.1"
                 min="20"
                 max="80"
-                placeholder="37.0"
+                :placeholder="formatNumber(37, locale, 1)"
                 class="body-fat__num-input"
                 :aria-label="$t('bodyFat.neckAria')"
               >
@@ -104,7 +104,7 @@
                 step="0.1"
                 min="40"
                 max="200"
-                placeholder="84.0"
+                :placeholder="formatNumber(84, locale, 1)"
                 class="body-fat__num-input"
                 :aria-label="$t('bodyFat.waistAria')"
               >
@@ -130,7 +130,7 @@
                 step="0.1"
                 min="50"
                 max="200"
-                placeholder="95.0"
+                :placeholder="formatNumber(95, locale, 1)"
                 class="body-fat__num-input"
                 :aria-label="$t('bodyFat.hipAria')"
               >
@@ -221,7 +221,7 @@
                 <span class="body-fat__item-cat">{{ categoryLabelForEntry(entry) }}</span>
               </span>
               <span class="body-fat__item-value">
-                {{ entry.body_fat_percent.toFixed(1) }}<span class="body-fat__item-unit"> %</span>
+                {{ formatNumber(entry.body_fat_percent, locale, 1) }}<span class="body-fat__item-unit"> %</span>
               </span>
               <span v-if="entryDelta(idx) !== null" class="badge" :class="entryDeltaBadgeClass(idx)">
                 <span class="body-fat__sr">{{ $t('common.deltaVsPrevious') }}</span>
@@ -259,7 +259,7 @@
         </div>
         <p class="body-fat__edit-result" role="status">
           <template v-if="editResult">
-            <strong>{{ editResult.value.toFixed(1) }} %</strong> {{ editCategory }}
+            <strong>{{ formatUnit(editResult.value, '%', locale, 1) }}</strong> {{ editCategory }}
           </template>
           <template v-else>{{ $t('bodyFat.errorInput') }}</template>
         </p>
@@ -445,10 +445,7 @@ const heroDelta = computed<number | null>(() => {
 
 const deltaDisplay = computed(() => {
   const d = heroDelta.value
-  if (d === null) return ''
-  if (d === 0) return '±0.0 %'
-  const sign = d > 0 ? '+' : '−'
-  return `${sign}${Math.abs(d).toFixed(1)} %`
+  return d === null ? '' : `${formatDelta(d, locale.value)}\u00a0%`
 })
 
 const deltaClass = computed(() => {
@@ -521,10 +518,7 @@ function entryDelta(idx: number): number | null {
 
 function entryDeltaDisplay(idx: number): string {
   const d = entryDelta(idx)
-  if (d === null) return ''
-  if (d === 0) return '±0.0 %'
-  const sign = d > 0 ? '+' : '−'
-  return `${sign}${Math.abs(d).toFixed(1)} %`
+  return d === null ? '' : `${formatDelta(d, locale.value)}\u00a0%`
 }
 
 function entryDeltaBadgeClass(idx: number): string {
@@ -666,14 +660,14 @@ onMounted(async () => {
 .body-fat {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-section-gap);
   padding-bottom: calc(#{$spacing} * 3);
 }
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
 .body-fat__hero {
-  padding: calc(#{$spacing} * 1.5) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft both;
 }
 
@@ -737,7 +731,7 @@ onMounted(async () => {
   font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--app-accent-text);
-  background: var(--primary-bg);
+  background: var(--app-inset-bg);
   border-radius: var(--radius-full);
   padding: 0.15rem 0.55rem;
 }
@@ -783,7 +777,7 @@ onMounted(async () => {
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
 .body-fat__form {
-  padding: calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
 }
 
@@ -792,7 +786,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: var(--background);
+  background: var(--app-inset-bg);
   border-radius: var(--radius-full);
   padding: 0.3rem 0.75rem 0.3rem 0.5rem;
   margin-bottom: calc(#{$spacing} * 0.875);
@@ -912,7 +906,7 @@ onMounted(async () => {
 // ─── Info card ────────────────────────────────────────────────────────────────
 
 .body-fat__info {
-  padding: calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 360ms both;
 }
 

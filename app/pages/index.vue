@@ -61,7 +61,7 @@ function runQuickAction(key: string) {
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-section-gap);
   padding-bottom: calc(#{$spacing} * 2);
 }
 

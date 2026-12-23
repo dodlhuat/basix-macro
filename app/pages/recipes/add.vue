@@ -151,7 +151,7 @@
             <div class="recipe-add__ing-body">
               <span class="recipe-add__ing-name">{{ ingredientName(ing.food) }}</span>
               <span class="recipe-add__ing-meta">
-                {{ ing.amount_g }}g &middot; {{ Math.round(ing.food.calories_per_100g * ing.amount_g / 100) }} kcal
+                {{ formatUnit(ing.amount_g, 'g', locale) }} &middot; {{ formatUnit(Math.round(ing.food.calories_per_100g * ing.amount_g / 100), 'kcal', locale) }}
               </span>
             </div>
             <button
@@ -171,23 +171,23 @@
         </div>
 
         <!-- Live nutrition preview -->
-        <div v-if="liveNutrition" class="recipe-add__nutrition card app-card">
+        <div v-if="liveNutrition" class="recipe-add__nutrition app-card">
           <p class="recipe-add__nutrition-title">{{ $t('recipes.perServing') }}</p>
           <div class="recipe-add__nutrition-grid">
             <div class="recipe-add__nutrition-item">
-              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--cal">{{ liveNutrition.cal }}</span>
+              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--cal">{{ formatNumber(liveNutrition.cal, locale) }}</span>
               <span class="recipe-add__nutrition-label">kcal</span>
             </div>
             <div class="recipe-add__nutrition-item">
-              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--protein">{{ liveNutrition.protein }}g</span>
+              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--protein">{{ formatGrams(liveNutrition.protein, locale) }}</span>
               <span class="recipe-add__nutrition-label">{{ $t('common.protein') }}</span>
             </div>
             <div class="recipe-add__nutrition-item">
-              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--carbs">{{ liveNutrition.carbs }}g</span>
+              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--carbs">{{ formatGrams(liveNutrition.carbs, locale) }}</span>
               <span class="recipe-add__nutrition-label">{{ $t('common.carbsShort') }}</span>
             </div>
             <div class="recipe-add__nutrition-item">
-              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--fat">{{ liveNutrition.fat }}g</span>
+              <span class="recipe-add__nutrition-value recipe-add__nutrition-value--fat">{{ formatGrams(liveNutrition.fat, locale) }}</span>
               <span class="recipe-add__nutrition-label">{{ $t('common.fat') }}</span>
             </div>
           </div>
@@ -280,7 +280,7 @@ const liveIngredients = ref<{ key: string, food: FoodItem, amount_g: number }[]>
 
 
 /** A quick entry saved as part of a recipe keeps its stored fallback name. */
-const { t: translate } = useI18n()
+const { t: translate, locale } = useI18n()
 const ingredientName = (food: { name: string, source: string }) =>
   entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, translate)
 
@@ -294,9 +294,9 @@ const liveNutrition = computed(() => {
   const totalFat     = ings.reduce((acc, ing) => acc + ing.food.fat_per_100g      * ing.amount_g / 100, 0)
   return {
     cal:     Math.round(totalCal / s),
-    protein: +(totalProtein / s).toFixed(1),
-    carbs:   +(totalCarbs   / s).toFixed(1),
-    fat:     +(totalFat     / s).toFixed(1),
+    protein: totalProtein / s,
+    carbs: totalCarbs / s,
+    fat: totalFat / s,
   }
 })
 
@@ -743,7 +743,7 @@ onMounted(async () => {
 // ─── Live nutrition card ──────────────────────────────────────────────────────
 
 .recipe-add__nutrition {
-  padding: calc(#{$spacing} * 0.875) $spacing;
+  padding: var(--app-card-pad);
 }
 
 .recipe-add__nutrition-title {

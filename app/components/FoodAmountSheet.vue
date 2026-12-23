@@ -3,7 +3,7 @@
   <AppSheet
     :open="open"
     :title="food?.name ?? ''"
-    :subtitle="food ? `${Math.round(food.calories_per_100g)} kcal / 100g` : undefined"
+    :subtitle="food ? `${formatUnit(Math.round(food.calories_per_100g), 'kcal', locale)} / 100\u00a0g` : undefined"
     initial-focus=".amount-stepper__input"
     truncate
     :busy="busy"
@@ -61,14 +61,16 @@ const emit = defineEmits<{ close: [], add: [], 'update:meal': [meal: MealType] }
 
 const isValid = computed(() => isValidQuantity(amount.value, 9999))
 
+const { locale } = useI18n()
+
 const nutrition = computed(() => {
   if (!props.food || !(amount.value > 0)) return null
   const factor = amount.value / 100
   return {
     calories: Math.round(props.food.calories_per_100g * factor),
-    protein: +(props.food.protein_per_100g * factor).toFixed(1),
-    carbs: +(props.food.carbs_per_100g * factor).toFixed(1),
-    fat: +(props.food.fat_per_100g * factor).toFixed(1),
+    protein: props.food.protein_per_100g * factor,
+    carbs: props.food.carbs_per_100g * factor,
+    fat: props.food.fat_per_100g * factor,
   }
 })
 

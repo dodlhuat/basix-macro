@@ -106,29 +106,29 @@
       <!-- ── Nutrition overview ─────────────────────────────── -->
       <section class="recipe-edit__section" :aria-label="$t('recipes.edit.nutrition')">
         <p class="section-title">{{ $t('recipes.edit.nutritionPerServing') }}</p>
-        <div class="recipe-edit__nutrition card">
+        <div class="recipe-edit__nutrition app-card">
           <div class="recipe-edit__nutrition-grid">
             <div class="recipe-edit__nutrition-item">
               <span class="recipe-edit__nutrition-value recipe-edit__nutrition-value--cal">
-                {{ Math.round(recipe.calories_per_serving) }}
+                {{ formatNumber(Math.round(recipe.calories_per_serving), locale) }}
               </span>
               <span class="recipe-edit__nutrition-label">kcal</span>
             </div>
             <div class="recipe-edit__nutrition-item">
               <span class="recipe-edit__nutrition-value recipe-edit__nutrition-value--protein">
-                {{ recipe.protein_per_serving_g.toFixed(1) }}g
+                {{ formatGrams(recipe.protein_per_serving_g, locale) }}
               </span>
               <span class="recipe-edit__nutrition-label">{{ $t('common.protein') }}</span>
             </div>
             <div class="recipe-edit__nutrition-item">
               <span class="recipe-edit__nutrition-value recipe-edit__nutrition-value--carbs">
-                {{ recipe.carbs_per_serving_g.toFixed(1) }}g
+                {{ formatGrams(recipe.carbs_per_serving_g, locale) }}
               </span>
               <span class="recipe-edit__nutrition-label">{{ $t('common.carbsShort') }}</span>
             </div>
             <div class="recipe-edit__nutrition-item">
               <span class="recipe-edit__nutrition-value recipe-edit__nutrition-value--fat">
-                {{ recipe.fat_per_serving_g.toFixed(1) }}g
+                {{ formatGrams(recipe.fat_per_serving_g, locale) }}
               </span>
               <span class="recipe-edit__nutrition-label">{{ $t('common.fat') }}</span>
             </div>
@@ -163,7 +163,7 @@
             <div class="recipe-edit__ing-body">
               <span class="recipe-edit__ing-name">{{ ingredientName(ing.food) }}</span>
               <span class="recipe-edit__ing-meta">
-                {{ ing.amount_g }}g &middot; {{ Math.round(ing.food.calories_per_100g * ing.amount_g / 100) }} kcal
+                {{ formatUnit(ing.amount_g, 'g', locale) }} &middot; {{ formatUnit(Math.round(ing.food.calories_per_100g * ing.amount_g / 100), 'kcal', locale) }}
               </span>
             </div>
             <div class="recipe-edit__ing-actions">
@@ -223,7 +223,7 @@
   <AppSheet
     :open="ingSheetVisible"
     :title="ingSheetPhase === 'search' ? $t('recipes.addIngredient') : selectedFood?.name ?? ''"
-    :subtitle="ingSheetPhase === 'amount' && selectedFood ? `${Math.round(selectedFood.calories_per_100g)} kcal / 100g` : undefined"
+    :subtitle="ingSheetPhase === 'amount' && selectedFood ? `${formatUnit(Math.round(selectedFood.calories_per_100g), 'kcal', locale)} / 100\u00a0g` : undefined"
     :initial-focus="ingSheetPhase === 'search' ? '.recipe-edit-sheet__search-input' : '.amount-stepper__input'"
     truncate
     :busy="isIngLoading"
@@ -338,9 +338,9 @@
     <NutritionPreview
       v-if="recipe"
       :calories="Math.round(recipe.calories_per_serving * logServings)"
-      :protein="(recipe.protein_per_serving_g * logServings).toFixed(1)"
-      :carbs="(recipe.carbs_per_serving_g * logServings).toFixed(1)"
-      :fat="(recipe.fat_per_serving_g * logServings).toFixed(1)"
+      :protein="recipe.protein_per_serving_g * logServings"
+      :carbs="recipe.carbs_per_serving_g * logServings"
+      :fat="recipe.fat_per_serving_g * logServings"
       short-carbs
     />
 
@@ -381,7 +381,7 @@ import type { FoodItem } from '../../../../db'
 definePageMeta({ title: 'recipes.edit.pageTitle' })
 
 /** A quick entry saved as part of a recipe keeps its stored fallback name. */
-const { t: translate } = useI18n()
+const { t: translate, locale } = useI18n()
 const ingredientName = (food: { name: string, source: string }) =>
   entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, translate)
 
@@ -460,9 +460,9 @@ const ingSheetNutrition = computed(() => {
   const f = ingAmount.value / 100
   return {
     calories: Math.round(selectedFood.value.calories_per_100g * f),
-    protein: +(selectedFood.value.protein_per_100g * f).toFixed(1),
-    carbs:   +(selectedFood.value.carbs_per_100g   * f).toFixed(1),
-    fat:     +(selectedFood.value.fat_per_100g     * f).toFixed(1),
+    protein: selectedFood.value.protein_per_100g * f,
+    carbs:   selectedFood.value.carbs_per_100g * f,
+    fat:     selectedFood.value.fat_per_100g * f,
   }
 })
 
@@ -618,7 +618,7 @@ onMounted(async () => {
 .recipe-edit {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-section-gap);
   padding-bottom: calc(#{$spacing} * 3);
 }
 
@@ -638,6 +638,10 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: calc(#{$spacing} * 0.75);
+}
+
+.recipe-edit__section > .section-title {
+  margin-bottom: calc(0.4rem - calc(#{$spacing} * 0.75));
 }
 
 // ─── Edit form ────────────────────────────────────────────────────────────────
@@ -718,8 +722,7 @@ onMounted(async () => {
 // ─── Nutrition card ───────────────────────────────────────────────────────────
 
 .recipe-edit__nutrition {
-  padding: calc(#{$spacing} * 0.875) $spacing;
-  background: var(--primary-bg);
+  padding: var(--app-card-pad);
 }
 
 .recipe-edit__nutrition-grid {
@@ -892,7 +895,7 @@ onMounted(async () => {
   align-items: center;
   border-radius: var(--radius-full) !important;
   overflow: hidden;
-  background: var(--secondary-background);
+  background: var(--background);
   border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);

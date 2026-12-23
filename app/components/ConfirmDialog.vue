@@ -117,7 +117,7 @@ watch(() => props.busy, async (busy) => {
 
 .confirm-dialog__card {
   background: var(--secondary-background);
-  border-radius: var(--radius-xl);
+  border-radius: var(--app-card-radius);
   padding: calc($spacing * 1.5);
   width: 100%;
   max-width: 22rem;

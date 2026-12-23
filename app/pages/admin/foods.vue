@@ -56,13 +56,13 @@
               <span v-if="s.brand" class="admin-foods__item-brand">{{ s.brand }}</span>
             </div>
             <div class="admin-foods__item-nutrition">
-              <span>{{ Math.round(s.calories_per_100g) }} kcal</span>
+              <span>{{ formatUnit(Math.round(s.calories_per_100g), 'kcal', locale) }}</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>{{ $t('common.short.protein') }} {{ formatValue(roundNutrient(s.protein_per_100g)) }}g</span>
+              <span>{{ $t('common.short.protein') }} {{ formatGrams(s.protein_per_100g, locale) }}</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>{{ $t('common.short.carbs') }} {{ formatValue(roundNutrient(s.carbs_per_100g)) }}g</span>
+              <span>{{ $t('common.short.carbs') }} {{ formatGrams(s.carbs_per_100g, locale) }}</span>
               <span class="admin-foods__dot" aria-hidden="true">·</span>
-              <span>{{ $t('common.short.fat') }} {{ formatValue(roundNutrient(s.fat_per_100g)) }}g</span>
+              <span>{{ $t('common.short.fat') }} {{ formatGrams(s.fat_per_100g, locale) }}</span>
             </div>
             <div v-if="s.previous" class="admin-foods__correction">
               <p class="admin-foods__correction-head">
@@ -75,7 +75,7 @@
                     <span class="admin-foods__change-label">{{ fieldLabel(c.field) }}</span>
                     <span class="admin-foods__change-before">{{ formatValue(c.before) }}</span>
                     →
-                    <strong>{{ formatValue(c.after) }}<template v-if="c.after !== null && c.field !== 'calories_per_100g'"> g</template></strong>
+                    <strong>{{ formatValue(c.after) }}<template v-if="c.after !== null && c.field !== 'calories_per_100g'">&nbsp;g</template></strong>
                   </span>
                   <span class="admin-foods__sr">{{ $t('admin.foods.correction.spoken', { label: fieldLabel(c.field), before: spokenValue(c.before), after: spokenValue(c.after) }) }}</span>
                 </li>
@@ -323,7 +323,7 @@ const FIELD_LABELS: Record<CorrectionField, string> = {
 
 const fieldLabel = (field: CorrectionField) => field === 'calories_per_100g' ? 'kcal' : t(FIELD_LABELS[field])
 const formatValue = (value: number | null) =>
-  value === null ? '–' : value.toLocaleString(locale.value === 'en' ? 'en-US' : 'de-DE', { maximumFractionDigits: 1 })
+  value === null ? '–' : formatNumber(Math.round(value * 10) / 10, locale.value)
 const spokenValue = (value: number | null) => value === null ? t('admin.foods.correction.unknown') : formatValue(value)
 
 // Compares with what was submitted, not with what is being typed.
@@ -586,6 +586,8 @@ onUnmounted(() => {
 // The name is the button; its hit area and focus ring cover the row.
 .admin-foods__item-toggle {
   margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: 0;
   border: 0;
   background: transparent;

@@ -181,15 +181,15 @@
 
           <div class="onboarding__macros">
             <div class="onboarding__macro">
-              <span class="onboarding__macro-value">{{ finalMacros.protein_g }}g</span>
+              <span class="onboarding__macro-value">{{ formatUnit(finalMacros.protein_g, 'g', locale) }}</span>
               <span class="onboarding__macro-label">{{ $t('common.protein') }}</span>
             </div>
             <div class="onboarding__macro">
-              <span class="onboarding__macro-value">{{ finalMacros.carbs_g }}g</span>
+              <span class="onboarding__macro-value">{{ formatUnit(finalMacros.carbs_g, 'g', locale) }}</span>
               <span class="onboarding__macro-label">{{ $t('common.carbs') }}</span>
             </div>
             <div class="onboarding__macro">
-              <span class="onboarding__macro-value">{{ finalMacros.fat_g }}g</span>
+              <span class="onboarding__macro-value">{{ formatUnit(finalMacros.fat_g, 'g', locale) }}</span>
               <span class="onboarding__macro-label">{{ $t('common.fat') }}</span>
             </div>
           </div>
@@ -247,7 +247,7 @@ const weightStore = useWeightStore()
 const authStore = useAuthStore()
 const syncStore = useSyncStore()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const STEPS = 4
 const { currentStep, isFirst, isLast, next, prev } = useStepper(STEPS)
@@ -537,8 +537,8 @@ async function finish() {
     flex-shrink: 0;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: var(--radius-sm);
-    background: var(--secondary-background);
+    border-radius: var(--app-control-radius);
+    background: var(--app-inset-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -601,10 +601,9 @@ async function finish() {
     align-items: center;
     gap: calc($spacing * 0.75);
     padding: calc($spacing * 0.65) calc($spacing * 0.75);
-    border-radius: var(--radius-md);
-    border: none;
-    background: var(--primary-bg);
-    box-shadow: $shadow;
+    border-radius: var(--app-card-radius);
+    border: 1px solid var(--app-card-border);
+    background: var(--app-card-bg);
     cursor: pointer;
     text-align: left;
     width: 100%;
@@ -628,6 +627,11 @@ async function finish() {
       transition: transform 0.35s $ease-spring;
     }
 
+    // Not the Basix button fill: the description would fall below 4.5:1 on it.
+    &:hover:not(:disabled) {
+      background: var(--app-card-bg);
+    }
+
     &:active {
       transform: scale(0.985);
     }
@@ -640,8 +644,8 @@ async function finish() {
     &:nth-child(5) .onboarding__activity-bars span:nth-child(-n+5) { background: var(--accent-color-lighten); }
 
     &--active {
-      background: var(--secondary-background);
-      box-shadow: 0 0 0 1.5px var(--accent-color), $shadow;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 0.5px var(--accent-color);
 
       &::before {
         transform: scaleY(1);
@@ -678,7 +682,7 @@ async function finish() {
   }
 
   &__result {
-    padding: $spacing;
+    padding: var(--app-card-pad);
     display: flex;
     flex-direction: column;
     gap: $spacing;
@@ -721,8 +725,8 @@ async function finish() {
     align-items: center;
     gap: 2px;
     padding: calc($spacing * 0.5);
-    border-radius: $border-radius;
-    background: var(--secondary-background);
+    border-radius: var(--app-control-radius);
+    background: var(--app-inset-bg);
 
     &-value {
       font-size: var(--fs-lg);
@@ -740,7 +744,7 @@ async function finish() {
     align-items: center;
     justify-content: space-between;
     gap: $spacing;
-    padding: $spacing;
+    padding: var(--app-card-pad);
   }
 
   &__adaptive-text {
@@ -788,7 +792,7 @@ async function finish() {
   display: flex;
   flex-direction: column;
   padding: calc($spacing * 0.65) calc($spacing * 0.75);
-  border-radius: var(--radius-md);
+  border-radius: var(--app-control-radius);
   border: 1.5px solid var(--app-input-border);
   background: var(--primary-bg);
   cursor: pointer;

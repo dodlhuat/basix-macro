@@ -113,7 +113,8 @@ html {
 //          (the share of the base color that is kept), chosen so the result
 //          clears 4.5:1 on --secondary-background (cards), the worst-case surface.
 //   Dark:  the base colors already clear 4.5:1 on dark surfaces, so the text
-//          variant simply aliases the base (accent is the exception, see below).
+//          variant simply aliases the base (protein is lifted a little, accent
+//          is its own case, see below).
 // Defined in the same three scopes as Basix's own dark palette (data-theme
 // attribute + prefers-color-scheme fallback) so they follow the theme exactly.
 $text-token-keep: (
@@ -132,7 +133,10 @@ $text-token-keep: (
       $base: '--water-color';
       $out: '--water-color-text';
     }
-    @if $dark {
+    @if $dark and $name == 'macro-protein' {
+      // The red alone only reaches 3.9:1 on an inset over a dark card.
+      #{$out}: color-mix(in srgb, var(#{$base}) 84%, white);
+    } @else if $dark {
       #{$out}: var(#{$base});
     } @else {
       #{$out}: color-mix(in srgb, var(#{$base}) #{$keep}#{'%'}, black);
@@ -152,6 +156,10 @@ $text-token-keep: (
   --app-card-radius: 1rem;
   --app-card-pad: 1rem;
   --app-card-gap: 0.75rem;
+  // Between the sections of a page.
+  --app-section-gap: 1.25rem;
+  // A tinted area inside a card, a sheet or on the page.
+  --app-inset-bg: color-mix(in srgb, var(--primary-text) 5%, transparent);
   // Inside a card; the same curve as Basix inputs.
   --app-control-radius: 0.625rem;
   // Accent as text/small icon. Light: 80% accent -> >=5:1 even on the accent
@@ -369,6 +377,12 @@ body {
   margin-top: 0;
 }
 
+// ─── Controls ──────────────────────────────────────────────────────────────
+// Buttons share the curve of the inputs, on cards, in sheets and in dialogs.
+.button:not(.button-icon, .button-pill) {
+  border-radius: var(--app-control-radius);
+}
+
 // ─── Cards ─────────────────────────────────────────────────────────────────
 // The one surface for every section. `.app-list` is the same card made of rows
 // with hairlines between them.
@@ -376,10 +390,6 @@ body {
   background: var(--app-card-bg);
   border: 1px solid var(--app-card-border);
   border-radius: var(--app-card-radius);
-
-  .button:not(.button-icon, .button-pill) {
-    border-radius: var(--app-control-radius);
-  }
 
   // Basix' 7% track hardly shows on white.
   .progress {

@@ -498,9 +498,9 @@ const recipeSheetNutrition = computed(() => {
   const f = recipePortions.value / selectedRecipe.value.servings
   return {
     calories: Math.round(selectedRecipe.value.total_calories * f),
-    protein:  +(selectedRecipe.value.total_protein_g * f).toFixed(1),
-    carbs:    +(selectedRecipe.value.total_carbs_g   * f).toFixed(1),
-    fat:      +(selectedRecipe.value.total_fat_g     * f).toFixed(1),
+    protein:  selectedRecipe.value.total_protein_g * f,
+    carbs:    selectedRecipe.value.total_carbs_g * f,
+    fat:      selectedRecipe.value.total_fat_g * f,
   }
 })
 
@@ -808,7 +808,7 @@ onMounted(async () => {
   margin: 0;
   padding: 0.4rem 0.25rem;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--app-control-radius);
   background: var(--accent-color-tint);
   color: var(--primary-text);
   font: inherit;
@@ -988,7 +988,7 @@ onMounted(async () => {
   max-width: 480px;
   margin: 0 auto;
   padding: calc(#{$spacing} * 0.75) $spacing calc(#{$spacing} * 0.75 + env(safe-area-inset-bottom, 0px));
-  background: var(--primary-bg);
+  background: var(--app-card-bg);
   border-top: 2px solid var(--accent-color);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: 0 -8px 28px rgb(0 0 0 / 0.14);
@@ -1096,6 +1096,7 @@ onMounted(async () => {
 
 .qa-sheet__macro-toggle {
   display: flex;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.2rem;
   background: none;
@@ -1117,8 +1118,9 @@ onMounted(async () => {
 
 .qa-sheet__macro-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: calc(#{$spacing} * 0.625);
+  // The middle column takes what "Kohlenhydrate" needs.
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: calc(#{$spacing} * 0.5);
   overflow: hidden;
 }
 

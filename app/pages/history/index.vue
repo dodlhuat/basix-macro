@@ -47,7 +47,7 @@
         <div class="history__figure">
           <dt class="history__stat-label">{{ $t('history.avgCalories') }}</dt>
           <dd class="history__stat-value">
-            <template v-if="finished.length">{{ avg.calories }} <span class="history__stat-unit">kcal</span></template>
+            <template v-if="finished.length">{{ formatNumber(avg.calories, locale) }} <span class="history__stat-unit">kcal</span></template>
             <template v-else>–</template>
           </dd>
         </div>
@@ -102,8 +102,8 @@
         <div class="history__macro-head">
           <span class="history__macro-name history__macro-name--protein">{{ $t('common.protein') }}</span>
           <span class="history__macro-amount">
-            {{ avg.protein_g }}g
-            <span class="history__macro-detail">({{ Math.round(avg.protein_g * 4) }} kcal · {{ macroPerc.protein }}%)</span>
+            {{ formatGrams(avg.protein_g, locale) }}
+            <span class="history__macro-detail">({{ formatUnit(Math.round(avg.protein_g * 4), 'kcal', locale) }} · {{ formatUnit(macroPerc.protein, '%', locale) }})</span>
           </span>
         </div>
         <div class="progress history__macro-progress" role="none">
@@ -123,8 +123,8 @@
         <div class="history__macro-head">
           <span class="history__macro-name history__macro-name--carbs">{{ $t('common.carbs') }}</span>
           <span class="history__macro-amount">
-            {{ avg.carbs_g }}g
-            <span class="history__macro-detail">({{ Math.round(avg.carbs_g * 4) }} kcal · {{ macroPerc.carbs }}%)</span>
+            {{ formatGrams(avg.carbs_g, locale) }}
+            <span class="history__macro-detail">({{ formatUnit(Math.round(avg.carbs_g * 4), 'kcal', locale) }} · {{ formatUnit(macroPerc.carbs, '%', locale) }})</span>
           </span>
         </div>
         <div class="progress history__macro-progress" role="none">
@@ -144,8 +144,8 @@
         <div class="history__macro-head">
           <span class="history__macro-name history__macro-name--fat">{{ $t('common.fat') }}</span>
           <span class="history__macro-amount">
-            {{ avg.fat_g }}g
-            <span class="history__macro-detail">({{ Math.round(avg.fat_g * 9) }} kcal · {{ macroPerc.fat }}%)</span>
+            {{ formatGrams(avg.fat_g, locale) }}
+            <span class="history__macro-detail">({{ formatUnit(Math.round(avg.fat_g * 9), 'kcal', locale) }} · {{ formatUnit(macroPerc.fat, '%', locale) }})</span>
           </span>
         </div>
         <div class="progress history__macro-progress" role="none">
@@ -197,13 +197,13 @@
             <div class="history__list-body">
               <span class="history__list-date">{{ formatDate(day.date) }}</span>
               <span class="history__list-macros">
-                <span class="history__macro-pill history__macro-pill--protein">{{ $t('common.short.protein') }} {{ day.protein_g }}g</span>
-                <span class="history__macro-pill history__macro-pill--carbs">{{ $t('common.short.carbs') }} {{ day.carbs_g }}g</span>
-                <span class="history__macro-pill history__macro-pill--fat">{{ $t('common.short.fat') }} {{ day.fat_g }}g</span>
+                <span class="history__macro-pill history__macro-pill--protein">{{ $t('common.short.protein') }} {{ formatGrams(day.protein_g, locale) }}</span>
+                <span class="history__macro-pill history__macro-pill--carbs">{{ $t('common.short.carbs') }} {{ formatGrams(day.carbs_g, locale) }}</span>
+                <span class="history__macro-pill history__macro-pill--fat">{{ $t('common.short.fat') }} {{ formatGrams(day.fat_g, locale) }}</span>
               </span>
             </div>
             <div class="history__list-meta">
-              <span class="history__list-cal">{{ day.calories }}</span>
+              <span class="history__list-cal">{{ formatNumber(day.calories, locale) }}</span>
               <span class="history__list-cal-unit">kcal</span>
               <AppIcon name="chevron_right" size="1rem" class="history__list-chevron" />
             </div>
@@ -254,7 +254,7 @@ const statusOf = (day: DayTotal) => dayStatus(day, calorieGoal.value, today)
 
 // ─── Chart ────────────────────────────────────────────────────────────────────
 
-const kcal = (n: number) => `${n} kcal`
+const kcal = (n: number) => formatUnit(n, 'kcal', locale.value)
 const longDay = (date: string) => formatDay(date, locale.value, { weekday: 'short', day: 'numeric', month: 'short' })
 const shortDay = (date: string) => formatDay(date, locale.value, { day: 'numeric', month: 'short' })
 
@@ -380,7 +380,7 @@ onMounted(async () => {
 .history {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-section-gap);
   padding-bottom: calc(#{$spacing} * 3);
 }
 
@@ -393,7 +393,7 @@ onMounted(async () => {
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
 .history__hero {
-  padding: calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25) $spacing;
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 60ms both;
 
   p,
@@ -485,7 +485,8 @@ onMounted(async () => {
 // ─── Chart section ────────────────────────────────────────────────────────────
 
 .history__chart-section {
-  padding: calc(#{$spacing} * 0.875) calc(#{$spacing} * 0.625) calc(#{$spacing} * 0.75);
+  // Less at the sides: the chart needs the width.
+  padding: var(--app-card-pad) calc(var(--app-card-pad) * 0.625);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
 }
 
@@ -519,7 +520,7 @@ onMounted(async () => {
 // ─── Macro section ────────────────────────────────────────────────────────────
 
 .history__macros {
-  padding: calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 180ms both;
 }
 
@@ -661,7 +662,7 @@ onMounted(async () => {
   border-radius: var(--radius-sm);
   line-height: 1.4;
   flex-shrink: 0;
-  background: var(--background);
+  background: var(--app-inset-bg);
 
   &--protein { color: var(--macro-protein-text); }
   &--carbs   { color: var(--macro-carbs-text); }

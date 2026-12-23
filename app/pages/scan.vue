@@ -138,19 +138,19 @@
           <div class="scanner-sheet__body">
             <div class="scanner-sheet__macros">
               <div class="scanner-sheet__macro scanner-sheet__macro--calories">
-                <span class="scanner-sheet__macro-value">{{ matchedProduct.calories }}</span>
+                <span class="scanner-sheet__macro-value">{{ formatNumber(matchedProduct.calories, locale) }}</span>
                 <span class="scanner-sheet__macro-label">kcal</span>
               </div>
               <div class="scanner-sheet__macro scanner-sheet__macro--protein">
-                <span class="scanner-sheet__macro-value">{{ matchedProduct.protein }}g</span>
+                <span class="scanner-sheet__macro-value">{{ formatGrams(matchedProduct.protein, locale) }}</span>
                 <span class="scanner-sheet__macro-label">{{ $t('common.protein') }}</span>
               </div>
               <div class="scanner-sheet__macro scanner-sheet__macro--carbs">
-                <span class="scanner-sheet__macro-value">{{ matchedProduct.carbs }}g</span>
+                <span class="scanner-sheet__macro-value">{{ formatGrams(matchedProduct.carbs, locale) }}</span>
                 <span class="scanner-sheet__macro-label">{{ $t('common.carbs') }}</span>
               </div>
               <div class="scanner-sheet__macro scanner-sheet__macro--fat">
-                <span class="scanner-sheet__macro-value">{{ matchedProduct.fat }}g</span>
+                <span class="scanner-sheet__macro-value">{{ formatGrams(matchedProduct.fat, locale) }}</span>
                 <span class="scanner-sheet__macro-label">{{ $t('common.fat') }}</span>
               </div>
             </div>
@@ -252,6 +252,8 @@
 
 <script setup lang="ts">
 import type { FoodItem } from '../../db'
+
+const { locale } = useI18n()
 
 definePageMeta({ layout: false, title: 'scan.scannerLabel' })
 
@@ -812,6 +814,7 @@ onUnmounted(() => {
 }
 
 .scanner__manual-toggle {
+  min-height: 2.75rem;
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -1017,8 +1020,8 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
+  background: var(--app-inset-bg);
+  border-radius: var(--app-card-radius);
   padding: calc(#{$spacing} * 0.875);
 }
 

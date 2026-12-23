@@ -426,7 +426,7 @@ onMounted(async () => {
 .weight {
   display: flex;
   flex-direction: column;
-  gap: var(--app-card-gap);
+  gap: var(--app-section-gap);
   padding-bottom: calc(#{$spacing} * 3);
 }
 

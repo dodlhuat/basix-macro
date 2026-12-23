@@ -2,19 +2,19 @@
 <template>
   <div class="nutrition-preview">
     <div class="nutrition-preview__item">
-      <span class="nutrition-preview__value" :class="{ 'nutrition-preview__value--kcal': !plainCalories }">{{ calories }}</span>
+      <span class="nutrition-preview__value" :class="{ 'nutrition-preview__value--kcal': !plainCalories }">{{ formatNumber(calories, locale) }}</span>
       <span class="nutrition-preview__label">kcal</span>
     </div>
     <div class="nutrition-preview__item">
-      <span class="nutrition-preview__value nutrition-preview__value--protein">{{ protein }}g</span>
+      <span class="nutrition-preview__value nutrition-preview__value--protein">{{ formatGrams(protein, locale) }}</span>
       <span class="nutrition-preview__label">{{ $t('common.protein') }}</span>
     </div>
     <div class="nutrition-preview__item">
-      <span class="nutrition-preview__value nutrition-preview__value--carbs">{{ carbs }}g</span>
+      <span class="nutrition-preview__value nutrition-preview__value--carbs">{{ formatGrams(carbs, locale) }}</span>
       <span class="nutrition-preview__label">{{ $t(shortCarbs ? 'common.carbsShort' : 'common.carbs') }}</span>
     </div>
     <div class="nutrition-preview__item">
-      <span class="nutrition-preview__value nutrition-preview__value--fat">{{ fat }}g</span>
+      <span class="nutrition-preview__value nutrition-preview__value--fat">{{ formatGrams(fat, locale) }}</span>
       <span class="nutrition-preview__label">{{ $t('common.fat') }}</span>
     </div>
   </div>
@@ -22,13 +22,15 @@
 
 <script setup lang="ts">
 defineProps<{
-  calories: number | string
-  protein: number | string
-  carbs: number | string
-  fat: number | string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
   shortCarbs?: boolean
   plainCalories?: boolean
 }>()
+
+const { locale } = useI18n()
 </script>
 
 <style lang="scss" scoped>
@@ -38,8 +40,8 @@ defineProps<{
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: calc(#{$spacing} * 0.5);
-  background: var(--secondary-background);
-  border-radius: var(--radius-lg);
+  background: var(--app-inset-bg);
+  border-radius: var(--app-card-radius);
   padding: calc(#{$spacing} * 0.875);
   margin-bottom: calc(#{$spacing} * 0.5);
 }

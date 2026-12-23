@@ -7,9 +7,9 @@
         :key="amount"
         type="button"
         class="water-sheet__amount"
-        :aria-label="$t('common.waterAdd', { amount: `${amount} ml` })"
+        :aria-label="$t('common.waterAdd', { amount: formatUnit(amount, 'ml', locale) })"
         @click="add(amount)"
-      >+{{ amount }}<span class="water-sheet__unit">ml</span></button>
+      >+{{ formatNumber(amount, locale) }}</button>
     </div>
 
     <ul v-if="rows.length" class="water-sheet__list" role="list">
@@ -29,7 +29,7 @@
             @click="toggle(row)"
           >
             <span class="water-sheet__time">{{ time(row.logged_at) }}</span>
-            <span class="water-sheet__value">{{ row.amount_ml }} ml</span>
+            <span class="water-sheet__value">{{ formatUnit(row.amount_ml, 'ml', locale) }}</span>
             <AppIcon name="edit" size="1rem" class="water-sheet__edit-icon" />
           </button>
           <form v-if="editingId === row.id" class="water-sheet__form" @submit.prevent="save">
@@ -141,29 +141,22 @@ async function restore(id: string) {
 
 .water-sheet__amount {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 3.25rem;
+  min-height: 2.75rem;
   margin: 0;
-  padding: 0.25rem 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--app-control-radius);
   background: color-mix(in srgb, var(--water-color) 18%, transparent);
   color: var(--primary-text);
   font: inherit;
   font-size: var(--fs-base-sm);
   font-weight: 700;
-  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 
   &:hover:not(:disabled) { background: color-mix(in srgb, var(--water-color) 30%, transparent); }
-}
-
-.water-sheet__unit {
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--secondary-text);
 }
 
 .water-sheet__list {

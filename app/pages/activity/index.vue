@@ -10,7 +10,7 @@
               {{ $t('activity.todayBurned') }}
             </span>
             <div class="activity__value-row">
-              <span class="activity__value">{{ todayBurned }}</span>
+              <span class="activity__value">{{ formatNumber(todayBurned, locale) }}</span>
               <span class="activity__unit">kcal</span>
             </div>
           </div>
@@ -19,7 +19,7 @@
               {{ todayCount }} {{ todayCount === 1 ? $t('activity.entryToday') : $t('activity.entriesToday') }}
             </span>
             <span v-if="latestEntry" class="activity__latest">
-              {{ latestEntry.name }} · {{ Math.round(latestEntry.calories_burned) }} kcal
+              {{ latestEntry.name }} · {{ formatUnit(Math.round(latestEntry.calories_burned), 'kcal', locale) }}
             </span>
           </div>
         </div>
@@ -141,11 +141,11 @@
             <span class="activity__item-body">
               <span class="activity__item-name">{{ entry.name }}</span>
               <span class="activity__item-meta-text">
-                {{ formatDate(entry.date) }}<template v-if="entry.duration_min"> · {{ entry.duration_min }} min</template>
+                {{ formatDate(entry.date) }}<template v-if="entry.duration_min"> · {{ formatUnit(entry.duration_min, 'min', locale) }}</template>
               </span>
             </span>
             <span class="activity__item-kcal">
-              {{ Math.round(entry.calories_burned) }}<span class="activity__item-unit"> kcal</span>
+              {{ formatNumber(Math.round(entry.calories_burned), locale) }}<span class="activity__item-unit"> kcal</span>
             </span>
             <span class="activity__sr">{{ $t('common.edit') }}</span>
           </button>
@@ -374,7 +374,7 @@ onMounted(async () => {
 .activity {
   display: flex;
   flex-direction: column;
-  gap: calc(#{$spacing} * 1.25);
+  gap: var(--app-section-gap);
   padding-bottom: calc(#{$spacing} * 3);
 }
 
@@ -384,7 +384,7 @@ onMounted(async () => {
 // "energy" rather than a status judgement.
 
 .activity__hero {
-  padding: calc(#{$spacing} * 1.5) calc(#{$spacing} * 1.25) calc(#{$spacing} * 1.25);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft both;
 }
 
@@ -446,7 +446,9 @@ onMounted(async () => {
   align-items: flex-end;
   gap: calc(#{$spacing} * 0.5);
   padding-top: 0.3rem;
-  flex-shrink: 0;
+  // Fills its own line when it wraps below the value, so both stay right-aligned.
+  flex: 1 1 auto;
+  min-width: 0;
   text-align: right;
 }
 
@@ -454,7 +456,7 @@ onMounted(async () => {
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--secondary-text);
-  max-width: 14rem;
+  max-width: min(14rem, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -478,23 +480,33 @@ onMounted(async () => {
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
 .activity__form {
-  padding: calc(#{$spacing} * 1.25);
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-card-gap);
+  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
 }
 
-// Room between the name field and the labels below it.
+.activity__form > .section-title {
+  margin-bottom: calc(0.4rem - var(--app-card-gap));
+}
+
+.activity__form .form-group {
+  margin: 0;
+}
+
+// In the edit sheet, which has no flex column of its own.
+.activity__edit .activity__form-row,
 .activity__edit > .form-group {
-  margin-bottom: calc(#{$spacing} * 0.75);
+  margin-bottom: var(--app-card-gap);
 }
 
 .activity__form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  // Bottom-align: a label that wraps to two lines (e.g. "Verbrannte Kalorien"
-  // at 12px on 375px) must not push its input out of line with the neighbour.
+  // One column when a label would have to wrap.
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   align-items: end;
-  gap: calc(#{$spacing} * 0.75);
-  margin-bottom: calc(#{$spacing} * 0.75);
+  gap: var(--app-card-gap);
 }
 
 .activity__form-group {
@@ -520,7 +532,7 @@ onMounted(async () => {
 
 .activity__form-submit {
   width: 100%;
-  margin-top: calc(#{$spacing} * 0.25);
+  margin: 0.25rem 0 0;
   justify-content: center;
   gap: 0.4rem;
   min-height: 2.75rem;

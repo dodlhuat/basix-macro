@@ -19,6 +19,11 @@ export function formatUnit(value: number, unit: string, locale: string, digits?:
   return `${formatNumber(value, locale, digits)}${NBSP}${unit}`
 }
 
+/** Grams of a nutrient, to one decimal at most: "20 g", "20,5 g". */
+export function formatGrams(value: number, locale: string): string {
+  return formatUnit(Math.round(value * 10) / 10, 'g', locale)
+}
+
 /** "87 / 147 g" */
 export function formatOfGoal(value: number, goal: number, unit: string, locale: string): string {
   return `${formatNumber(value, locale)}${NBSP}/${NBSP}${formatUnit(goal, unit, locale)}`

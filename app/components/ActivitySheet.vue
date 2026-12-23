@@ -145,7 +145,8 @@ async function add() {
 
 .activity-sheet__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // One column when a label would have to wrap.
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   // A label that wraps must not push its input out of line with the neighbour.
   align-items: end;
   gap: calc(#{$spacing} * 0.75);

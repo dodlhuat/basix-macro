@@ -9,7 +9,7 @@
             <AppIcon name="person" size="1.25rem" class="settings__row-icon" />
             <div class="settings__row-info">
               <span class="settings__row-label">{{ $t('settings.profileLabel') }}</span>
-              <span v-if="user" class="settings__row-sub">{{ user.name }} · {{ user.calorie_goal }} kcal</span>
+              <span v-if="user" class="settings__row-sub">{{ user.name }} · {{ formatUnit(user.calorie_goal, 'kcal', currentLocale) }}</span>
             </div>
           </div>
           <AppIcon name="chevron_right" size="1.25rem" class="settings__row-chevron" />
@@ -41,7 +41,7 @@
         <div v-if="user?.adaptive_calories_last_adjusted_at" class="settings__adaptive-hint">
           {{ $t('settings.lastAdjusted') }}: {{ formatDate(user.adaptive_calories_last_adjusted_at) }}
           <template v-if="user.adaptive_calories_last_delta_kcal">
-            ({{ user.adaptive_calories_last_delta_kcal > 0 ? '+' : '' }}{{ user.adaptive_calories_last_delta_kcal }} kcal)
+            ({{ formatDelta(user.adaptive_calories_last_delta_kcal, currentLocale, 0) }}&nbsp;kcal)
           </template>
         </div>
       </div>
@@ -96,15 +96,15 @@
         <!-- Makroziele (read-only) -->
         <div class="settings__row settings__row--macro">
           <span class="settings__macro-name">{{ $t('common.protein') }}</span>
-          <span class="settings__macro-value">{{ user?.protein_goal_g ?? '—' }} g</span>
+          <span class="settings__macro-value">{{ user?.protein_goal_g != null ? formatUnit(user.protein_goal_g, 'g', currentLocale) : '—' }}</span>
         </div>
         <div class="settings__row settings__row--macro settings__row--bordered">
           <span class="settings__macro-name">{{ $t('common.carbs') }}</span>
-          <span class="settings__macro-value">{{ user?.carbs_goal_g ?? '—' }} g</span>
+          <span class="settings__macro-value">{{ user?.carbs_goal_g != null ? formatUnit(user.carbs_goal_g, 'g', currentLocale) : '—' }}</span>
         </div>
         <div class="settings__row settings__row--macro settings__row--bordered">
           <span class="settings__macro-name">{{ $t('common.fat') }}</span>
-          <span class="settings__macro-value">{{ user?.fat_goal_g ?? '—' }} g</span>
+          <span class="settings__macro-value">{{ user?.fat_goal_g != null ? formatUnit(user.fat_goal_g, 'g', currentLocale) : '—' }}</span>
         </div>
         <div class="settings__macro-hint">
           <NuxtLink to="/settings/profile" class="settings__macro-link">
@@ -687,7 +687,7 @@ onMounted(() => userStore.loadUser())
 .settings__group {
   display: flex;
   flex-direction: column;
-  margin-bottom: calc($spacing * 1.25);
+  margin-bottom: var(--app-section-gap);
   animation: settings-slide-in 0.45s ease-out both;
 
   &:nth-child(2) { animation-delay: 0.04s; }
@@ -878,10 +878,13 @@ onMounted(() => userStore.loadUser())
 }
 
 .settings__macro-hint {
-  padding: calc($spacing * 0.5) $spacing calc($spacing * 0.75);
+  padding: 0 $spacing;
 }
 
 .settings__macro-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   font-size: var(--fs-sm);
   color: var(--app-accent-text);
   text-decoration: none;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDelta, formatNumber, formatOfGoal, formatUnit } from '../app/utils/numberFormat'
+import { formatDelta, formatGrams, formatNumber, formatOfGoal, formatUnit } from '../app/utils/numberFormat'
 
 describe('numberFormat', () => {
   it('uses the decimal sign of the language and no grouping', () => {
@@ -16,6 +16,11 @@ describe('numberFormat', () => {
   it('keeps number and unit together', () => {
     expect(formatUnit(100, 'g', 'de')).toBe('100\u00a0g')
     expect(formatOfGoal(87, 147, 'g', 'en')).toBe('87\u00a0/\u00a0147\u00a0g')
+  })
+
+  it('shows nutrients with one decimal at most', () => {
+    expect(formatGrams(20, 'de')).toBe('20\u00a0g')
+    expect(formatGrams(20.46, 'de')).toBe('20,5\u00a0g')
   })
 
   it('writes changes with their sign', () => {

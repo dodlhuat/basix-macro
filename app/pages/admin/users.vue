@@ -462,10 +462,10 @@ onMounted(() => {
   animation: adminUserIn 400ms $ease-out-soft both;
 
 
-  &:active { background: var(--hover); }
+  &:active { background: var(--app-inset-bg); }
 
   @media (hover: hover) {
-    &:hover { background: var(--hover); }
+    &:hover { background: var(--app-inset-bg); }
   }
 }
 

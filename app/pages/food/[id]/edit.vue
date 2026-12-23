@@ -176,11 +176,11 @@
         </div>
 
         <!-- Live calorie sanity check -->
-        <div v-if="macroCalories > 0" class="food-form__preview" role="status" aria-live="polite">
+        <div v-if="macroCalories > 0" class="food-form__preview app-card" role="status" aria-live="polite">
           <AppIcon name="info" size="0.9rem" class="food-form__preview-icon" />
           <span>
             {{ $t('food.form.macroCalc') }}
-            <strong>{{ macroCalories }} kcal</strong>
+            <strong>{{ formatUnit(macroCalories, 'kcal', locale) }}</strong>
             <template v-if="calorieDeviation > 15">
               — {{ $t('food.form.macroDeviation', { n: form.calories_per_100g || 0 }) }}
             </template>
@@ -287,7 +287,7 @@ import type { FoodItem } from '../../../../db'
 
 definePageMeta({ title: 'food.edit.title' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -466,6 +466,11 @@ async function handleDelete() {
 
 // ─── Macro grid ───────────────────────────────────────────────────────────────
 
+// Between the groups of fields the same distance as between sections.
+.food-form__body > .section-title {
+  margin: calc(var(--app-section-gap) - calc(#{$spacing} * 0.75)) 0 calc(0.4rem - calc(#{$spacing} * 0.75));
+}
+
 .food-form__macro-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -524,9 +529,7 @@ async function handleDelete() {
   display: flex;
   align-items: center;
   gap: calc(#{$spacing} * 0.4);
-  background: var(--secondary-background);
-  border-radius: var(--radius-md);
-  padding: calc(#{$spacing} * 0.6) calc(#{$spacing} * 0.75);
+  padding: calc(#{$spacing} * 0.75) var(--app-card-pad);
   font-size: var(--fs-sm);
   color: var(--secondary-text);
   line-height: 1.4;
