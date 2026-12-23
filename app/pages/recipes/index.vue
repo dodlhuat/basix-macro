@@ -150,15 +150,9 @@ onMounted(() => track(recipesStore.loadAll))
   border-radius: var(--radius-full) !important;
   overflow: hidden;
   background: var(--app-card-bg);
-  border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);
   height: 2.5rem;
-
-  &:focus-within {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px var(--accent-color-tint);
-  }
 }
 
 .recipe-list__search-icon {
@@ -168,24 +162,11 @@ onMounted(() => track(recipesStore.loadAll))
 
 .recipe-list__search-input {
   flex: 1;
-  border: none;
-  box-shadow: none;
-  background: transparent;
   color: var(--primary-text);
   font-family: inherit;
   font-size: var(--fs-base-sm);
   outline: none;
   min-width: 0;
-
-  &:hover,
-  &:focus {
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  &::placeholder {
-    color: var(--secondary-text);
-  }
 
   &::-webkit-search-cancel-button { display: none; }
 }

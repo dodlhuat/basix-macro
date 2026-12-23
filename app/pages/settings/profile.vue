@@ -1,8 +1,7 @@
 <template>
   <div class="page-content">
-    <PageBack fallback="/settings" />
     <div v-if="user" class="profile">
-      <div class="app-card profile__section">
+      <div class="app-card form-card">
         <h2 class="section-title">{{ $t('profile.personal') }}</h2>
 
         <div class="form-group">
@@ -44,7 +43,7 @@ v-for="g in genderOptions" :key="g.value" type="button" class="chip clickable"
         </div>
       </div>
 
-      <div class="app-card profile__section">
+      <div class="app-card form-card">
         <h2 class="section-title">{{ $t('profile.activityGoal') }}</h2>
 
         <div class="form-group">
@@ -82,7 +81,7 @@ v-for="a in activityOptions" :key="a.value" type="button" class="chip clickable"
         </div>
       </div>
 
-      <div class="app-card profile__section">
+      <div class="app-card form-card">
         <h2 class="section-title">{{ $t('profile.calorieGoal') }}</h2>
         <p class="profile__hint">{{ $t('profile.autoCalc') }}: <strong>{{ autoCalories || '—' }}&nbsp;kcal</strong></p>
 
@@ -159,6 +158,7 @@ ref="saveButton" type="button" class="button" :class="[showOffer ? 'button-outli
 
 <script setup lang="ts">
 definePageMeta({ title: 'profile.title' })
+usePageHeader({ fallback: '/settings' })
 
 const userStore = useUserStore()
 const { calculate, calcMacros } = useCalorieCalculator()
@@ -283,18 +283,6 @@ watch(user, (u) => {
   display: flex;
   flex-direction: column;
   gap: var(--app-card-gap);
-  margin-top: $spacing;
-
-  &__section {
-    padding: var(--app-card-pad);
-    display: flex;
-    flex-direction: column;
-    gap: var(--app-card-gap);
-
-    > .section-title {
-      margin-bottom: calc(0.4rem - var(--app-card-gap));
-    }
-  }
 
   &__row {
     display: grid;

@@ -51,7 +51,7 @@
     </BodyTrend>
 
     <!-- ─── Add entry form ───────────────────────────────────────────────────── -->
-    <section class="weight__form app-card">
+    <section class="weight__form app-card form-card">
       <p class="section-title">{{ $t('weight.addEntry') }}</p>
       <div class="weight__form-row">
         <div class="form-group weight__form-group">
@@ -538,15 +538,7 @@ onMounted(async () => {
 
 // One rhythm from the heading to the button.
 .weight__form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 240ms both;
-
-  > .section-title {
-    margin: 0;
-  }
 }
 
 .weight__form-row {
@@ -569,11 +561,6 @@ onMounted(async () => {
 
 .weight__date-input {
   cursor: pointer;
-
-  // Half a phone's width: the calendar addon stays narrow so the date fits.
-  + .input-addon {
-    padding-inline: 0.5rem;
-  }
 }
 
 // Narrowest phones: weight and date below each other.

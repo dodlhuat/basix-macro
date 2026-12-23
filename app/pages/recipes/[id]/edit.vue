@@ -1,9 +1,6 @@
 <template>
   <div class="recipe-edit page-content">
 
-    <!-- Header -->
-    <PageBack fallback="/recipes" :subtitle="$t('recipes.ingredientsCount', recipe?.ingredients.length ?? 0)" />
-
     <!-- Loading state -->
     <div v-if="!recipe" class="recipe-edit__loading">
       <div class="spinner" :aria-label="$t('common.loading')" />
@@ -12,8 +9,8 @@
     <template v-else>
 
       <!-- ── Edit form ──────────────────────────────────────── -->
-      <section class="recipe-edit__section">
-        <p class="section-title">{{ $t('recipes.edit.details') }}</p>
+      <section class="app-card form-card">
+        <h2 class="section-title">{{ $t('recipes.edit.details') }}</h2>
 
         <div class="form-group recipe-edit__form-group">
           <label for="edit-name">{{ $t('food.form.name') }}</label>
@@ -104,9 +101,9 @@
       </section>
 
       <!-- ── Nutrition overview ─────────────────────────────── -->
-      <section class="recipe-edit__section" :aria-label="$t('recipes.edit.nutrition')">
-        <p class="section-title">{{ $t('recipes.edit.nutritionPerServing') }}</p>
-        <div class="recipe-edit__nutrition app-card">
+      <section class="app-card form-card" :aria-label="$t('recipes.edit.nutrition')">
+        <h2 class="section-title">{{ $t('recipes.edit.nutritionPerServing') }}</h2>
+        <div>
           <div class="recipe-edit__nutrition-grid">
             <div class="recipe-edit__nutrition-item">
               <span class="recipe-edit__nutrition-value recipe-edit__nutrition-value--cal">
@@ -204,14 +201,14 @@
       </section>
 
       <!-- ── Danger zone ────────────────────────────────────── -->
-      <section class="recipe-edit__section recipe-edit__danger">
+      <section class="recipe-edit__section">
         <button
-          class="button button-error recipe-edit__delete-btn"
+          class="button app-delete recipe-edit__delete-btn"
           type="button"
           aria-haspopup="dialog"
           @click="openDeleteDialog"
         >
-          <AppIcon name="delete" size="1rem" />
+          <AppIcon name="delete" size="1.125rem" />
           {{ $t('recipes.edit.delete') }}
         </button>
       </section>
@@ -381,9 +378,9 @@ import type { FoodItem } from '../../../../db'
 definePageMeta({ title: 'recipes.edit.pageTitle' })
 
 /** A quick entry saved as part of a recipe keeps its stored fallback name. */
-const { t: translate, locale } = useI18n()
+const { t, locale } = useI18n()
 const ingredientName = (food: { name: string, source: string }) =>
-  entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, translate)
+  entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, t)
 
 
 const route = useRoute()
@@ -411,6 +408,8 @@ const hasPendingChanges = computed(() =>
     editDescription.value !== (recipe.value.description ?? '')
   ),
 )
+
+usePageHeader({ fallback: '/recipes', subtitle: () => recipe.value ? t('recipes.ingredientsCount', recipe.value.ingredients.length) : '' })
 
 // A recipe yields a whole number of servings.
 const isServingsValid = computed(() =>
@@ -640,8 +639,8 @@ onMounted(async () => {
   gap: calc(#{$spacing} * 0.75);
 }
 
-.recipe-edit__section > .section-title {
-  margin-bottom: calc(0.4rem - calc(#{$spacing} * 0.75));
+.recipe-edit__ing-header > .section-title {
+  margin: 0;
 }
 
 // ─── Edit form ────────────────────────────────────────────────────────────────
@@ -720,10 +719,6 @@ onMounted(async () => {
 }
 
 // ─── Nutrition card ───────────────────────────────────────────────────────────
-
-.recipe-edit__nutrition {
-  padding: var(--app-card-pad);
-}
 
 .recipe-edit__nutrition-grid {
   display: grid;
@@ -860,23 +855,9 @@ onMounted(async () => {
   color: var(--secondary-text);
 }
 
-// ─── Log / Danger buttons ─────────────────────────────────────────────────────
+// ─── Log button ─────────────────────────────────────────────────────
 
 .recipe-edit__log-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-}
-
-.recipe-edit__danger {
-  margin-top: calc(#{$spacing} * 0.5);
-  padding-top: calc(#{$spacing} * 1);
-  border-top: 1px solid var(--divider);
-}
-
-.recipe-edit__delete-btn {
   width: 100%;
   display: flex;
   align-items: center;
@@ -896,15 +877,9 @@ onMounted(async () => {
   border-radius: var(--radius-full) !important;
   overflow: hidden;
   background: var(--background);
-  border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);
   height: 2.5rem;
-
-  &:focus-within {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px var(--accent-color-tint);
-  }
 }
 
 .recipe-edit-sheet__search-icon {
@@ -914,18 +889,11 @@ onMounted(async () => {
 
 .recipe-edit-sheet__search-input {
   flex: 1;
-  border: none;
-  background: transparent;
   color: var(--primary-text);
   font-family: inherit;
   font-size: var(--fs-base-sm);
   outline: none;
   min-width: 0;
-  box-shadow: none;
-
-  &::placeholder {
-    color: var(--secondary-text);
-  }
 
   &::-webkit-search-cancel-button { display: none; }
 }

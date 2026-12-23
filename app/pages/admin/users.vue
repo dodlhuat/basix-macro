@@ -616,13 +616,8 @@ onMounted(() => {
   margin-top: 0.2rem;
 }
 
-.admin-users__field--error {
-  label { color: var(--error); }
-
-  .input-group {
-    border-color: var(--error);
-    box-shadow: 0 0 0 2px var(--error-tint);
-  }
+.admin-users__field--error label {
+  color: var(--error-text);
 }
 
 .admin-users__error-msg {

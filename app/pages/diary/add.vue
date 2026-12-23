@@ -1,9 +1,6 @@
 <template>
   <div class="diary-add page-content" :class="{ 'diary-add--with-summary': summary.count }">
 
-    <!-- Page header -->
-    <PageBack fallback="/" :back="leave" :subtitle="`${mealLabel} · ${formattedDate}`" />
-
     <!-- Search bar -->
     <div class="diary-add__search">
       <div class="input-group diary-add__search-field">
@@ -453,6 +450,8 @@ function leave() {
   else navigateTo(paramDate === today ? '/' : `/diary/${paramDate}`, { replace: true })
 }
 
+usePageHeader({ fallback: '/', back: leave, subtitle: () => `${mealLabel.value} · ${formattedDate.value}` })
+
 function openScanner() {
   navigateTo({ path: '/scan', query: { date: paramDate, meal: paramMeal } })
 }
@@ -725,15 +724,9 @@ onMounted(async () => {
   border-radius: var(--radius-full) !important;
   overflow: hidden;
   background: var(--app-card-bg);
-  border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);
   height: 2.5rem;
-
-  &:focus-within {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px var(--accent-color-tint);
-  }
 }
 
 .diary-add__search-icon {
@@ -744,25 +737,12 @@ onMounted(async () => {
 
 .diary-add__search-input {
   flex: 1;
-  border: none;
-  box-shadow: none;
-  background: transparent;
   color: var(--primary-text);
   font-family: inherit;
   font-size: var(--fs-base-sm);
   outline: none;
   min-width: 0;
   padding: 0;
-
-  &:hover,
-  &:focus {
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  &::placeholder {
-    color: var(--secondary-text);
-  }
 
   &::-webkit-search-cancel-button { display: none; }
 }

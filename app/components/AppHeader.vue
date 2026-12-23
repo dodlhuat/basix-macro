@@ -1,7 +1,18 @@
 <template>
   <header class="main-header">
     <div>
-      <div class="navigation-controls">
+      <!-- Sub-pages have "back" here. The menu toggle stays in the DOM, hidden: Basix
+           and its state belong to that element. -->
+      <button
+        v-if="page"
+        type="button"
+        class="button button-icon main-header__back"
+        :aria-label="$t('common.back')"
+        @click="goBack"
+      >
+        <AppIcon name="arrow_back" size="1.5rem" />
+      </button>
+      <div v-show="!page" class="navigation-controls">
         <!-- Input precedes the label so Basix's `input:focus-visible + label` ring applies -->
         <input id="push-menu-toggle" type="checkbox" :aria-label="$t('nav.openMenu')" @change="toggle" >
         <label for="push-menu-toggle">
@@ -9,7 +20,7 @@
         </label>
       </div>
     </div>
-    <div>
+    <div class="main-header__titles">
       <!-- The page's only h1: the wordmark on the dashboard, the page title elsewhere.
            Pages without header (layout: false) bring their own. -->
       <template v-if="titleKey">
@@ -19,6 +30,7 @@
         </h1>
         <h1 v-else class="app-title">{{ $t(titleKey) }}</h1>
       </template>
+      <p v-if="subtitle" class="main-header__subtitle">{{ subtitle }}</p>
     </div>
     <div class="last">
       <SyncStatusIndicator />
@@ -29,7 +41,17 @@
 <script setup lang="ts">
 const { toggle } = usePushMenu()
 const route = useRoute()
+const router = useRouter()
 const titleKey = computed(() => route.meta.layout === false ? '' : route.meta.title as string | undefined)
+
+const page = computed(() => pageHeader(route.path))
+const subtitle = computed(() => page.value?.subtitle?.())
+
+function goBack() {
+  const { back, fallback } = page.value!
+  if (back) back()
+  else goToParent(router, fallback)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -72,6 +94,41 @@ const titleKey = computed(() => route.meta.layout === false ? '' : route.meta.ti
   width: 2.75rem;
   height: 2.75rem;
   margin-inline: -0.625rem;
+}
+
+// Title and second line, stacked in the middle of the header.
+.main-header > .main-header__titles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+
+  > * {
+    max-width: 100%;
+  }
+}
+
+.main-header__back {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--primary-text);
+}
+
+.main-header__subtitle {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--secondary-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Title and second line together have to fit the header's height.
+.app-title:has(+ .main-header__subtitle) {
+  line-height: 1.25;
 }
 
 // The label is almost as tall as the header, so draw Basix's focus ring inside it
@@ -133,6 +190,13 @@ const titleKey = computed(() => route.meta.layout === false ? '' : route.meta.ti
 
   .navigation-controls {
     display: none;
+  }
+
+  // A sub-page puts "back" left of the title.
+  .main-header:has(.main-header__back) {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    padding-left: calc($spacing * 0.75);
+    column-gap: calc($spacing * 0.5);
   }
 
   .wordmark,

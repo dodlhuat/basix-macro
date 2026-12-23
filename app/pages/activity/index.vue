@@ -41,7 +41,7 @@
     </section>
 
     <!-- ─── Add entry form ────────────────────────────────────────────────────── -->
-    <section class="activity__form app-card">
+    <section class="activity__form app-card form-card">
       <p class="section-title">{{ $t('activity.addEntry') }}</p>
 
       <div class="form-group">
@@ -496,19 +496,7 @@ onMounted(() => track(activityStore.loadEntries))
 // ─── Form ─────────────────────────────────────────────────────────────────────
 
 .activity__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-card-gap);
-  padding: var(--app-card-pad);
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
-}
-
-.activity__form > .section-title {
-  margin-bottom: calc(0.4rem - var(--app-card-gap));
-}
-
-.activity__form .form-group {
-  margin: 0;
 }
 
 // In the edit sheet, which has no flex column of its own.

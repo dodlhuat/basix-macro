@@ -1,9 +1,6 @@
 <template>
   <div class="recipe-add page-content">
 
-    <!-- Header -->
-    <PageBack fallback="/recipes" :back="handleBack" :subtitle="$t('recipes.add.step', { step })" />
-
     <!-- Step progress -->
     <div class="recipe-add__progress" aria-hidden="true">
       <div class="recipe-add__progress-track">
@@ -14,75 +11,79 @@
     <!-- ── Step 1: Grunddaten ────────────────────────────────── -->
     <div v-if="step === 1" class="recipe-add__step">
 
-      <div class="form-group recipe-add__form-group">
-        <label for="recipe-name">{{ $t('food.form.name') }}</label>
-        <div class="input-group">
-          <input
-            id="recipe-name"
-            v-model="form.name"
-            type="text"
-            enterkeyhint="next"
-            :placeholder="$t('recipes.add.namePlaceholder')"
-            class="recipe-add__text-input"
-            maxlength="100"
-            autocomplete="off"
-          >
-        </div>
-      </div>
+      <div class="app-card form-card">
 
-      <div class="form-group recipe-add__form-group">
-        <label for="recipe-servings">{{ $t('diary.sheet.servings') }}</label>
-        <div class="recipe-add__qty-row">
-          <button
-            class="button button-outline recipe-add__qty-btn"
-            :disabled="form.servings <= 1"
-            :aria-label="$t('diary.sheet.portionsLess')"
-            type="button"
-            @click="form.servings = Math.max(1, form.servings - 1)"
-          >
-            <AppIcon name="remove" size="1rem" />
-          </button>
-          <div class="input-group recipe-add__qty-field">
+        <div class="form-group recipe-add__form-group">
+          <label for="recipe-name">{{ $t('food.form.name') }}</label>
+          <div class="input-group">
             <input
-              id="recipe-servings"
-              v-model.number="form.servings"
-              type="number"
-              inputmode="numeric"
-              enterkeyhint="done"
-              min="1"
-              max="99"
-              class="recipe-add__qty-input"
-              :aria-label="$t('diary.sheet.portionsCount')"
+              id="recipe-name"
+              v-model="form.name"
+              type="text"
+              enterkeyhint="next"
+              :placeholder="$t('recipes.add.namePlaceholder')"
+              class="recipe-add__text-input"
+              maxlength="100"
+              autocomplete="off"
             >
-            <span class="input-addon">{{ $t('diary.sheet.portion') }}</span>
           </div>
-          <button
-            class="button button-outline recipe-add__qty-btn"
-            :aria-label="$t('diary.sheet.portionsMore')"
-            type="button"
-            @click="form.servings = Math.min(99, form.servings + 1)"
-          >
-            <AppIcon name="add" size="1rem" />
-          </button>
         </div>
-      </div>
 
-      <div class="form-group recipe-add__form-group">
-        <div class="recipe-add__label-row">
-          <label for="recipe-desc">{{ $t('recipes.description') }}</label>
-          <span class="recipe-add__optional">{{ $t('common.optional') }}</span>
+        <div class="form-group recipe-add__form-group">
+          <label for="recipe-servings">{{ $t('diary.sheet.servings') }}</label>
+          <div class="recipe-add__qty-row">
+            <button
+              class="button button-outline recipe-add__qty-btn"
+              :disabled="form.servings <= 1"
+              :aria-label="$t('diary.sheet.portionsLess')"
+              type="button"
+              @click="form.servings = Math.max(1, form.servings - 1)"
+            >
+              <AppIcon name="remove" size="1rem" />
+            </button>
+            <div class="input-group recipe-add__qty-field">
+              <input
+                id="recipe-servings"
+                v-model.number="form.servings"
+                type="number"
+                inputmode="numeric"
+                enterkeyhint="done"
+                min="1"
+                max="99"
+                class="recipe-add__qty-input"
+                :aria-label="$t('diary.sheet.portionsCount')"
+              >
+              <span class="input-addon">{{ $t('diary.sheet.portion') }}</span>
+            </div>
+            <button
+              class="button button-outline recipe-add__qty-btn"
+              :aria-label="$t('diary.sheet.portionsMore')"
+              type="button"
+              @click="form.servings = Math.min(99, form.servings + 1)"
+            >
+              <AppIcon name="add" size="1rem" />
+            </button>
+          </div>
         </div>
-        <div class="input-group">
-          <textarea
-            id="recipe-desc"
-            v-model="form.description"
-            :placeholder="$t('recipes.descriptionPlaceholder')"
-            class="recipe-add__textarea"
-            maxlength="200"
-            rows="3"
-          />
+
+        <div class="form-group recipe-add__form-group">
+          <div class="recipe-add__label-row">
+            <label for="recipe-desc">{{ $t('recipes.description') }}</label>
+            <span class="recipe-add__optional">{{ $t('common.optional') }}</span>
+          </div>
+          <div class="input-group">
+            <textarea
+              id="recipe-desc"
+              v-model="form.description"
+              :placeholder="$t('recipes.descriptionPlaceholder')"
+              class="recipe-add__textarea"
+              maxlength="200"
+              rows="3"
+            />
+          </div>
+          <p class="recipe-add__char-count">{{ form.description.length }}/200</p>
         </div>
-        <p class="recipe-add__char-count">{{ form.description.length }}/200</p>
+
       </div>
 
       <div class="recipe-add__actions">
@@ -238,6 +239,7 @@ import type { FoodItem } from '../../../db'
 
 definePageMeta({ title: 'recipes.add.title' })
 
+const { t, locale } = useI18n()
 const recipesStore = useRecipesStore()
 const foodStore = useFoodStore()
 const { takePendingFood } = useFoodCreation()
@@ -270,6 +272,8 @@ function handleBack() {
   }
 }
 
+usePageHeader({ fallback: '/recipes', back: handleBack, subtitle: () => t('recipes.add.step', { step: step.value }) })
+
 function goToStep2() {
   if (isDetailsValid.value) step.value = 2
 }
@@ -280,9 +284,8 @@ const liveIngredients = ref<{ key: string, food: FoodItem, amount_g: number }[]>
 
 
 /** A quick entry saved as part of a recipe keeps its stored fallback name. */
-const { t: translate, locale } = useI18n()
 const ingredientName = (food: { name: string, source: string }) =>
-  entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, translate)
+  entryLabel({ food_item_name: food.name, is_quick_add: food.source === 'quick_add' }, t)
 
 const liveNutrition = computed(() => {
   const ings = liveIngredients.value
@@ -601,15 +604,9 @@ onMounted(async () => {
   border-radius: var(--radius-full) !important;
   overflow: hidden;
   background: var(--app-card-bg);
-  border: 1px solid var(--app-input-border);
   padding: 0 calc(#{$spacing} * 0.75);
   gap: calc(#{$spacing} * 0.5);
   height: 2.5rem;
-
-  &:focus-within {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px var(--accent-color-tint);
-  }
 }
 
 .recipe-add__search-icon {
@@ -619,24 +616,11 @@ onMounted(async () => {
 
 .recipe-add__search-input {
   flex: 1;
-  border: none;
-  box-shadow: none;
-  background: transparent;
   color: var(--primary-text);
   font-family: inherit;
   font-size: var(--fs-base-sm);
   outline: none;
   min-width: 0;
-
-  &:hover,
-  &:focus {
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  &::placeholder {
-    color: var(--secondary-text);
-  }
 
   &::-webkit-search-cancel-button { display: none; }
 }

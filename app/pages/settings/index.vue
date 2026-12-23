@@ -742,10 +742,10 @@ onMounted(() => userStore.loadUser())
 
   // Danger row
   &--danger {
-    color: var(--error);
+    color: var(--error-text);
 
     .settings__row-icon {
-      color: var(--error);
+      color: var(--error-text);
     }
   }
 

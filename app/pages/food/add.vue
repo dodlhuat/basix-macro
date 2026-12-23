@@ -1,41 +1,40 @@
 <template>
   <div class="food-form page-content">
 
-    <!-- Page header -->
-    <PageBack class="food-form__header" fallback="/food" :subtitle="diaryContext" />
-
     <form class="food-form__body" novalidate @submit.prevent="handleSave">
 
-      <!-- Name -->
-      <div class="form-group" :class="{ 'food-form__field--error': errors.name }">
-        <label for="name">{{ $t('food.form.name') }} <span class="food-form__required" aria-hidden="true">*</span></label>
-        <div class="input-group">
-          <input
-            id="name"
-            v-model.trim="form.name"
-            type="text"
-            enterkeyhint="next"
-            :placeholder="$t('food.form.namePlaceholder')"
-            autocomplete="off"
-            :aria-invalid="!!errors.name"
-            @blur="validateField('name')"
-          >
+      <div class="app-card form-card">
+        <!-- Name -->
+        <div class="form-group" :class="{ 'food-form__field--error': errors.name }">
+          <label for="name">{{ $t('food.form.name') }} <span class="food-form__required" aria-hidden="true">*</span></label>
+          <div class="input-group">
+            <input
+              id="name"
+              v-model.trim="form.name"
+              type="text"
+              enterkeyhint="next"
+              :placeholder="$t('food.form.namePlaceholder')"
+              autocomplete="off"
+              :aria-invalid="!!errors.name"
+              @blur="validateField('name')"
+            >
+          </div>
+          <p v-if="errors.name" class="food-form__error-msg" role="alert">{{ errors.name }}</p>
         </div>
-        <p v-if="errors.name" class="food-form__error-msg" role="alert">{{ errors.name }}</p>
-      </div>
 
-      <!-- Brand -->
-      <div class="form-group">
-        <label for="brand">{{ $t('food.form.brand') }} <span class="food-form__optional">({{ $t('common.optional') }})</span></label>
-        <div class="input-group">
-          <input
-            id="brand"
-            v-model.trim="form.brand"
-            type="text"
-            enterkeyhint="next"
-            :placeholder="$t('food.form.brandPlaceholder')"
-            autocomplete="off"
-          >
+        <!-- Brand -->
+        <div class="form-group">
+          <label for="brand">{{ $t('food.form.brand') }} <span class="food-form__optional">({{ $t('common.optional') }})</span></label>
+          <div class="input-group">
+            <input
+              id="brand"
+              v-model.trim="form.brand"
+              type="text"
+              enterkeyhint="next"
+              :placeholder="$t('food.form.brandPlaceholder')"
+              autocomplete="off"
+            >
+          </div>
         </div>
       </div>
 
@@ -44,193 +43,197 @@
         <span>{{ $t('food.form.missingCalories') }}</span>
       </p>
 
-      <!-- Main macros grid -->
-      <p class="section-title">{{ $t('food.form.nutrientsPer100') }}</p>
+      <section class="app-card form-card">
+        <!-- Main macros grid -->
+        <h2 class="section-title">{{ $t('food.form.nutrientsPer100') }}</h2>
 
-      <div class="food-form__macro-grid">
+        <div class="food-form__macro-grid">
 
-        <div class="form-group" :class="{ 'food-form__field--error': errors.calories_per_100g }">
-          <label for="calories">
-            <span class="food-form__macro-dot food-form__macro-dot--kcal" aria-hidden="true" />
-            {{ $t('common.calories') }}
-            <span class="food-form__required" aria-hidden="true">*</span>
-          </label>
-          <div class="input-group">
-            <input
-              id="calories"
-              v-model.number="form.calories_per_100g"
-              type="number"
-              inputmode="numeric"
-              enterkeyhint="next"
-              min="0"
-              step="1"
-              :placeholder="emptyHint"
-              :aria-invalid="!!errors.calories_per_100g"
-              :aria-describedby="isMissingCalories ? 'missing-calories' : undefined"
-              @blur="validateField('calories_per_100g')"
-            >
-            <span class="input-addon">kcal</span>
+          <div class="form-group" :class="{ 'food-form__field--error': errors.calories_per_100g }">
+            <label for="calories">
+              <span class="food-form__macro-dot food-form__macro-dot--kcal" aria-hidden="true" />
+              {{ $t('common.calories') }}
+              <span class="food-form__required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-group">
+              <input
+                id="calories"
+                v-model.number="form.calories_per_100g"
+                type="number"
+                inputmode="numeric"
+                enterkeyhint="next"
+                min="0"
+                step="1"
+                :placeholder="emptyHint"
+                :aria-invalid="!!errors.calories_per_100g"
+                :aria-describedby="isMissingCalories ? 'missing-calories' : undefined"
+                @blur="validateField('calories_per_100g')"
+              >
+              <span class="input-addon">kcal</span>
+            </div>
+            <p v-if="errors.calories_per_100g" class="food-form__error-msg" role="alert">
+              {{ errors.calories_per_100g }}
+            </p>
           </div>
-          <p v-if="errors.calories_per_100g" class="food-form__error-msg" role="alert">
-            {{ errors.calories_per_100g }}
-          </p>
+
+          <div class="form-group" :class="{ 'food-form__field--error': errors.protein_per_100g }">
+            <label for="protein">
+              <span class="food-form__macro-dot food-form__macro-dot--protein" aria-hidden="true" />
+              {{ $t('common.protein') }}
+              <span class="food-form__required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-group">
+              <input
+                id="protein"
+                v-model.number="form.protein_per_100g"
+                type="number"
+                inputmode="decimal"
+                enterkeyhint="next"
+                min="0"
+                step="0.1"
+                :placeholder="emptyHint"
+                :aria-invalid="!!errors.protein_per_100g"
+                @blur="validateField('protein_per_100g')"
+              >
+              <span class="input-addon">g</span>
+            </div>
+            <p v-if="errors.protein_per_100g" class="food-form__error-msg" role="alert">
+              {{ errors.protein_per_100g }}
+            </p>
+          </div>
+
+          <div class="form-group" :class="{ 'food-form__field--error': errors.carbs_per_100g }">
+            <label for="carbs">
+              <span class="food-form__macro-dot food-form__macro-dot--carbs" aria-hidden="true" />
+              {{ $t('common.carbs') }}
+              <span class="food-form__required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-group">
+              <input
+                id="carbs"
+                v-model.number="form.carbs_per_100g"
+                type="number"
+                inputmode="decimal"
+                enterkeyhint="next"
+                min="0"
+                step="0.1"
+                :placeholder="emptyHint"
+                :aria-invalid="!!errors.carbs_per_100g"
+                @blur="validateField('carbs_per_100g')"
+              >
+              <span class="input-addon">g</span>
+            </div>
+            <p v-if="errors.carbs_per_100g" class="food-form__error-msg" role="alert">
+              {{ errors.carbs_per_100g }}
+            </p>
+          </div>
+
+          <div class="form-group" :class="{ 'food-form__field--error': errors.fat_per_100g }">
+            <label for="fat">
+              <span class="food-form__macro-dot food-form__macro-dot--fat" aria-hidden="true" />
+              {{ $t('common.fat') }}
+              <span class="food-form__required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-group">
+              <input
+                id="fat"
+                v-model.number="form.fat_per_100g"
+                type="number"
+                inputmode="decimal"
+                enterkeyhint="next"
+                min="0"
+                step="0.1"
+                :placeholder="emptyHint"
+                :aria-invalid="!!errors.fat_per_100g"
+                @blur="validateField('fat_per_100g')"
+              >
+              <span class="input-addon">g</span>
+            </div>
+            <p v-if="errors.fat_per_100g" class="food-form__error-msg" role="alert">
+              {{ errors.fat_per_100g }}
+            </p>
+          </div>
+
         </div>
 
-        <div class="form-group" :class="{ 'food-form__field--error': errors.protein_per_100g }">
-          <label for="protein">
-            <span class="food-form__macro-dot food-form__macro-dot--protein" aria-hidden="true" />
-            {{ $t('common.protein') }}
-            <span class="food-form__required" aria-hidden="true">*</span>
-          </label>
-          <div class="input-group">
-            <input
-              id="protein"
-              v-model.number="form.protein_per_100g"
-              type="number"
-              inputmode="decimal"
-              enterkeyhint="next"
-              min="0"
-              step="0.1"
-              :placeholder="emptyHint"
-              :aria-invalid="!!errors.protein_per_100g"
-              @blur="validateField('protein_per_100g')"
-            >
-            <span class="input-addon">g</span>
+        <!-- Live calorie sanity check -->
+        <div v-if="showMacroCheck" class="food-form__preview food-form__preview--inset" role="status" aria-live="polite">
+          <AppIcon name="info" size="0.9rem" class="food-form__preview-icon" />
+          <span>
+            {{ $t('food.form.macroCalc') }}
+            <strong>{{ formatUnit(macroCalories, 'kcal', locale) }}</strong>
+            <template v-if="calorieDeviation > 15">
+              — {{ $t('food.form.macroDeviation', { n: form.calories_per_100g || 0 }) }}
+            </template>
+          </span>
+        </div>
+      </section>
+
+      <section class="app-card form-card">
+        <!-- Optional fields -->
+        <h2 class="section-title">{{ $t('food.form.optionalTitle') }} <span class="food-form__optional">({{ $t('common.optional') }})</span></h2>
+
+        <div class="food-form__macro-grid">
+          <div class="form-group">
+            <label for="fiber">{{ $t('food.form.fiber') }}</label>
+            <div class="input-group">
+              <input
+                id="fiber"
+                v-model.number="form.fiber_per_100g"
+                type="number"
+                inputmode="decimal"
+                enterkeyhint="next"
+                min="0"
+                step="0.1"
+                :placeholder="emptyHint"
+              >
+              <span class="input-addon">g</span>
+            </div>
           </div>
-          <p v-if="errors.protein_per_100g" class="food-form__error-msg" role="alert">
-            {{ errors.protein_per_100g }}
-          </p>
+
+          <div class="form-group">
+            <label for="sugar">{{ $t('food.form.sugar') }}</label>
+            <div class="input-group">
+              <input
+                id="sugar"
+                v-model.number="form.sugar_per_100g"
+                type="number"
+                inputmode="decimal"
+                enterkeyhint="next"
+                min="0"
+                step="0.1"
+                :placeholder="emptyHint"
+              >
+              <span class="input-addon">g</span>
+            </div>
+          </div>
         </div>
 
-        <div class="form-group" :class="{ 'food-form__field--error': errors.carbs_per_100g }">
-          <label for="carbs">
-            <span class="food-form__macro-dot food-form__macro-dot--carbs" aria-hidden="true" />
-            {{ $t('common.carbs') }}
-            <span class="food-form__required" aria-hidden="true">*</span>
-          </label>
-          <div class="input-group">
-            <input
-              id="carbs"
-              v-model.number="form.carbs_per_100g"
-              type="number"
-              inputmode="decimal"
-              enterkeyhint="next"
-              min="0"
-              step="0.1"
-              :placeholder="emptyHint"
-              :aria-invalid="!!errors.carbs_per_100g"
-              @blur="validateField('carbs_per_100g')"
-            >
-            <span class="input-addon">g</span>
-          </div>
-          <p v-if="errors.carbs_per_100g" class="food-form__error-msg" role="alert">
-            {{ errors.carbs_per_100g }}
-          </p>
-        </div>
-
-        <div class="form-group" :class="{ 'food-form__field--error': errors.fat_per_100g }">
-          <label for="fat">
-            <span class="food-form__macro-dot food-form__macro-dot--fat" aria-hidden="true" />
-            {{ $t('common.fat') }}
-            <span class="food-form__required" aria-hidden="true">*</span>
-          </label>
-          <div class="input-group">
-            <input
-              id="fat"
-              v-model.number="form.fat_per_100g"
-              type="number"
-              inputmode="decimal"
-              enterkeyhint="next"
-              min="0"
-              step="0.1"
-              :placeholder="emptyHint"
-              :aria-invalid="!!errors.fat_per_100g"
-              @blur="validateField('fat_per_100g')"
-            >
-            <span class="input-addon">g</span>
-          </div>
-          <p v-if="errors.fat_per_100g" class="food-form__error-msg" role="alert">
-            {{ errors.fat_per_100g }}
-          </p>
-        </div>
-
-      </div>
-
-      <!-- Live calorie sanity check -->
-      <div v-if="showMacroCheck" class="food-form__preview app-card" role="status" aria-live="polite">
-        <AppIcon name="info" size="0.9rem" class="food-form__preview-icon" />
-        <span>
-          {{ $t('food.form.macroCalc') }}
-          <strong>{{ formatUnit(macroCalories, 'kcal', locale) }}</strong>
-          <template v-if="calorieDeviation > 15">
-            — {{ $t('food.form.macroDeviation', { n: form.calories_per_100g || 0 }) }}
-          </template>
-        </span>
-      </div>
-
-      <!-- Optional fields -->
-      <p class="section-title">{{ $t('food.form.optionalTitle') }} <span class="food-form__optional">({{ $t('common.optional') }})</span></p>
-
-      <div class="food-form__macro-grid">
         <div class="form-group">
-          <label for="fiber">{{ $t('food.form.fiber') }}</label>
-          <div class="input-group">
-            <input
-              id="fiber"
-              v-model.number="form.fiber_per_100g"
-              type="number"
-              inputmode="decimal"
-              enterkeyhint="next"
-              min="0"
-              step="0.1"
-              :placeholder="emptyHint"
+          <label for="barcode">{{ $t('food.form.barcode') }}</label>
+          <div class="food-form__barcode-row">
+            <div class="input-group food-form__barcode-input">
+              <input
+                id="barcode"
+                v-model.trim="form.barcode"
+                type="text"
+                enterkeyhint="done"
+                inputmode="numeric"
+                placeholder="EAN/GTIN"
+                autocomplete="off"
+              >
+            </div>
+            <button
+              type="button"
+              class="button button-icon food-form__scan-btn"
+              :aria-label="$t('diary.scanBarcode')"
+              @click="scanBarcode"
             >
-            <span class="input-addon">g</span>
+              <AppIcon name="qr_code_scanner" size="1.25rem" />
+            </button>
           </div>
         </div>
-
-        <div class="form-group">
-          <label for="sugar">{{ $t('food.form.sugar') }}</label>
-          <div class="input-group">
-            <input
-              id="sugar"
-              v-model.number="form.sugar_per_100g"
-              type="number"
-              inputmode="decimal"
-              enterkeyhint="next"
-              min="0"
-              step="0.1"
-              :placeholder="emptyHint"
-            >
-            <span class="input-addon">g</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="barcode">{{ $t('food.form.barcode') }}</label>
-        <div class="food-form__barcode-row">
-          <div class="input-group food-form__barcode-input">
-            <input
-              id="barcode"
-              v-model.trim="form.barcode"
-              type="text"
-              enterkeyhint="done"
-              inputmode="numeric"
-              placeholder="EAN/GTIN"
-              autocomplete="off"
-            >
-          </div>
-          <button
-            type="button"
-            class="button button-icon food-form__scan-btn"
-            :aria-label="$t('diary.scanBarcode')"
-            @click="scanBarcode"
-          >
-            <AppIcon name="qr_code_scanner" size="1.25rem" />
-          </button>
-        </div>
-      </div>
+      </section>
 
       <!-- Error summary -->
       <div v-if="submitError" class="alert alert-error food-form__alert" role="alert">
@@ -296,6 +299,8 @@ const diaryContext = computed(() => {
     : new Date(`${queryDate}T12:00:00`).toLocaleDateString(locale.value === 'en' ? 'en-US' : 'de-DE', { day: 'numeric', month: 'long' })
   return `${t(`meal.${queryMeal}`)} · ${day}`
 })
+
+usePageHeader({ fallback: '/food', subtitle: () => diaryContext.value })
 
 // The scanner found the product, but without calories: those are asked for here.
 const isMissingCalories = route.query.missing === 'calories'
@@ -434,10 +439,6 @@ async function handleSave() {
   gap: 0;
 }
 
-.food-form__header {
-  margin-bottom: calc(#{$spacing} * 1.25);
-}
-
 .food-form__missing { margin: 0; }
 
 .food-form__body {
@@ -446,14 +447,7 @@ async function handleSave() {
   gap: calc(#{$spacing} * 0.75);
 }
 
-// ─── Section title ────────────────────────────────────────────────────────────
-
 // ─── Macro grid (2 columns) ───────────────────────────────────────────────────
-
-// Between the groups of fields the same distance as between sections.
-.food-form__body > .section-title {
-  margin: calc(var(--app-section-gap) - calc(#{$spacing} * 0.75)) 0 calc(0.4rem - calc(#{$spacing} * 0.75));
-}
 
 .food-form__macro-grid {
   display: grid;
@@ -528,13 +522,8 @@ async function handleSave() {
 
 // ─── Error state ──────────────────────────────────────────────────────────────
 
-.food-form__field--error {
-  label { color: var(--error); }
-
-  .input-group {
-    border-color: var(--error);
-    box-shadow: 0 0 0 2px var(--error-tint);
-  }
+.food-form__field--error label {
+  color: var(--error-text);
 }
 
 .food-form__error-msg {
@@ -558,6 +547,14 @@ async function handleSave() {
     color: var(--primary-text);
     font-weight: 700;
   }
+}
+
+// Inside the nutrition card: a tinted area instead of a card in a card.
+.food-form__preview--inset {
+  margin: 0;
+  padding: calc(#{$spacing} * 0.625) calc(#{$spacing} * 0.75);
+  border-radius: var(--app-control-radius);
+  background: var(--app-inset-bg);
 }
 
 .food-form__preview-icon {

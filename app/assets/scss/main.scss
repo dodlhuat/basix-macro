@@ -168,11 +168,9 @@ $text-token-keep: (
   --app-accent-text: color-mix(in srgb, var(--accent-color) 80%, black);
   // Favorite star (graphic, needs 3:1): amber darkened in light mode.
   --app-star: color-mix(in srgb, #{$star-color} 72%, black);
-  // Border of form controls (WCAG 1.4.11, >=3:1 against page bg AND card).
-  // Basix --divider is a hairline colour (1.3:1) and too weak to outline a field.
-  // --secondary-text blended into --background: 80% -> 3.7:1 on the page /
-  // 3.2:1 on cards in light mode.
-  --app-input-border: color-mix(in srgb, var(--secondary-text) 80%, var(--background));
+  // Border of form controls (WCAG 1.4.11): as light as 3:1 against page and card
+  // allows. Basix --divider is a hairline colour (1.3:1) and too weak to outline a field.
+  --app-input-border: color-mix(in srgb, var(--secondary-text) 72%, var(--background));
   // Focused control ring. Basix's focus border is the plain accent, which sits
   // only 1.35:1 (light) / 1.16:1 (dark) away from the rest border. Light: accent
   // darkened 40% -> 9.8:1 on the page, 2.7:1 from the rest border; dark: link
@@ -196,7 +194,7 @@ $text-token-keep: (
   @include app-text-tokens(true);
   --app-accent-text: color-mix(in srgb, var(--link-color) 94%, white);
   --app-star: #{$star-color};
-  --app-input-border: color-mix(in srgb, var(--secondary-text) 62%, var(--background));
+  --app-input-border: color-mix(in srgb, var(--secondary-text) 58%, var(--background));
   --app-focus-ring: color-mix(in srgb, var(--link-color) 60%, white);
   --app-placeholder: color-mix(in srgb, var(--secondary-text) 70%, var(--background));
 }
@@ -207,7 +205,7 @@ $text-token-keep: (
     @include app-text-tokens(true);
     --app-accent-text: color-mix(in srgb, var(--link-color) 94%, white);
     --app-star: #{$star-color};
-    --app-input-border: color-mix(in srgb, var(--secondary-text) 62%, var(--background));
+    --app-input-border: color-mix(in srgb, var(--secondary-text) 58%, var(--background));
     --app-focus-ring: color-mix(in srgb, var(--link-color) 60%, white);
     --app-placeholder: color-mix(in srgb, var(--secondary-text) 70%, var(--background));
   }
@@ -242,8 +240,8 @@ textarea,
 select,
 .select .dropdown,
 input,
-.select-group .dropdown-selected,
-.input-group .input-addon {
+.select-group .dropdown-selected {
+  border-width: 1px;
   border-color: var(--app-input-border);
 }
 
@@ -280,17 +278,70 @@ input[readonly][aria-haspopup='dialog'] {
   cursor: pointer;
 
   // As Basix does next to an addon; `border-style` above would bring the edge back.
-  &:not(:last-child) {
-    border-right-style: none;
+}
+
+// ─── Fields with something inside: unit, calendar, search ──────────────────
+// The group is the box; the input and the addon in it draw none of their own, so the
+// unit is quiet text in the field. :where() lets a component set the box's shape.
+.input-group:where(:has(> .input-addon, > input[type='search'])) {
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--app-input-border);
+  border-radius: $radius-md;
+  background: var(--background);
+  transition: border-color $duration-fast $ease-standard, box-shadow $duration-base $ease-out-soft;
+
+  > input {
+    // The box's border must not add to the field's height.
+    margin-block: -1px;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  > .input-addon {
+    padding: 0 calc($spacing * 0.75) 0 calc($spacing * 0.25);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--fs-base-sm);
   }
 }
 
+.input-group:where(:has(> .input-addon, > input[type='search'])):hover {
+  border-color: color-mix(in srgb, var(--accent-color) 55%, var(--app-input-border));
+}
+
+.input-group:where(:has(> .input-addon, > input[type='search'])):has(> input:focus) {
+  border-color: var(--app-focus-ring);
+  box-shadow:
+    0 0 0 1px var(--app-focus-ring),
+    0 0 0 4.5px color-mix(in srgb, var(--accent-color) 13%, transparent);
+}
+
+.input-group:where(:has(> input:disabled)) {
+  background: var(--fill-neutral);
+}
+
+// Invalid fields: the same single border, in red.
+:is(input, textarea):not([type='checkbox'], [type='radio'])[aria-invalid='true'],
+.input-group:where(:has(> .input-addon)):has(> input[aria-invalid='true']) {
+  border-color: var(--error);
+}
+
 // Basix renders placeholders at full --secondary-text, so example values such as
-// "82.5" read as real input. Weaker colour plus italic as a second cue.
+// "82.5" read as real input: weaker, but still readable.
 input::placeholder,
 textarea::placeholder {
   color: var(--app-placeholder);
-  font-style: italic;
+}
+
+// Labels are quiet, section titles (.section-title) are not.
+.form-group label:not(:where(.radio-button-container)) {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--secondary-text);
 }
 
 // Checkbox box / radio ring: unchecked outline. Checked, hover, focus and
@@ -415,18 +466,42 @@ body {
   }
 }
 
-// Heading of a section, above its card.
+// Heading of a section: above its card, or first in a card of form fields.
 .section-title {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.5rem;
   padding: 0 calc($spacing * 0.25);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   font-weight: 700;
+  line-height: 1.3;
+  color: var(--primary-text);
+}
+
+// In a sheet these head a single control: they are labels, not section titles.
+.bottom-sheet-body p.section-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
   color: var(--secondary-text);
 }
 
 // Inside a card the heading lines up with the content below it.
 .app-card > .section-title {
   padding-inline: 0;
+}
+
+// A group of form fields.
+.form-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-card-gap);
+  padding: var(--app-card-pad);
+
+  > .section-title {
+    margin-bottom: calc(0.5rem - var(--app-card-gap));
+  }
+
+  .form-group {
+    margin: 0;
+  }
 }
 
 // ─── Loading placeholders ──────────────────────────────────────────────────
@@ -467,8 +542,13 @@ body {
   }
 }
 
-// ─── Deleting from an edit sheet ───────────────────────────────────────────
+// ─── Deleting (end of a page or an edit sheet) ─────────────────────────────
+// Red text, never a filled bar: that is left to the confirming button of the dialog.
 .button.app-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   width: 100%;
   min-height: 2.75rem;
   margin-top: calc($spacing * 0.5);
