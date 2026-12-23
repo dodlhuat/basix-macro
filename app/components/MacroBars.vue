@@ -1,4 +1,8 @@
-<!-- Protein, carbs and fat of the day in grams against their goals, also beyond them. -->
+<!--
+  Protein, carbs and fat of the day in grams against their goals, also beyond them.
+  Desktop: the card is as tall as its neighbours, so the three share the height, with
+  larger values and what is still left.
+-->
 <template>
   <section class="macro-bars app-card" :aria-label="$t('day.macrosLabel')" :aria-busy="loading">
     <template v-if="loading">
@@ -30,7 +34,8 @@
           <!-- Over goal the bar stands for what was eaten; this marks where the goal was -->
           <div v-if="macro.over > 0" class="macro-bars__marker" :style="{ '--goal': macro.goalAt + '%' }" />
         </div>
-        <p v-if="macro.over > 0" class="macro-bars__over">{{ $t('day.macroOver', { n: macro.over }) }}</p>
+        <p v-if="macro.over > 0" class="macro-bars__note">{{ $t('day.macroOver', { n: macro.over }) }}</p>
+        <p v-else class="macro-bars__note macro-bars__note--left">{{ $t('day.macroLeft', { n: -macro.over }) }}</p>
       </div>
     </template>
   </section>
@@ -158,12 +163,17 @@ const macros = computed(() => [
   box-shadow: 0 0 0 2px var(--app-card-bg);
 }
 
-.macro-bars__over {
+.macro-bars__note {
   margin: 0;
   font-size: var(--fs-xs);
   font-weight: 600;
   text-align: right;
   color: var(--secondary-text);
+}
+
+// Phones only say when a goal is passed.
+.macro-bars__note--left {
+  display: none;
 }
 
 .macro-bars__skel-label {
@@ -173,6 +183,57 @@ const macros = computed(() => [
 .macro-bars__skel-bar {
   width: 100%;
   height: 0.375rem;
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .macro-bars {
+    gap: 0;
+  }
+
+  // Equal thirds, set apart by hairlines.
+  .macro-bars__macro {
+    flex: 1;
+    justify-content: center;
+    gap: 0.5rem;
+
+    & + & {
+      border-top: 1px solid var(--app-card-border);
+    }
+  }
+
+  .macro-bars__header {
+    align-items: baseline;
+  }
+
+  .macro-bars__dot {
+    align-self: center;
+  }
+
+  .macro-bars__label {
+    font-size: var(--fs-base);
+    font-weight: 600;
+  }
+
+  .macro-bars__value {
+    font-size: var(--fs-2xl);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .macro-bars__goal {
+    font-size: var(--fs-base-sm);
+    letter-spacing: 0;
+  }
+
+  .macro-bars__bar,
+  .macro-bars__skel-bar {
+    height: 0.75rem; // as the calorie bar next to it
+  }
+
+  .macro-bars__note--left {
+    display: block;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

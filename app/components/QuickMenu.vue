@@ -2,15 +2,16 @@
   The dashboard's plus button, opening into labelled shortcuts. Basix has no fitting
   component (FlyoutMenu is a navigation drawer, ContextMenu is for right-click), so this is
   its own, on Basix tokens and focus helpers. The shortcuts rise from the button, the last
-  one closest to the thumb.
+  one closest to the thumb. On desktop the button sits in the header and they drop down
+  from it, in reverse order: the primary one stays closest.
 -->
 <template>
-  <Teleport to="body">
+  <Teleport :to="to">
     <!-- The dialog includes the button, which closes it again. -->
     <div
       ref="root"
       class="quick-menu"
-      :class="{ 'quick-menu--open': open }"
+      :class="{ 'quick-menu--open': open, 'quick-menu--header': inHeader }"
       :role="open ? 'dialog' : undefined"
       :aria-modal="open || undefined"
       :aria-label="open ? $t('quickMenu.label') : undefined"
@@ -23,12 +24,12 @@
         <div v-if="open" :id="panelId" class="quick-menu__panel">
           <p v-if="subtitle" class="quick-menu__day">{{ subtitle }}</p>
           <button
-            v-for="(item, i) in items"
+            v-for="(item, i) in ordered"
             :key="item.key"
             type="button"
             class="quick-menu__item"
             :class="{ 'quick-menu__item--primary': item.primary }"
-            :style="{ '--step': items.length - 1 - i }"
+            :style="{ '--step': inHeader ? i : items.length - 1 - i }"
             @click="pick(item.key)"
           >
             <AppIcon :name="item.icon" size="1.375rem" />
@@ -39,7 +40,8 @@
 
       <FloatingAction
         inline
-        :aria-label="open ? $t('common.close') : $t('quickMenu.open')"
+        :label="$t('quickMenu.open')"
+        :aria-label="open && !inHeader ? $t('common.close') : $t('quickMenu.open')"
         :aria-expanded="open"
         :aria-controls="open ? panelId : undefined"
         aria-haspopup="dialog"
@@ -50,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   items: { key: string, icon: string, label: string, primary?: boolean }[]
   /** Shown above the entries, e.g. the day they apply to. */
   subtitle?: string
@@ -61,6 +63,10 @@ const emit = defineEmits<{ pick: [key: string] }>()
 const panelId = useId()
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+
+const { inHeader, to } = useHeaderActions()
+// Reordered in the DOM, so that focus runs the way the entries are read.
+const ordered = computed(() => (inHeader.value ? [...props.items].reverse() : props.items))
 
 useOverlayFocus(open, root, () => { open.value = false }, () => '.quick-menu__item--primary')
 
@@ -86,7 +92,7 @@ async function pick(key: string) {
 
 // Above the scrim while open, turned into a close button. `:deep`: the button is the child's
 // teleport, which does not take this component's scope.
-.quick-menu--open :deep(.floating-action) { z-index: $z-popover; }
+.quick-menu--open :deep(.app-fab) { z-index: $z-popover; }
 
 .quick-menu :deep(.floating-action__icon) { transition: transform $duration-slow $ease-spring; }
 
@@ -106,11 +112,25 @@ async function pick(key: string) {
   // The panel scrolls on short screens: leave the shadows room, or they end in a hard edge.
   padding: 1rem 1rem 0.75rem;
   overflow-y: auto;
+}
 
-  // Centre on the content column, not on the viewport behind the sidebar.
-  @media (min-width: $breakpoint-desktop) {
-    left: calc(50% + #{$sidebar-width} / 2);
+// In the header: hangs from the button, flush with its right edge.
+.quick-menu--header {
+  position: relative;
+  display: flex;
+  line-height: 1.25; // Basix gives the header's columns their height as line-height
+
+  .quick-menu__panel {
+    position: absolute;
+    top: 100%;
+    right: -1rem; // the padding for the shadows
+    bottom: auto;
+    left: auto;
+    transform: none;
+    max-height: calc(100dvh - var(--app-header-height));
   }
+
+  .quick-menu__day { align-self: flex-end; justify-self: end; }
 }
 
 // A phone held sideways: two columns, so the entry next to the button is not cut off.
@@ -194,10 +214,12 @@ async function pick(key: string) {
 }
 
 .quick-menu-enter-from .quick-menu__item { transform: translateY(1rem) scale(0.95); }
+.quick-menu--header .quick-menu-enter-from .quick-menu__item { transform: translateY(-1rem) scale(0.95); }
 
 @media (prefers-reduced-motion: reduce) {
   .quick-menu :deep(.floating-action__icon),
   .quick-menu-enter-active .quick-menu__item { transition: none; }
-  .quick-menu-enter-from .quick-menu__item { transform: none; }
+  .quick-menu-enter-from .quick-menu__item,
+  .quick-menu--header .quick-menu-enter-from .quick-menu__item { transform: none; }
 }
 </style>

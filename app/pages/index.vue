@@ -36,7 +36,7 @@ const subtitle = computed(() => formatDay(currentDate.value, locale.value, { wee
 
 const content = ref<{ openWater: () => void }>()
 
-// Top to bottom; the last one is the closest to the thumb.
+// Top to bottom on phones, where the last one is closest to the thumb; desktop reverses it.
 const quickActions = computed(() => [
   { key: 'weight', icon: 'monitor_weight', label: t('nav.weight') },
   { key: 'water', icon: 'water_drop', label: t('dashboard.water') },

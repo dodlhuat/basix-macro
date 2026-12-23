@@ -41,8 +41,8 @@
 // --radius-full has no $radius-* equivalent (basix's own .button-pill now just
 // uses $radius-xl) — 9999px keeps its original meaning of "fully round
 // regardless of element size", which a fixed rem value can't guarantee.
-// The floating plus button (FloatingAction.vue): size, distance from the bottom edge and
-// the strip it takes there, which content, toasts and the undo bar keep clear.
+// The floating plus button (FloatingAction.vue, below $breakpoint-desktop): size, distance
+// from the bottom edge and the strip it takes there, which content, toasts and the undo bar keep clear.
 :root {
   --app-fab-size: 3.5rem;
   --app-fab-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
@@ -568,27 +568,30 @@ body:has(.undo-bar) .toast {
   bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-// The last row scrolls clear of the button, and so does whatever takes the focus.
-body:has(.app-fab) .page-content {
-  padding-bottom: var(--app-fab-space);
-}
+// Only where the button floats; from the sidebar layout on it sits in the header.
+@media not all and (min-width: $breakpoint-desktop) {
+  // The last row scrolls clear of the button, and so does whatever takes the focus.
+  body:has(.app-fab) .page-content {
+    padding-bottom: var(--app-fab-space);
+  }
 
-html:has(.app-fab) {
-  scroll-padding-bottom: var(--app-fab-space);
-}
+  html:has(.app-fab) {
+    scroll-padding-bottom: var(--app-fab-space);
+  }
 
-body:has(.app-fab) :is(.undo-bar, .toast) {
-  bottom: var(--app-fab-space);
-}
+  body:has(.app-fab) :is(.undo-bar, .toast) {
+    bottom: var(--app-fab-space);
+  }
 
-body:has(.app-fab):has(.undo-bar) .toast {
-  bottom: calc(var(--app-fab-space) + 4rem);
-}
+  body:has(.app-fab):has(.undo-bar) .toast {
+    bottom: calc(var(--app-fab-space) + 4rem);
+  }
 
-// The on-screen keyboard takes the bottom edge: no button floating over the search results.
-@media (pointer: coarse) {
-  body:has(.push-content :is(input:not([type='checkbox'], [type='radio']), textarea):focus) .app-fab {
-    visibility: hidden;
+  // The on-screen keyboard takes the bottom edge: no button floating over the search results.
+  @media (pointer: coarse) {
+    body:has(.push-content :is(input:not([type='checkbox'], [type='radio']), textarea):focus) .app-fab {
+      visibility: hidden;
+    }
   }
 }
 

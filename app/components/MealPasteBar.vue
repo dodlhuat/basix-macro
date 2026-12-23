@@ -38,8 +38,8 @@ const params = computed(() => ({
   n: clipboard.count,
   kcal: Math.round(clipboard.totalKcal),
 }))
-const meta = computed(() => t('mealClipboard.pasteMeta', params.value))
-const ariaLabel = computed(() => t('mealClipboard.pasteAria', { ...params.value, target: props.label }))
+const meta = computed(() => t('mealClipboard.pasteMeta', params.value, clipboard.count))
+const ariaLabel = computed(() => t('mealClipboard.pasteAria', { ...params.value, target: props.label }, clipboard.count))
 </script>
 
 <style lang="scss" scoped>

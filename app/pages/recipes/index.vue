@@ -76,7 +76,7 @@
 
   </div>
 
-  <FloatingAction class="recipe-list__fab" :aria-label="$t('recipes.create')" @click="navigateTo('/recipes/add')" />
+  <FloatingAction class="recipe-list__fab" :label="$t('recipes.create')" :aria-label="$t('recipes.create')" @click="navigateTo('/recipes/add')" />
 </template>
 
 <script setup lang="ts">

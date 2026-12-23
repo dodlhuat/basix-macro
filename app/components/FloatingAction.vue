@@ -3,11 +3,19 @@
   the thumb. Basix has no floating action button. The centre is free of the values,
   chevrons and plus buttons that line the right edge of the rows. Room to scroll
   everything clear of it, and the place of toasts and the undo bar: main.scss.
+  Next to the sidebar it would float over the content: there it is an ordinary primary
+  button at the right of the header's row.
 -->
 <template>
-  <Teleport to="body" :disabled="inline">
-    <button type="button" class="floating-action app-fab" v-bind="$attrs">
-      <AppIcon :name="icon ?? 'add'" size="1.75rem" class="floating-action__icon" />
+  <Teleport :to="to" :disabled="inline">
+    <button
+      type="button"
+      class="app-fab"
+      :class="inHeader ? 'button button-primary floating-action--header' : 'floating-action'"
+      v-bind="$attrs"
+    >
+      <AppIcon :name="icon ?? 'add'" :size="inHeader ? '1.25rem' : '1.75rem'" class="floating-action__icon" />
+      <span v-if="inHeader" class="floating-action__label">{{ label }}</span>
     </button>
   </Teleport>
 </template>
@@ -15,10 +23,14 @@
 <script setup lang="ts">
 defineOptions({ inheritAttrs: false })
 defineProps<{
+  /** Shown next to the icon in the header; the accessible name has to contain it. */
+  label: string
   icon?: string
   /** Stay where it is written, for a parent that is teleported to <body> itself. */
   inline?: boolean
 }>()
+
+const { inHeader, to } = useHeaderActions()
 </script>
 
 <style lang="scss" scoped>
@@ -57,14 +69,29 @@ defineProps<{
     outline: 2px solid var(--app-accent-text);
     outline-offset: 4px;
   }
+}
 
-  // Centre on the content column, not on the viewport behind the sidebar.
-  @media (min-width: $breakpoint-desktop) {
-    left: calc(50% + #{$sidebar-width} / 2);
+.floating-action--header {
+  @include tap-target;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0 0.875rem 0 0.625rem;
+  border-radius: var(--app-control-radius);
+  font-size: var(--fs-base-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-text);
+    outline-offset: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .floating-action { transition: none; }
+  .floating-action,
+  .floating-action--header { transition: none; }
 }
 </style>

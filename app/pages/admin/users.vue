@@ -58,7 +58,7 @@
     </div>
   </div>
 
-  <FloatingAction class="admin-users__fab" icon="person_add" :aria-label="$t('admin.users.add.cta')" aria-haspopup="dialog" @click="focusTrigger($event); openAddSheet()" />
+  <FloatingAction class="admin-users__fab" icon="person_add" :label="$t('admin.users.add.cta')" :aria-label="$t('admin.users.add.cta')" aria-haspopup="dialog" @click="focusTrigger($event); openAddSheet()" />
 
   <!-- Add/edit sheet -->
   <AppSheet

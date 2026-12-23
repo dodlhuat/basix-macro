@@ -33,6 +33,8 @@
       <p v-if="subtitle" class="main-header__subtitle">{{ subtitle }}</p>
     </div>
     <div class="last">
+      <!-- Desktop: the page's primary action moves in here (FloatingAction.vue) -->
+      <div :ref="actionsTarget" class="main-header__actions" />
       <SyncStatusIndicator />
     </div>
   </header>
@@ -42,6 +44,7 @@
 const { toggle } = usePushMenu()
 const route = useRoute()
 const router = useRouter()
+const actionsTarget = useHeaderActionsTarget()
 const titleKey = computed(() => route.meta.layout === false ? '' : route.meta.title as string | undefined)
 
 const page = computed(() => pageHeader(route.path))
@@ -138,6 +141,10 @@ function goBack() {
 
 // The header is a fixed sibling of .push-content (see app.vue). Below the
 // notch / status bar it keeps its Basix height and adds the inset on top.
+.main-header__actions {
+  display: contents;
+}
+
 // Menu, title, sync status. The title takes what is left and is cut there, so it never runs
 // into the menu or the status on the right.
 .main-header {
@@ -184,12 +191,23 @@ function goBack() {
   // No menu button next to the sidebar: the title starts in its column.
   .main-header {
     grid-template-columns: 0 minmax(0, 1fr) auto;
-    padding-inline: calc($spacing * 1.5) calc($spacing * 0.5);
+    padding-inline: calc($spacing * 2) calc($spacing * 0.5); // the content's inset
     column-gap: 0;
   }
 
   .navigation-controls {
     display: none;
+  }
+
+  // The action ends where a full-width column does, 2rem from the edge.
+  .main-header > .last {
+    gap: calc($spacing * 0.75);
+    padding-right: calc($spacing * 1.5);
+  }
+
+  // The quick menu's scrim lives in here and has to cover the whole window.
+  .main-header:has(.quick-menu--open) {
+    z-index: $z-popover;
   }
 
   // A sub-page puts "back" left of the title.

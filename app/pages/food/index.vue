@@ -98,7 +98,7 @@
 
   </div>
 
-  <FloatingAction class="food__fab" :aria-label="$t('food.empty.addNew')" @click="navigateTo('/food/add')" />
+  <FloatingAction class="food__fab" :label="$t('food.empty.addNew')" :aria-label="$t('food.empty.addNew')" @click="navigateTo('/food/add')" />
 
   <FoodAmountSheet
     v-model:amount="sheetAmount"

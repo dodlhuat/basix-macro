@@ -75,8 +75,8 @@
     "menu": "{meal} – weitere Aktionen",
     "copyAction": "Mahlzeit kopieren",
     "pasteAction": "Einfügen",
-    "pasteMeta": "{meal} · {n} Einträge · {kcal} kcal",
-    "pasteAria": "{meal} einfügen: {n} Einträge, {kcal} kcal, in {target}",
+    "pasteMeta": "{meal} · {n} Eintrag · {kcal} kcal | {meal} · {n} Einträge · {kcal} kcal",
+    "pasteAria": "{meal} einfügen: {n} Eintrag, {kcal} kcal, in {target} | {meal} einfügen: {n} Einträge, {kcal} kcal, in {target}",
     "copiedToast": "{meal} kopiert ({n})",
     "pastedToast": "{n} eingefügt",
     "pastedSkippedToast": "{n} eingefügt, {skipped} übersprungen (nicht mehr vorhanden)",
@@ -880,6 +880,7 @@
     "calorieSummary": "Kalorien",
     "macrosLabel": "Makronährstoffe",
     "macroOver": "{n} g über Ziel",
+    "macroLeft": "noch {n} g",
     "mealsLabel": "Mahlzeiten",
     "waterLabel": "Wasseraufnahme",
     "waterProgress": "Wasserfortschritt"

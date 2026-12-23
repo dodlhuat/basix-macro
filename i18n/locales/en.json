@@ -75,8 +75,8 @@
     "menu": "{meal} – more actions",
     "copyAction": "Copy meal",
     "pasteAction": "Paste",
-    "pasteMeta": "{meal} · {n} entries · {kcal} kcal",
-    "pasteAria": "Paste {meal}: {n} entries, {kcal} kcal, into {target}",
+    "pasteMeta": "{meal} · {n} entry · {kcal} kcal | {meal} · {n} entries · {kcal} kcal",
+    "pasteAria": "Paste {meal}: {n} entry, {kcal} kcal, into {target} | Paste {meal}: {n} entries, {kcal} kcal, into {target}",
     "copiedToast": "{meal} copied ({n})",
     "pastedToast": "{n} pasted",
     "pastedSkippedToast": "{n} pasted, {skipped} skipped (no longer available)",
@@ -880,6 +880,7 @@
     "calorieSummary": "Calories",
     "macrosLabel": "Macronutrients",
     "macroOver": "{n} g over goal",
+    "macroLeft": "{n} g left",
     "mealsLabel": "Meals",
     "waterLabel": "Water intake",
     "waterProgress": "Water progress"

@@ -1,5 +1,5 @@
 // Keep in sync with $breakpoint-desktop in assets/scss/_variables.scss.
-const DESKTOP_QUERY = '(min-width: 1280px)'
+export const DESKTOP_QUERY = '(min-width: 1280px)'
 
 let desktopSyncStarted = false
 

@@ -110,4 +110,16 @@ const dayMonth = computed(() => formatDay(props.date, locale.value, {
   font-size: var(--fs-xs);
   font-weight: 700;
 }
+
+// Desktop: the arrows stay by the date, not at the far ends of a wide column. The fixed
+// width keeps them in place while paging through days.
+@media (min-width: $breakpoint-desktop) {
+  .day-nav {
+    justify-content: center;
+  }
+
+  .day-nav__center {
+    flex: 0 0 18rem;
+  }
+}
 </style>
