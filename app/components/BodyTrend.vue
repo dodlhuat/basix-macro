@@ -29,6 +29,9 @@
       :summary="summary"
       :table="table"
     />
+    <div v-else-if="loading" class="body-trend__loading skeleton-delayed" :class="{ 'body-trend__loading--weekly': weekly }" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+      <span class="skeleton body-trend__skeleton" aria-hidden="true" />
+    </div>
     <div v-else class="body-trend__empty">
       <AppIcon name="show_chart" size="1.5rem" />
       <span>{{ $t(entries.length ? 'chart.emptyPeriod' : 'chart.empty') }}</span>
@@ -45,6 +48,8 @@ const props = defineProps<{
   label: string
   /** Draws the weekly average over the single values. */
   weekly?: boolean
+  /** The entries are on their way: no entries does not mean there are none. */
+  loading?: boolean
 }>()
 
 const PERIODS = [
@@ -141,6 +146,18 @@ const table = computed(() => props.weekly && shown.value.length > TABLE_LIMIT
     padding-inline: 0.625rem;
   }
 }
+
+// About as tall as the chart with its detail line and legend.
+.body-trend__loading {
+  display: flex;
+  min-height: 16.125rem;
+  padding: 0 calc(#{$spacing} * 0.375);
+
+  // With the weekly change above the chart.
+  &--weekly { min-height: 20.75rem; }
+}
+
+.body-trend__skeleton { flex: 1; }
 
 .body-trend__empty {
   display: flex;

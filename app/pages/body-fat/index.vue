@@ -35,6 +35,14 @@
           </div>
         </div>
       </template>
+      <template v-else-if="isLoading">
+        <div class="body-fat__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+          <div class="body-fat__value-group">
+            <SkeletonLine class="body-fat__eyebrow" />
+            <SkeletonLine class="body-fat__value" />
+          </div>
+        </div>
+      </template>
       <template v-else>
         <div class="body-fat__hero-empty">
           <AppIcon name="monitor_weight" size="2rem" />
@@ -44,7 +52,7 @@
     </section>
 
     <!-- ─── No profile fallback ───────────────────────────────────────────────── -->
-    <div v-if="!userStore.user" class="body-fat__no-profile">
+    <div v-if="!userStore.user && !isLoading" class="body-fat__no-profile">
       <div class="alert alert-info">
         <AppIcon name="person" size="1.125rem" />
         <span>
@@ -55,9 +63,9 @@
       </div>
     </div>
 
-    <template v-else>
+    <template v-else-if="userStore.user">
 
-      <BodyTrend :entries="trendEntries" unit="%" :label="$t('bodyFat.chartLabel')" />
+      <BodyTrend :entries="trendEntries" unit="%" :label="$t('bodyFat.chartLabel')" :loading="isLoading" />
 
       <!-- ─── Input form ─────────────────────────────────────────────────────── -->
       <section class="body-fat__form app-card" :aria-label="$t('bodyFat.measurements')">
@@ -231,6 +239,7 @@
             </button>
           </li>
         </ul>
+        <ListSkeleton v-else-if="isLoading" class="body-fat__skeleton" />
         <div v-else class="body-fat__empty">
           <AppIcon name="straighten" size="2.5rem" class="body-fat__empty-icon" />
           <p class="body-fat__empty-title">{{ $t('bodyFat.empty') }}</p>
@@ -287,6 +296,7 @@ definePageMeta({ title: 'nav.bodyFat' })
 
 const userStore = useUserStore()
 const bodyFatStore = useBodyFatStore()
+const { isLoading, track } = useLoading()
 const { calcBodyFat } = useBodyFat()
 const { t, locale } = useI18n()
 
@@ -603,9 +613,7 @@ function formatDate(dateStr: string): string {
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 
-onMounted(async () => {
-  await Promise.all([userStore.loadUser(), bodyFatStore.loadEntries()])
-})
+onMounted(() => track(() => Promise.all([userStore.loadUser(), bodyFatStore.loadEntries()])))
 </script>
 
 <style lang="scss" scoped>
@@ -744,6 +752,14 @@ onMounted(async () => {
   &--down    { color: var(--app-success-text); }
   &--up      { color: var(--error); }
   &--neutral { color: var(--secondary-text); }
+}
+
+.body-fat__value.skeleton-line {
+  --skeleton-width: 2.25em;
+}
+
+.body-fat__skeleton {
+  --skeleton-row-height: 4.2rem;
 }
 
 .body-fat__hero-empty {

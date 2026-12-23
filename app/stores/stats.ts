@@ -6,12 +6,22 @@ export type Period = 7 | 30 | 90
 export const useStatsStore = defineStore('stats', () => {
   const period = ref<Period>(7)
   const days = ref<DayTotal[]>([])
-  const isLoading = ref(false)
+  // Loading from the start: before the first load there is no "no data" yet.
+  const isLoading = ref(true)
 
   async function loadPeriod(p: Period) {
-    const { db } = await import('../../db')
     isLoading.value = true
     period.value = p
+    try {
+      await aggregate(p)
+    } finally {
+      // Unless another period was picked in the meantime.
+      if (period.value === p) isLoading.value = false
+    }
+  }
+
+  async function aggregate(p: Period) {
+    const { db } = await import('../../db')
 
     // Build date range: last p days ending today
     const today = new Date()
@@ -58,8 +68,6 @@ export const useStatsStore = defineStore('stats', () => {
         burned_kcal: Math.round(allActivities.filter(a => a.date === date).reduce((s, a) => s + a.calories_burned, 0)),
       }
     })
-
-    isLoading.value = false
   }
 
   const loggedDays = computed(() => days.value.filter(d => d.calories > 0))

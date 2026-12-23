@@ -594,7 +594,7 @@ async function handleDeleteRecipe() {
 
 onMounted(async () => {
   await recipesStore.loadRecipe(recipeId.value)
-  await foodStore.loadRecent()
+  await search.loadDefault()
 
   // Back from creating a food for this recipe.
   const pending = takePendingFood()

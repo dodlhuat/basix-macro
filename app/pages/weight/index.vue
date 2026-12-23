@@ -24,6 +24,16 @@
           </div>
         </div>
       </template>
+      <template v-else-if="isLoading">
+        <div class="weight__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+          <div class="weight__current">
+            <SkeletonLine class="weight__current-value" />
+          </div>
+          <div class="weight__hero-meta">
+            <SkeletonLine v-for="line in 2" :key="line" class="weight__skel-meta" />
+          </div>
+        </div>
+      </template>
       <template v-else>
         <div class="weight__hero-empty">
           <AppIcon name="monitor_weight" size="2rem" />
@@ -33,7 +43,7 @@
     </section>
 
     <!-- ─── Chart: daily values and weekly average ──────────────────────────── -->
-    <BodyTrend :entries="trendEntries" unit="kg" :label="$t('weight.chartLabel')" weekly>
+    <BodyTrend :entries="trendEntries" unit="kg" :label="$t('weight.chartLabel')" :loading="isLoading" weekly>
       <div v-if="weeklyTrendDelta" class="weight__weekly-trend">
         <WeightDelta :delta-kg="weeklyTrendDelta.kg" :text="weeklyTrendDisplay" />
         <span class="weight__weekly-trend-label">{{ $t('weight.weeklyTrendVsPrev') }}</span>
@@ -144,6 +154,7 @@
           </button>
         </li>
       </ul>
+      <ListSkeleton v-else-if="isLoading" class="weight__skeleton" />
       <div v-else class="weight__empty">
         <AppIcon name="monitor_weight" size="2.5rem" class="weight__empty-icon" />
         <p class="weight__empty-title">{{ $t('weight.empty') }}</p>
@@ -198,6 +209,7 @@ import type { WeightEntry } from '../../../db'
 definePageMeta({ title: 'nav.weight' })
 
 const weightStore = useWeightStore()
+const { isLoading, track } = useLoading()
 const userStore = useUserStore()
 const { calcBMI } = useBMI()
 const { locale, t } = useI18n()
@@ -374,7 +386,7 @@ function formatDate(dateStr: string): string {
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
-  await Promise.all([userStore.loadUser(), weightStore.loadEntries()])
+  await track(() => Promise.all([userStore.loadUser(), weightStore.loadEntries()]))
   if (route.query.log) {
     await nextTick()
     const input = document.getElementById('weight-input')
@@ -478,6 +490,20 @@ onMounted(async () => {
   gap: calc(#{$spacing} * 0.5);
   margin-left: auto;
   padding-top: 0.25rem;
+}
+
+.weight__current-value.skeleton-line {
+  --skeleton-width: 2.75em;
+}
+
+// As wide as the BMI badge, so it wraps below the weight where the badge does.
+.weight__skel-meta {
+  --skeleton-width: 9.75rem;
+  font-size: var(--fs-base);
+}
+
+.weight__skeleton {
+  --skeleton-row-pad: 0.5rem;
 }
 
 .weight__hero-empty {

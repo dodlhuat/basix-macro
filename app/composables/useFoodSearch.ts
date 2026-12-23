@@ -40,6 +40,10 @@ export function useFoodSearch(showDefault: () => Promise<unknown>) {
   /** An online source could not be reached, so there may be more results than shown. */
   const onlineFailed = ref(false)
 
+  /** The list without a query is on its way: "nothing here" cannot be said yet. */
+  const { isLoading: isDefaultLoading, track } = useLoading()
+  const loadDefault = () => track(showDefault)
+
   let timers: ReturnType<typeof setTimeout>[] = []
   let searchId = 0
 
@@ -83,7 +87,9 @@ export function useFoodSearch(showDefault: () => Promise<unknown>) {
     const q = query.value.trim()
 
     if (!q) {
-      timers.push(setTimeout(() => void showDefault(), LOCAL_DELAY_MS))
+      // The items are still those of the search until then, possibly none.
+      isDefaultLoading.value = true
+      timers.push(setTimeout(() => void loadDefault(), LOCAL_DELAY_MS))
       return
     }
 
@@ -110,7 +116,7 @@ export function useFoodSearch(showDefault: () => Promise<unknown>) {
   async function clear(): Promise<void> {
     query.value = ''
     cancel()
-    await showDefault()
+    await loadDefault()
   }
 
   /** Stores an online hit on this device, or returns the food already stored for its barcode. */
@@ -126,7 +132,7 @@ export function useFoodSearch(showDefault: () => Promise<unknown>) {
 
   return {
     query, hasQuery, community, openFoodFacts,
-    isLocalLoading, isOnlineLoading, onlineFailed, isEmpty,
-    search, clear, saveOnlineFood,
+    isLocalLoading, isOnlineLoading, isDefaultLoading, onlineFailed, isEmpty,
+    search, clear, loadDefault, saveOnlineFood,
   }
 }

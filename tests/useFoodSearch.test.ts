@@ -104,6 +104,28 @@ describe('useFoodSearch', () => {
     expect(search.isEmpty.value).toBe(false)
   })
 
+  it('does not count as empty before the default list has loaded', async () => {
+    const search = setup()
+    expect(search.isDefaultLoading.value).toBe(true)
+    await search.loadDefault()
+    expect(search.isDefaultLoading.value).toBe(false)
+  })
+
+  it('is loading again as soon as the query is deleted', async () => {
+    answer([])
+    await db.food_items.update('own', { last_used_at: '2026-07-01T10:00:00.000Z' })
+    const search = setup()
+    await search.loadDefault()
+    await type(search, 'nichts')
+    expect(useFoodStore().items).toEqual([])
+
+    search.query.value = ''
+    search.search()
+    expect(search.isDefaultLoading.value).toBe(true)
+    await vi.waitFor(() => expect(search.isDefaultLoading.value).toBe(false), { timeout: 2000 })
+    expect(useFoodStore().items.map(f => f.id)).toEqual(['own'])
+  })
+
   it('stores an online hit once', async () => {
     answer([off('9', 'Neu')])
     const search = setup()

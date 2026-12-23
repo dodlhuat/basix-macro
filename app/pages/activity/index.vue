@@ -24,6 +24,14 @@
           </div>
         </div>
       </template>
+      <template v-else-if="isLoading">
+        <div class="activity__hero-body skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+          <div class="activity__value-group">
+            <SkeletonLine class="activity__eyebrow" />
+            <SkeletonLine class="activity__value" />
+          </div>
+        </div>
+      </template>
       <template v-else>
         <div class="activity__hero-empty">
           <AppIcon name="directions_run" size="2rem" />
@@ -151,6 +159,7 @@
           </button>
         </li>
       </ul>
+      <ListSkeleton v-else-if="isLoading" class="activity__skeleton" />
       <div v-else class="activity__empty">
         <AppIcon name="directions_run" size="2.5rem" class="activity__empty-icon" />
         <p class="activity__empty-title">{{ $t('activity.empty') }}</p>
@@ -208,6 +217,7 @@ import type { ActivityEntry } from '../../../db'
 definePageMeta({ title: 'nav.activity' })
 
 const activityStore = useActivityStore()
+const { isLoading, track } = useLoading()
 const { locale, t } = useI18n()
 const { showToast } = useToast()
 const { offerUndo } = useUndo()
@@ -328,9 +338,7 @@ function formatDate(dateStr: string): string {
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 
-onMounted(async () => {
-  await activityStore.loadEntries()
-})
+onMounted(() => track(activityStore.loadEntries))
 </script>
 
 <style lang="scss" scoped>
@@ -460,6 +468,14 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.activity__value.skeleton-line {
+  --skeleton-width: 2.5em;
+}
+
+.activity__skeleton {
+  --skeleton-row-height: 4.2rem;
 }
 
 .activity__hero-empty {

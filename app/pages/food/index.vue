@@ -220,9 +220,7 @@ async function handleAdd() {
 
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
-onMounted(async () => {
-  await foodStore.loadAll()
-})
+onMounted(search.loadDefault)
 </script>
 
 <style lang="scss" scoped>

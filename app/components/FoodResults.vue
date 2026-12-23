@@ -31,7 +31,10 @@
       </li>
     </ul>
 
-    <slot v-else-if="!state.hasQuery" name="empty" />
+    <template v-else-if="!state.hasQuery">
+      <ListSkeleton v-if="state.isDefaultLoading" />
+      <slot v-else name="empty" />
+    </template>
 
     <section v-for="group in onlineGroups" :key="group.key" class="food-results__group">
       <h2 class="section-title" :class="`food-results__heading--${group.key}`">

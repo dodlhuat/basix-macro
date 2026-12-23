@@ -51,6 +51,8 @@
       </li>
     </ul>
 
+    <ListSkeleton v-else-if="isLoading" class="recipe-list__items recipe-list__skeleton" />
+
     <!-- Empty state -->
     <div v-else class="recipe-list__empty">
       <template v-if="localQuery">
@@ -81,6 +83,7 @@
 definePageMeta({ title: 'nav.recipes' })
 
 const recipesStore = useRecipesStore()
+const { isLoading, track } = useLoading()
 
 // ─── Search ────────────────────────────────────────────────────────────────────
 
@@ -103,9 +106,7 @@ function clearSearch() {
 
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
-onMounted(async () => {
-  await recipesStore.loadAll()
-})
+onMounted(() => track(recipesStore.loadAll))
 </script>
 
 <style lang="scss" scoped>
@@ -275,6 +276,10 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
+.recipe-list__skeleton {
+  --skeleton-row-height: 4.6rem;
+}
+
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 .recipe-list__empty {
@@ -333,7 +338,8 @@ onMounted(async () => {
     background: transparent;
   }
 
-  .recipe-list__item {
+  .recipe-list__item,
+  .recipe-list__skeleton :deep(li) {
     border: 1px solid var(--app-card-border);
     border-radius: var(--app-card-radius);
   }

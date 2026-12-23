@@ -390,7 +390,7 @@ function confirmLeave() {
 // ─── Lifecycle ─────────────────────────────────────────────────────────────────
 
 onMounted(async () => {
-  await foodStore.loadAll()
+  await search.loadDefault()
 
   if (draft.value) {
     Object.assign(form, draft.value.form)

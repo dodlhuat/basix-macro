@@ -429,6 +429,24 @@ body {
   padding-inline: 0;
 }
 
+// ─── Loading placeholders ──────────────────────────────────────────────────
+// Local data is usually there within 50 ms: the space is taken at once, but the
+// placeholder only shows when loading takes longer, so it never just flickers.
+.skeleton-delayed {
+  animation: skeleton-delayed-in 200ms ease 150ms both;
+}
+
+@keyframes skeleton-delayed-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-delayed .skeleton-text,
+  .skeleton-delayed .skeleton {
+    animation: none;
+  }
+}
+
 // ─── Icon actions ──────────────────────────────────────────────────────────
 // Secondary icon-only actions carry no surface of their own; hover and keyboard
 // focus show one. The 44px target comes from the tap-target rule above.

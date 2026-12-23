@@ -32,7 +32,11 @@
 
     <!-- ─── Hero: days on target, average, streak ───────────────────────────── -->
     <section class="history__hero app-card" :aria-label="$t('history.keyStats')">
-      <div class="history__target">
+      <div v-if="isFirstLoad" class="history__target skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+        <SkeletonLine class="history__target-count" />
+        <SkeletonLine v-for="line in 4" :key="line" class="history__explain" />
+      </div>
+      <div v-else class="history__target">
         <p v-if="adherence.total" class="history__target-line">
           <span class="history__target-count">{{ $t('history.onTargetCount', { on: adherence.onTarget, total: adherence.total }) }}</span>
           <span class="history__target-label">{{ $t('history.onTargetLabel', adherence.total) }}</span>
@@ -47,15 +51,19 @@
         <div class="history__figure">
           <dt class="history__stat-label">{{ $t('history.avgCalories') }}</dt>
           <dd class="history__stat-value">
-            <template v-if="finished.length">{{ formatNumber(avg.calories, locale) }} <span class="history__stat-unit">kcal</span></template>
+            <SkeletonLine v-if="isFirstLoad" class="skeleton-delayed" />
+            <template v-else-if="finished.length">{{ formatNumber(avg.calories, locale) }} <span class="history__stat-unit">kcal</span></template>
             <template v-else>–</template>
           </dd>
         </div>
         <div class="history__figure">
           <dt class="history__stat-label">{{ $t('history.streak') }}</dt>
           <dd class="history__stat-value" :class="{ 'history__stat-value--streak': streak > 0 }">
-            {{ streak }}
-            <AppIcon v-if="streak > 0" name="local_fire_department" size="1.1rem" />
+            <SkeletonLine v-if="isFirstLoad" class="history__skel-streak skeleton-delayed" />
+            <template v-else>
+              {{ streak }}
+              <AppIcon v-if="streak > 0" name="local_fire_department" size="1.1rem" />
+            </template>
           </dd>
         </div>
       </dl>
@@ -65,7 +73,7 @@
     <section class="history__chart-section app-card" :aria-label="$t('history.chartLabel')">
       <div
         v-if="isLoading"
-        class="history__chart-loader"
+        class="history__chart-loader skeleton-delayed"
         aria-busy="true"
         :aria-label="$t('common.loading')"
       >
@@ -95,7 +103,16 @@
     <section class="history__macros app-card" :aria-label="$t('history.macrosLabel')">
       <p class="section-title">{{ $t('history.avgMacros') }}</p>
 
-      <p v-if="!finished.length" class="history__macro-none">{{ $t('history.macrosLater') }}</p>
+      <div v-if="isFirstLoad" class="skeleton-delayed" aria-busy="true" role="status" :aria-label="$t('common.loading')">
+        <div v-for="row in 3" :key="row" class="history__macro-row">
+          <div class="history__macro-head">
+            <SkeletonLine class="history__macro-name" />
+            <SkeletonLine class="history__macro-amount" />
+          </div>
+          <span class="skeleton history__skel-bar" aria-hidden="true" />
+        </div>
+      </div>
+      <p v-else-if="!finished.length" class="history__macro-none">{{ $t('history.macrosLater') }}</p>
       <template v-else>
 
       <div class="history__macro-row">
@@ -167,9 +184,11 @@
     <section class="history__list-section" :aria-label="$t('history.dayList')">
       <p class="section-title">{{ $t('history.history') }}</p>
 
+      <ListSkeleton v-if="isLoading && !loggedDays.length" class="history__list-skeleton" />
+
       <!-- Empty state -->
       <div
-        v-if="loggedDays.length === 0"
+        v-else-if="loggedDays.length === 0"
         class="history__empty"
         aria-live="polite"
       >
@@ -230,6 +249,9 @@ const { locale, t } = useI18n()
 const { period, days, loggedDays, isLoading } = storeToRefs(statsStore)
 
 const today = toLocalDateStr(new Date())
+
+// Nothing to show yet. Later loads keep the figures on screen until the new ones are there.
+const isFirstLoad = computed(() => isLoading.value && !days.value.length)
 
 // ─── Calorie goal ─────────────────────────────────────────────────────────────
 
@@ -490,8 +512,9 @@ onMounted(async () => {
   animation: fadeSlideUp 500ms $ease-out-soft 120ms both;
 }
 
+// As tall as the chart with its detail line and legend, so nothing below moves.
 .history__chart-loader {
-  height: 190px;
+  height: 20.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -612,6 +635,47 @@ onMounted(async () => {
     outline: 2px solid var(--app-accent-text);
     outline-offset: -2px;
   }
+}
+
+.history__target .skeleton-line {
+  --skeleton-width: 80%;
+}
+
+.history__target .skeleton-line.history__explain + .history__explain {
+  margin-top: 0;
+}
+
+// The fourth line of the explanation is only there on the narrowest phones.
+@media (min-width: 360px) {
+  .history__target .skeleton-line:nth-child(5) { display: none; }
+}
+
+.history__target .history__target-count {
+  --skeleton-width: 9em;
+}
+
+.history__macro-head .skeleton-line {
+  --skeleton-width: 4rem;
+}
+
+.history__macro-head .history__macro-amount {
+  --skeleton-width: 9rem;
+}
+
+.history__skel-bar {
+  height: 6px;
+}
+
+.history__list-skeleton {
+  --skeleton-row-height: 4.35rem;
+}
+
+.history__skel-streak {
+  --skeleton-width: 2rem;
+}
+
+.history__figure:last-child .skeleton-line {
+  margin-left: auto;
 }
 
 .history__list-row {

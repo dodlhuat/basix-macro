@@ -114,6 +114,8 @@
       </li>
     </ul>
 
+    <ListSkeleton v-else-if="isDefaultLoading" />
+
     <!-- Recipe empty state -->
     <div v-else class="diary-add__empty">
       <AppIcon name="menu_book" size="2.5rem" class="diary-add__empty-icon" />
@@ -415,7 +417,7 @@ async function loadFiltered() {
 // ─── Search ────────────────────────────────────────────────────────────────────
 
 const search = useFoodSearch(loadFiltered)
-const { query, hasQuery } = search
+const { query, hasQuery, isDefaultLoading } = search
 const searchInput = ref<HTMLInputElement | null>(null)
 
 // The recipe filter does apply to a search; the food filters do not.
@@ -662,7 +664,7 @@ async function openFood(id: string) {
 onMounted(async () => {
   startVisit()
   // Default to recent for diary flow
-  await foodStore.loadRecent()
+  await search.loadDefault()
 
   // A food just created or scanned, else what the URL asks for (once per visit).
   const pending = takePendingFood()
