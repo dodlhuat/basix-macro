@@ -159,6 +159,12 @@ describe('performSync: profile', () => {
     expect((await db.users.get('user-1'))!.sync_status).toBe('synced')
   })
 
+  it('pushes a changed profile that is not loaded yet, right after the app starts', async () => {
+    await db.users.add(makeUser({ sync_status: 'dirty', calorie_goal: 1800 }))
+    await performSync()
+    expect(payload().profile).toMatchObject({ id: 'user-1', calorie_goal: 1800 })
+  })
+
   it('does not push an unchanged profile', async () => {
     await useUserStore().saveUser(makeUser())
     await performSync()

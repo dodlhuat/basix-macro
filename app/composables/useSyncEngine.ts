@@ -162,6 +162,10 @@ export async function performSync(options: { full?: boolean } = {}): Promise<Syn
     const { db } = await import('../../db')
     const { post } = useApi()
 
+    // Right after the app starts the profile may not be loaded yet. Without it, pending profile
+    // changes would not be sent and the server's version would replace them.
+    if (!userStore.user) await userStore.loadUser()
+
     const since = full ? null : syncStore.lastSyncedAt
     const localUser = userStore.user
     const profileDirty = !!localUser && (full || localUser.sync_status !== 'synced')
